@@ -31,6 +31,21 @@ const FOCUSABLE_ELEMENTS = [
 ].join(',');
 
 /**
+ * Containers of the active traps, oldest first. Only the newest trap acts on
+ * focus and Tab: with two traps acting at once (a confirm opened over an
+ * action sheet, nested modals) each pulled focus back into its own container
+ * and the focusin handlers recursed until the stack overflowed.
+ */
+const activeTraps: HTMLElement[] = [];
+
+/**
+ * Whether the given container belongs to the newest active trap
+ */
+function isTopTrap(container: HTMLElement): boolean {
+  return activeTraps[activeTraps.length - 1] === container;
+}
+
+/**
  * Get all focusable elements within a container
  */
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
@@ -120,7 +135,7 @@ export function useFocusTrap(
      * Handle Tab key navigation
      */
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Tab') {
+      if (event.key !== 'Tab' || !isTopTrap(container)) {
         return;
       }
 
@@ -161,6 +176,9 @@ export function useFocusTrap(
      * Prevent focus from escaping container via click
      */
     const handleFocusIn = (event: FocusEvent): void => {
+      if (!isTopTrap(container)) {
+        return;
+      }
       if (!container.contains(event.target as Node)) {
         // Focus escaped, bring it back
         const focusableElements = getFocusableElements(container);
@@ -173,6 +191,8 @@ export function useFocusTrap(
       }
     };
 
+    activeTraps.push(container);
+
     // Set initial focus after a small delay to ensure DOM is ready
     const rafId = requestAnimationFrame(setInitialFocus);
 
@@ -184,6 +204,11 @@ export function useFocusTrap(
       cancelAnimationFrame(rafId);
       container.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('focusin', handleFocusIn);
+
+      const index = activeTraps.lastIndexOf(container);
+      if (index !== -1) {
+        activeTraps.splice(index, 1);
+      }
 
       // Return focus to previously focused element
       if (returnFocus && previouslyFocused) {

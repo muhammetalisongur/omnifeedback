@@ -25,8 +25,6 @@ export default defineConfig({
         '**/index.ts',
         '**/index.tsx',
         '**/types.ts',
-        'src/adapters/**',
-        'src/components/**/*Container.tsx',
         'playwright.config.ts',
         'vite.config.ts',
         'vitest.config.ts',
@@ -36,7 +34,7 @@ export default defineConfig({
       ],
       thresholds: {
         statements: 90,
-        branches: 85,
+        branches: 90,
         functions: 90,
         lines: 90,
       },

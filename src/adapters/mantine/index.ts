@@ -191,6 +191,16 @@ export const mantineAdapter: IFeedbackAdapter = {
         --mantine-color-violet-7: #7048e8;
         --mantine-color-violet-8: #6741d9;
         --mantine-color-violet-9: #5f3dc4;
+        --mantine-color-cyan-0: #e3fafc;
+        --mantine-color-cyan-1: #c5f6fa;
+        --mantine-color-cyan-2: #99e9f2;
+        --mantine-color-cyan-3: #66d9e8;
+        --mantine-color-cyan-4: #3bc9db;
+        --mantine-color-cyan-5: #22b8cf;
+        --mantine-color-cyan-6: #15aabf;
+        --mantine-color-cyan-7: #1098ad;
+        --mantine-color-cyan-8: #0c8599;
+        --mantine-color-cyan-9: #0b7285;
       }
     `;
     document.head.appendChild(style);

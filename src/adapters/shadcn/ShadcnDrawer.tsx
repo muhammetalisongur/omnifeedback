@@ -120,7 +120,10 @@ export const ShadcnDrawer = memo(
 
     const handleBackdropClick = useCallback(
       (e: React.MouseEvent): void => {
-        if (closeOnBackdropClick && e.target === e.currentTarget) {
+        // The overlay and the layout wrapper cover the root, so a click
+        // outside the panel never targets the root itself: close on any
+        // click that does not land inside the panel.
+        if (closeOnBackdropClick && !drawerRef.current?.contains(e.target as Node)) {
           onRequestClose();
         }
       },
