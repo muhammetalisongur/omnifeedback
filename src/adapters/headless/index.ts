@@ -114,8 +114,6 @@ export const headlessAdapter: IFeedbackAdapter = {
   },
 };
 
-// Default export
-export default headlessAdapter;
 
 // Re-export individual components for customization
 export { HeadlessToast } from './HeadlessToast';

@@ -13,6 +13,7 @@ import type {
   LoadingSize,
   LoadingVariant,
 } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Loading component props
@@ -98,7 +99,7 @@ export const Loading = memo(
     const isVisible = status === 'visible' || status === 'entering';
 
     return (
-      <div
+      <div {...FEEDBACK_ROOT_PROPS}
         ref={ref}
         role="status"
         aria-live="polite"

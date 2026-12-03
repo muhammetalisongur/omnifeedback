@@ -4,7 +4,7 @@
  */
 
 import { memo, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Prompt } from './Prompt';
@@ -102,7 +102,7 @@ export const PromptContainer = memo(function PromptContainer() {
     ...(options.style !== undefined && { style: options.style }),
   };
 
-  return createPortal(
+  return createFeedbackPortal(
     <div
       style={{ zIndex: Z_INDEX_PROMPT }}
       data-testid="prompt-container"

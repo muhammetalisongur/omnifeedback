@@ -3,9 +3,6 @@
  * Core CSS styles and CSS custom properties (variables)
  */
 
-@tailwind components;
-@tailwind utilities;
-
 /* CSS Custom Properties for theming */
 :root {
   /* Z-Index Scale */
@@ -77,16 +74,165 @@
   }
 }
 
-/* Reduced motion support */
+/* Reduced motion support (OmniFeedback elements only, never the host app) */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  [data-omnifeedback],
+  [data-omnifeedback] *,
+  [data-omnifeedback] *::before,
+  [data-omnifeedback] *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/*
+ * Default color tokens for the shadcn theme preset (HSL triplets, like
+ * shadcn/ui). :where() keeps them at zero specificity, so any value the app
+ * sets on :root wins. Override with --of-background, --of-primary, ...
+ */
+:where(:root) {
+  --of-background: 0 0% 100%;
+  --of-foreground: 222.2 84% 4.9%;
+  --of-card: 0 0% 100%;
+  --of-card-foreground: 222.2 84% 4.9%;
+  --of-popover: 0 0% 100%;
+  --of-popover-foreground: 222.2 84% 4.9%;
+  --of-primary: 222.2 47.4% 11.2%;
+  --of-primary-foreground: 210 40% 98%;
+  --of-secondary: 210 40% 96.1%;
+  --of-secondary-foreground: 222.2 47.4% 11.2%;
+  --of-muted: 210 40% 96.1%;
+  --of-muted-foreground: 215.4 16.3% 46.9%;
+  --of-accent: 210 40% 96.1%;
+  --of-accent-foreground: 222.2 47.4% 11.2%;
+  --of-destructive: 0 84.2% 60.2%;
+  --of-destructive-foreground: 210 40% 98%;
+  --of-border: 214.3 31.8% 91.4%;
+  --of-input: 214.3 31.8% 91.4%;
+  --of-ring: 222.2 84% 4.9%;
+}
+
+:where(.dark) {
+  --of-background: 222.2 84% 4.9%;
+  --of-foreground: 210 40% 98%;
+  --of-card: 222.2 84% 4.9%;
+  --of-card-foreground: 210 40% 98%;
+  --of-popover: 222.2 84% 4.9%;
+  --of-popover-foreground: 210 40% 98%;
+  --of-primary: 210 40% 98%;
+  --of-primary-foreground: 222.2 47.4% 11.2%;
+  --of-secondary: 217.2 32.6% 17.5%;
+  --of-secondary-foreground: 210 40% 98%;
+  --of-muted: 217.2 32.6% 17.5%;
+  --of-muted-foreground: 215 20.2% 65.1%;
+  --of-accent: 217.2 32.6% 17.5%;
+  --of-accent-foreground: 210 40% 98%;
+  --of-destructive: 0 62.8% 30.6%;
+  --of-destructive-foreground: 210 40% 98%;
+  --of-border: 217.2 32.6% 17.5%;
+  --of-input: 217.2 32.6% 17.5%;
+  --of-ring: 212.7 26.8% 83.9%;
+}
+
+/* OS dark mode, unless the app marks a light root with .light */
+@media (prefers-color-scheme: dark) {
+  :where(:root:not(.light)) {
+    --of-background: 222.2 84% 4.9%;
+    --of-foreground: 210 40% 98%;
+    --of-card: 222.2 84% 4.9%;
+    --of-card-foreground: 210 40% 98%;
+    --of-popover: 222.2 84% 4.9%;
+    --of-popover-foreground: 210 40% 98%;
+    --of-primary: 210 40% 98%;
+    --of-primary-foreground: 222.2 47.4% 11.2%;
+    --of-secondary: 217.2 32.6% 17.5%;
+    --of-secondary-foreground: 210 40% 98%;
+    --of-muted: 217.2 32.6% 17.5%;
+    --of-muted-foreground: 215 20.2% 65.1%;
+    --of-accent: 217.2 32.6% 17.5%;
+    --of-accent-foreground: 210 40% 98%;
+    --of-destructive: 0 62.8% 30.6%;
+    --of-destructive-foreground: 210 40% 98%;
+    --of-border: 217.2 32.6% 17.5%;
+    --of-input: 217.2 32.6% 17.5%;
+    --of-ring: 212.7 26.8% 83.9%;
+  }
+}
+
+/*
+ * Minimal reset, scoped to OmniFeedback's own elements. The stylesheet ships
+ * without Tailwind's preflight so it never restyles the host application;
+ * these rules give the components the baseline the Tailwind classes expect.
+ * :where() keeps the specificity at zero, so every utility class wins.
+ */
+:where([data-omnifeedback]),
+:where([data-omnifeedback]) *,
+:where([data-omnifeedback]) ::before,
+:where([data-omnifeedback]) ::after {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #e5e7eb;
+}
+
+:where([data-omnifeedback]) {
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:where([data-omnifeedback]) :where(h1, h2, h3, h4, h5, h6, p, blockquote, figure, dl, dd, pre, hr) {
+  margin: 0;
+}
+
+:where([data-omnifeedback]) :where(h1, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+:where([data-omnifeedback]) :where(ol, ul, menu) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+:where([data-omnifeedback]) :where(button, input, optgroup, select, textarea) {
+  font-family: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+:where([data-omnifeedback]) :where(button, [type='button'], [type='reset'], [type='submit']) {
+  -webkit-appearance: button;
+  appearance: button;
+  background-color: transparent;
+  background-image: none;
+  text-transform: none;
+  cursor: pointer;
+}
+
+:where([data-omnifeedback]) :where(button:disabled) {
+  cursor: default;
+}
+
+:where([data-omnifeedback]) :where(input::placeholder, textarea::placeholder) {
+  opacity: 1;
+  color: #9ca3af;
+}
+
+:where([data-omnifeedback]) :where(textarea) {
+  resize: vertical;
+}
+
+:where([data-omnifeedback]) :where(img, svg, video, canvas) {
+  display: block;
+  vertical-align: middle;
 }
 
 /* Focus visible styles for accessibility */

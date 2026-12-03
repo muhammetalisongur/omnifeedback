@@ -7,6 +7,7 @@ import { memo, forwardRef } from 'react';
 import type React from 'react';
 import { cn } from '../../utils/cn';
 import type { FeedbackVariant, ProgressSize } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * CircularProgress component props
@@ -113,7 +114,7 @@ export const CircularProgress = memo(
     const center = svgSize / 2;
 
     return (
-      <div
+      <div {...FEEDBACK_ROOT_PROPS}
         ref={ref}
         className={cn('inline-flex flex-col items-center', className)}
         style={style}

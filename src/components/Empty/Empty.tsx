@@ -6,6 +6,7 @@
 import { memo, forwardRef, type ReactNode, type ReactElement, type CSSProperties } from 'react';
 import { cn } from '../../utils/cn';
 import { emptyPresets, type EmptyPresetType } from './presets';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Empty state action button configuration
@@ -178,7 +179,7 @@ export const Empty = memo(
     const sizes = sizeConfig[size];
 
     return (
-      <div
+      <div {...FEEDBACK_ROOT_PROPS}
         ref={ref}
         role="status"
         className={cn(

@@ -11,6 +11,7 @@ import type { IAdapterProgressProps } from '../types';
  */
 const variantColors = {
   default: 'bg-primary',
+  info: 'bg-blue-500',
   success: 'bg-green-500',
   warning: 'bg-yellow-500',
   error: 'bg-destructive',

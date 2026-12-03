@@ -4,7 +4,7 @@
  */
 
 import { memo, useMemo, useCallback, useState, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { FeedbackManager } from '../../core/FeedbackManager';
 import { useAdapter } from '../../hooks/useAdapter';
@@ -128,7 +128,7 @@ export const ToastContainer = memo(function ToastContainer({
 
   const portalContainer = container ?? document.body;
 
-  return createPortal(
+  return createFeedbackPortal(
     <>
       {Object.entries(groupedToasts).map(([pos, positionToasts]) => {
         if (positionToasts.length === 0) {

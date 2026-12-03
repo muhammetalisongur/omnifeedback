@@ -16,6 +16,7 @@ const variantStyles = {
   error: 'chakra-banner-error bg-red-500 text-white',
   warning: 'chakra-banner-warning bg-orange-500 text-white',
   info: 'chakra-banner-info bg-blue-500 text-white',
+  announcement: 'chakra-banner-announcement bg-gradient-to-r from-purple-500 to-blue-500 text-white',
 };
 
 /**

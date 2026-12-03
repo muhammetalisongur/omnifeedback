@@ -110,12 +110,87 @@ export const mantineAdapter: IFeedbackAdapter = {
         animation: shimmer 1.5s ease-in-out infinite;
       }
 
-      /* Mantine CSS variable fallbacks */
-      :root {
+      /*
+       * Mantine CSS variable fallbacks (Mantine v7 defaults). :where() keeps
+       * them at zero specificity, so a real Mantine theme always wins; without
+       * Mantine, the theme still gets its colors, font and z-index scale.
+       */
+      :where(:root) {
+        --mantine-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
         --mantine-z-index-app: 100;
         --mantine-z-index-modal: 200;
         --mantine-z-index-popover: 300;
         --mantine-z-index-overlay: 400;
+        --mantine-color-dark-0: #C9C9C9;
+        --mantine-color-dark-1: #b8b8b8;
+        --mantine-color-dark-2: #828282;
+        --mantine-color-dark-3: #696969;
+        --mantine-color-dark-4: #424242;
+        --mantine-color-dark-5: #3b3b3b;
+        --mantine-color-dark-6: #2e2e2e;
+        --mantine-color-dark-7: #242424;
+        --mantine-color-dark-8: #1f1f1f;
+        --mantine-color-dark-9: #141414;
+        --mantine-color-gray-0: #f8f9fa;
+        --mantine-color-gray-1: #f1f3f5;
+        --mantine-color-gray-2: #e9ecef;
+        --mantine-color-gray-3: #dee2e6;
+        --mantine-color-gray-4: #ced4da;
+        --mantine-color-gray-5: #adb5bd;
+        --mantine-color-gray-6: #868e96;
+        --mantine-color-gray-7: #495057;
+        --mantine-color-gray-8: #343a40;
+        --mantine-color-gray-9: #212529;
+        --mantine-color-red-0: #fff5f5;
+        --mantine-color-red-1: #ffe3e3;
+        --mantine-color-red-2: #ffc9c9;
+        --mantine-color-red-3: #ffa8a8;
+        --mantine-color-red-4: #ff8787;
+        --mantine-color-red-5: #ff6b6b;
+        --mantine-color-red-6: #fa5252;
+        --mantine-color-red-7: #f03e3e;
+        --mantine-color-red-8: #e03131;
+        --mantine-color-red-9: #c92a2a;
+        --mantine-color-green-0: #ebfbee;
+        --mantine-color-green-1: #d3f9d8;
+        --mantine-color-green-2: #b2f2bb;
+        --mantine-color-green-3: #8ce99a;
+        --mantine-color-green-4: #69db7c;
+        --mantine-color-green-5: #51cf66;
+        --mantine-color-green-6: #40c057;
+        --mantine-color-green-7: #37b24d;
+        --mantine-color-green-8: #2f9e44;
+        --mantine-color-green-9: #2b8a3e;
+        --mantine-color-yellow-0: #fff9db;
+        --mantine-color-yellow-1: #fff3bf;
+        --mantine-color-yellow-2: #ffec99;
+        --mantine-color-yellow-3: #ffe066;
+        --mantine-color-yellow-4: #ffd43b;
+        --mantine-color-yellow-5: #fcc419;
+        --mantine-color-yellow-6: #fab005;
+        --mantine-color-yellow-7: #f59f00;
+        --mantine-color-yellow-8: #f08c00;
+        --mantine-color-yellow-9: #e67700;
+        --mantine-color-blue-0: #e7f5ff;
+        --mantine-color-blue-1: #d0ebff;
+        --mantine-color-blue-2: #a5d8ff;
+        --mantine-color-blue-3: #74c0fc;
+        --mantine-color-blue-4: #4dabf7;
+        --mantine-color-blue-5: #339af0;
+        --mantine-color-blue-6: #228be6;
+        --mantine-color-blue-7: #1c7ed6;
+        --mantine-color-blue-8: #1971c2;
+        --mantine-color-blue-9: #1864ab;
+        --mantine-color-violet-0: #f3f0ff;
+        --mantine-color-violet-1: #e5dbff;
+        --mantine-color-violet-2: #d0bfff;
+        --mantine-color-violet-3: #b197fc;
+        --mantine-color-violet-4: #9775fa;
+        --mantine-color-violet-5: #845ef7;
+        --mantine-color-violet-6: #7950f2;
+        --mantine-color-violet-7: #7048e8;
+        --mantine-color-violet-8: #6741d9;
+        --mantine-color-violet-9: #5f3dc4;
       }
     `;
     document.head.appendChild(style);
@@ -129,8 +204,6 @@ export const mantineAdapter: IFeedbackAdapter = {
   },
 };
 
-// Default export
-export default mantineAdapter;
 
 // Re-export individual components for customization
 export { MantineToast } from './MantineToast';

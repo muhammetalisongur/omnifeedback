@@ -15,6 +15,7 @@ const variantStyles = {
   error: 'bg-destructive text-destructive-foreground',
   warning: 'bg-yellow-500 text-black',
   info: 'bg-blue-500 text-white',
+  announcement: 'bg-primary text-primary-foreground',
 };
 
 /**

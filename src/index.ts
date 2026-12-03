@@ -36,3 +36,27 @@ export * from './components/Sheet';
 
 // Utility exports
 export * from './utils';
+
+// Adapter contract, for writing a custom adapter (built-in adapters live in
+// the `omnifeedback/adapters/*` entry points)
+export type {
+  IFeedbackAdapter,
+  IAdapterAnimations,
+  IAdapterBaseProps,
+  IAdapterToastProps,
+  IAdapterToastContainerProps,
+  IAdapterModalProps,
+  IAdapterLoadingProps,
+  IAdapterAlertProps,
+  IAdapterProgressProps,
+  IAdapterConfirmProps,
+  IAdapterBannerProps,
+  IAdapterDrawerProps,
+  IAdapterPopconfirmProps,
+  IAdapterSkeletonProps,
+  IAdapterResultProps,
+  IAdapterPromptProps,
+  IAdapterSheetProps,
+  IAdapterActionSheetProps,
+  IAdapterConnectionProps,
+} from './adapters/types';

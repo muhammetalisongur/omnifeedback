@@ -4,14 +4,14 @@
  */
 
 import { memo, useContext } from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { FeedbackContext } from '../../providers/FeedbackContext';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Banner } from './Banner';
 import type { IBannerProps } from './Banner';
 import type { IFeedbackItem } from '../../core/types';
-import type { IAdapterBannerProps, BannerPosition, FeedbackVariant } from '../../adapters/types';
+import type { IAdapterBannerProps } from '../../adapters/types';
 
 /**
  * Z-index for banners
@@ -118,7 +118,7 @@ export const BannerContainer = memo(function BannerContainer() {
     <>
       {/* Top Banners */}
       {topBanners.length > 0 &&
-        createPortal(
+        createFeedbackPortal(
           <div
             className="fixed top-0 left-0 right-0 flex flex-col"
             style={{ zIndex: Z_INDEX_BANNER }}
@@ -131,8 +131,8 @@ export const BannerContainer = memo(function BannerContainer() {
                 const firstAction = opts.actions?.[0];
                 const adapterProps: IAdapterBannerProps = {
                   message: opts.message,
-                  variant: (opts.variant ?? 'info') as FeedbackVariant,
-                  position: (opts.position ?? 'top') as BannerPosition,
+                  variant: opts.variant ?? 'info',
+                  position: opts.position ?? 'top',
                   dismissible: opts.dismissible ?? true,
                   status: banner.status,
                   onDismiss: () => buildBannerProps(banner).onRequestDismiss(),
@@ -153,7 +153,7 @@ export const BannerContainer = memo(function BannerContainer() {
 
       {/* Bottom Banners */}
       {bottomBanners.length > 0 &&
-        createPortal(
+        createFeedbackPortal(
           <div
             className="fixed bottom-0 left-0 right-0 flex flex-col-reverse"
             style={{ zIndex: Z_INDEX_BANNER }}
@@ -166,8 +166,8 @@ export const BannerContainer = memo(function BannerContainer() {
                 const firstAction = opts.actions?.[0];
                 const adapterProps: IAdapterBannerProps = {
                   message: opts.message,
-                  variant: (opts.variant ?? 'info') as FeedbackVariant,
-                  position: (opts.position ?? 'bottom') as BannerPosition,
+                  variant: opts.variant ?? 'info',
+                  position: opts.position ?? 'bottom',
                   dismissible: opts.dismissible ?? true,
                   status: banner.status,
                   onDismiss: () => buildBannerProps(banner).onRequestDismiss(),

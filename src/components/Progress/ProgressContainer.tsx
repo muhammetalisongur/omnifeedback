@@ -9,7 +9,8 @@ import { useAdapter } from '../../hooks/useAdapter';
 import { Progress } from './Progress';
 import { cn } from '../../utils/cn';
 import type { IProgressOptions } from '../../core/types';
-import type { IAdapterProgressProps, ProgressVariant, SizeVariant } from '../../adapters/types';
+import type { IAdapterProgressProps } from '../../adapters/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * ProgressContainer props
@@ -63,7 +64,7 @@ export const ProgressContainer = memo(function ProgressContainer({
   }
 
   return (
-    <div
+    <div {...FEEDBACK_ROOT_PROPS}
       className={cn('flex flex-col', className)}
       style={{ gap: `${String(gap)}px` }}
       role="region"
@@ -97,9 +98,9 @@ export const ProgressContainer = memo(function ProgressContainer({
             value: options.value,
             max: options.max ?? 100,
             showPercentage: options.showPercentage ?? false,
-            variant: (options.variant ?? 'default') as ProgressVariant,
+            variant: options.variant ?? 'default',
             indeterminate: options.indeterminate ?? false,
-            size: (options.size ?? 'md') as SizeVariant,
+            size: options.size ?? 'md',
             status: indicator.status,
             ...(options.label !== undefined && { label: options.label }),
             ...(options.className !== undefined && { className: options.className }),

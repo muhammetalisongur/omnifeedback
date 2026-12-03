@@ -7,6 +7,7 @@ import { memo } from 'react';
 import { Skeleton } from './Skeleton';
 import { SkeletonText } from './SkeletonText';
 import type { SkeletonAnimation } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Props for SkeletonCard component
@@ -68,7 +69,7 @@ export const SkeletonCard = memo(function SkeletonCard({
   };
 
   return (
-    <div
+    <div {...FEEDBACK_ROOT_PROPS}
       className={`border rounded-lg overflow-hidden ${className ?? ''}`}
       data-testid={testId}
     >

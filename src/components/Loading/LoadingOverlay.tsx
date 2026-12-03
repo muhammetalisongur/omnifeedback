@@ -5,7 +5,7 @@
 
 import { memo, forwardRef, useEffect } from 'react';
 import type React from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { cn } from '../../utils/cn';
 import { Loading } from './Loading';
 import { Z_INDEX } from '../../utils/constants';
@@ -177,7 +177,7 @@ export const LoadingOverlay = memo(
       </div>
     );
 
-    return createPortal(content, document.body);
+    return createFeedbackPortal(content, document.body);
   })
 );
 

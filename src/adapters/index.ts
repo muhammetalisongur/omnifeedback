@@ -49,7 +49,7 @@ export type {
 } from './types';
 
 // Headless adapter (default)
-export { headlessAdapter, default as defaultAdapter } from './headless';
+export { headlessAdapter, headlessAdapter as defaultAdapter } from './headless';
 export {
   HeadlessToast,
   HeadlessToastContainer,

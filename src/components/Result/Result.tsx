@@ -16,6 +16,7 @@ import {
   ServerErrorIcon,
   LoadingSpinner,
 } from './icons';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Status configuration mapping
@@ -200,7 +201,7 @@ export const Result = memo(
     const ariaRole = status === 'error' || status === '500' ? 'alert' : 'status';
 
     return (
-      <div
+      <div {...FEEDBACK_ROOT_PROPS}
         ref={ref}
         role={ariaRole}
         aria-live="polite"

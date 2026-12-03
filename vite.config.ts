@@ -9,7 +9,12 @@ export default defineConfig({
     dts({
       include: ['src'],
       exclude: ['**/*.test.ts', '**/*.test.tsx', '**/*.stories.tsx'],
-      rollupTypes: true,
+      entryRoot: 'src',
+      tsconfigPath: './tsconfig.build.json',
+      // One declaration file per source file. rollupTypes merges every entry
+      // into the same dist/index.d.ts, so the last entry (an adapter)
+      // overwrote the main package's types.
+      rollupTypes: false,
     }),
   ],
   resolve: {
@@ -52,6 +57,7 @@ export default defineConfig({
         /^zustand/,
       ],
       output: {
+        exports: 'named',
         preserveModules: true,
         preserveModulesRoot: 'src',
         globals: {

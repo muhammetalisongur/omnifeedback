@@ -4,13 +4,13 @@
  */
 
 import { memo, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Popconfirm } from './Popconfirm';
 import type { IPopconfirmProps } from './Popconfirm';
 import type { IFeedbackItem } from '../../core/types';
-import type { IAdapterPopconfirmProps, ConfirmVariant, PopconfirmPlacement } from '../../adapters/types';
+import type { IAdapterPopconfirmProps } from '../../adapters/types';
 
 /**
  * Build popconfirm props from feedback item
@@ -83,8 +83,8 @@ export const PopconfirmContainer = memo(function PopconfirmContainer() {
       message: opts.message,
       confirmText: opts.confirmText ?? 'Confirm',
       cancelText: opts.cancelText ?? 'Cancel',
-      confirmVariant: (opts.confirmVariant ?? 'primary') as ConfirmVariant,
-      placement: (opts.placement ?? 'top') as PopconfirmPlacement,
+      confirmVariant: opts.confirmVariant ?? 'primary',
+      placement: opts.placement ?? 'top',
       triggerRef,
       status: popconfirm.status,
       onConfirm: opts.onConfirm,
@@ -95,13 +95,13 @@ export const PopconfirmContainer = memo(function PopconfirmContainer() {
       ...(opts.style !== undefined && { style: opts.style }),
       ...(opts.testId !== undefined && { testId: opts.testId }),
     };
-    return createPortal(
+    return createFeedbackPortal(
       <AdapterPopconfirm {...adapterProps} />,
       document.body
     );
   }
 
-  return createPortal(
+  return createFeedbackPortal(
     <Popconfirm {...buildPopconfirmProps(popconfirm)} />,
     document.body
   );

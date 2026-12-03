@@ -4,7 +4,7 @@
  */
 
 import { memo, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useFeedbackContext } from '../../providers/FeedbackContext';
 import { useAdapter } from '../../hooks/useAdapter';
@@ -51,7 +51,7 @@ export const SheetContainer = memo(function SheetContainer() {
     return null;
   }
 
-  return createPortal(
+  return createFeedbackPortal(
     <>
       {sheets.map((item) => {
         const options = item.options as ISheetOptions;

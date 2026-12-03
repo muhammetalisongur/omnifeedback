@@ -10,7 +10,8 @@ import { useAdapter } from '../../hooks/useAdapter';
 import { Alert } from './Alert';
 import { cn } from '../../utils/cn';
 import type { IAlertOptions } from '../../core/types';
-import type { IAdapterAlertProps, FeedbackVariant } from '../../adapters/types';
+import type { IAdapterAlertProps } from '../../adapters/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * AlertContainer props
@@ -78,7 +79,7 @@ export const AlertContainer = memo(function AlertContainer({
   }
 
   return (
-    <div
+    <div {...FEEDBACK_ROOT_PROPS}
       className={cn('flex flex-col', className)}
       style={{ gap: `${String(gap)}px` }}
       role="region"
@@ -110,7 +111,7 @@ export const AlertContainer = memo(function AlertContainer({
           const AdapterAlert = adapter.AlertComponent;
           const adapterProps: IAdapterAlertProps = {
             message: options.message,
-            variant: (options.variant ?? 'info') as FeedbackVariant,
+            variant: options.variant ?? 'info',
             dismissible: options.dismissible ?? false,
             status: alert.status,
             onRequestDismiss: () => handleDismiss(alert.id),

@@ -7,6 +7,7 @@ import { memo, forwardRef } from 'react';
 import type React from 'react';
 import { cn } from '../../utils/cn';
 import type { FeedbackVariant, ProgressSize } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * LinearProgress component props
@@ -111,7 +112,7 @@ export const LinearProgress = memo(
     };
 
     return (
-      <div
+      <div {...FEEDBACK_ROOT_PROPS}
         ref={ref}
         className={cn('w-full', className)}
         style={style}

@@ -6,6 +6,7 @@
 import { memo } from 'react';
 import { Skeleton } from './Skeleton';
 import type { SkeletonAnimation } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Props for SkeletonText component
@@ -59,7 +60,7 @@ export const SkeletonText = memo(function SkeletonText({
   testId,
 }: ISkeletonTextProps) {
   return (
-    <div
+    <div {...FEEDBACK_ROOT_PROPS}
       className={className}
       style={{ display: 'flex', flexDirection: 'column', gap }}
       data-testid={testId}
