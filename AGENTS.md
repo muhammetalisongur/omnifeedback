@@ -182,6 +182,7 @@ omnifeedback/
 │   Unit tests are co-located with the source (src/**/*.test.{ts,tsx}).
 │
 ├── scripts/                     # fix-dts.mjs, copy-assets.mjs, check-css.mjs
+├── docs/media/                 # README images (not in the npm package)
 ├── demo/                        # Demo site with the Playground (workspace package, not published)
 ├── .github/workflows/           # ci.yml, release.yml
 │
