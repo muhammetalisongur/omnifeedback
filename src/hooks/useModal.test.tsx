@@ -281,10 +281,16 @@ describe('useModal', () => {
 
   describe('Error handling', () => {
     it('should throw if used outside FeedbackProvider', () => {
-      // This should throw
-      expect(() => {
-        renderHook(() => useModal());
-      }).toThrow('useFeedbackContext must be used within a FeedbackProvider');
+      // React also reports the expected render error; keep it out of the test output
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        // This should throw
+        expect(() => {
+          renderHook(() => useModal());
+        }).toThrow('useFeedbackContext must be used within a FeedbackProvider');
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 

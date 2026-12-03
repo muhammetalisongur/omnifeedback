@@ -319,9 +319,15 @@ describe('useConfirm', () => {
 
   describe('Error handling', () => {
     it('should throw if used outside FeedbackProvider', () => {
-      expect(() => {
-        renderHook(() => useConfirm());
-      }).toThrow('useConfirm must be used within FeedbackProvider');
+      // React also reports the expected render error; keep it out of the test output
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        expect(() => {
+          renderHook(() => useConfirm());
+        }).toThrow('useConfirm must be used within FeedbackProvider');
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 

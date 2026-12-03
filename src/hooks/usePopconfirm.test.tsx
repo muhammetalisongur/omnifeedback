@@ -390,9 +390,15 @@ describe('usePopconfirm', () => {
 
   describe('Error handling', () => {
     it('should throw if used outside FeedbackProvider', () => {
-      expect(() => {
-        renderHook(() => usePopconfirm());
-      }).toThrow('usePopconfirm must be used within FeedbackProvider');
+      // React also reports the expected render error; keep it out of the test output
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        expect(() => {
+          renderHook(() => usePopconfirm());
+        }).toThrow('usePopconfirm must be used within FeedbackProvider');
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 

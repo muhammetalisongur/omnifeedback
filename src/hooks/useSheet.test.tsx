@@ -6,7 +6,7 @@
  * useSheet hook unit tests
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useSheet } from './useSheet';
@@ -399,9 +399,15 @@ describe('useSheet', () => {
 
   describe('Error handling', () => {
     it('should throw if used outside FeedbackProvider', () => {
-      expect(() => {
-        renderHook(() => useSheet());
-      }).toThrow('useFeedbackContext must be used within a FeedbackProvider');
+      // React also reports the expected render error; keep it out of the test output
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        expect(() => {
+          renderHook(() => useSheet());
+        }).toThrow('useFeedbackContext must be used within a FeedbackProvider');
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 });
