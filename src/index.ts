@@ -9,6 +9,7 @@
  */
 
 // Core exports
+export { VERSION } from './version';
 export * from './core';
 
 // Hook exports

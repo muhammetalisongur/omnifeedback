@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Removed
 
 - **Breaking:** `omnifeedback/tailwind-preset` (the Tailwind CSS v3 preset).
@@ -21,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `@import 'tailwindcss'` (and `tw-animate-css`), plus
   `@source '<path to>/node_modules/omnifeedback/dist'`. It adds the
   animations, easings, `z-*` layers and the `bg-striped` utility.
+- `VERSION`, the package version, read from `package.json` at build time.
+
+### Deprecated
+
+- `TOAST_VERSION`, `MODAL_VERSION` and `CONNECTION_VERSION`: use `VERSION`.
+  They now equal it (in 0.1.0 they were fixed strings that would not have
+  followed new releases) and will be removed in 1.0.
 
 ### Changed
 
@@ -190,4 +199,6 @@ on the UI library whose look it follows.
 - Toast `theme: 'auto'` ignored the page's `dark` class.
 - `config` passed to the provider replaced nested defaults instead of merging.
 
+[Unreleased]: https://github.com/muhammetalisongur/omnifeedback/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/muhammetalisongur/omnifeedback/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/muhammetalisongur/omnifeedback/releases/tag/v0.1.0

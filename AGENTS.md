@@ -204,7 +204,7 @@ Status per feature is tracked in `IMPLEMENTATION.md`.
 
 ## Testing Strategy
 
-Currently: 87 Vitest files (82 co-located in src, 5 under tests/) with 2,876 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
+Currently: 88 Vitest files (83 co-located in src, 5 under tests/) with 2,878 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
 
 ### Unit tests (Vitest + React Testing Library)
 - Co-located with the source (`src/**/*.test.{ts,tsx}`), `happy-dom` environment.

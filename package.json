@@ -1,6 +1,6 @@
 {
   "name": "omnifeedback",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Universal React feedback library: Toast, Modal, Confirm, Prompt, Drawer, Sheet, Banner, Loading, Progress and more behind one hook API, with six built-in themes (headless, shadcn, Material, Mantine, Chakra and Ant Design look).",
   "author": "Muhammet Ali Songur",
   "license": "MIT",

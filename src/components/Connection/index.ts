@@ -9,4 +9,10 @@
  * @see useConnection hook in src/hooks/useConnection.ts
  */
 
-export const CONNECTION_VERSION = '0.1.0';
+import { VERSION } from '../../version';
+
+/**
+ * Package version
+ * @deprecated Use `VERSION`; this alias will be removed in 1.0.
+ */
+export const CONNECTION_VERSION: string = VERSION;
