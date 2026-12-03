@@ -7,7 +7,7 @@ does, read the [README](README.md); for the detailed code conventions, read
 
 ## Setup
 
-Requirements: Node.js 20 or later (CI uses Node.js 24) and pnpm 12 (the
+Requirements: Node.js 22.12 or later (Vitest 5 needs it; CI uses Node.js 24) and pnpm 12 (the
 version is pinned in `packageManager` in `package.json`; `npx pnpm@12 install`
 works without a global install). Dependency build scripts run only for the
 packages listed under `allowBuilds` in `pnpm-workspace.yaml`.
