@@ -186,7 +186,7 @@ export const MantineLoading = memo(
           </span>
         )}
 
-        <span className="sr-only">Loading{message ? `: ${String(message)}` : ''}</span>
+        <span className="sr-only">Loading{message ? `: ${message}` : ''}</span>
 
         {cancellable && onCancel && (
           <button

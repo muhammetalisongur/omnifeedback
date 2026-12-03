@@ -377,7 +377,7 @@ function ParityControls(): React.ReactElement {
   const drawer = useDrawer();
   const prompt = usePrompt();
   const popconfirm = usePopconfirm();
-  const popTarget = React.useRef<HTMLButtonElement>(null);
+  const popTargetRef = React.useRef<HTMLButtonElement>(null);
   const setResult = (text: string): void => {
     const el = document.getElementById('parity-result');
     if (el) {el.textContent = text;}
@@ -487,11 +487,11 @@ function ParityControls(): React.ReactElement {
           Prompt with label
         </button>
         <button
-          ref={popTarget}
+          ref={popTargetRef}
           data-testid="parity-popconfirm"
           onClick={() => {
             void (async (): Promise<void> => {
-              const ok = await popconfirm.show({ target: popTarget, message: 'Delete it?', offset: 24 });
+              const ok = await popconfirm.show({ target: popTargetRef, message: 'Delete it?', offset: 24 });
               setResult(ok ? 'pop-confirmed' : 'pop-cancelled');
             })();
           }}

@@ -8,6 +8,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * ShadcnActionSheet component
@@ -132,7 +133,7 @@ export const ShadcnActionSheet = memo(
                     : 'hover:bg-accent active:bg-accent/80'
                 )}
               >
-                {action.icon && <span className="h-5 w-5">{action.icon}</span>}
+                {isRenderable(action.icon) && <span className="h-5 w-5">{action.icon}</span>}
                 <span>{action.label}</span>
               </button>
             ))}

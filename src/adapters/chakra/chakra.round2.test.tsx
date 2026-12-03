@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef, type JSX } from 'react';
+import { type JSX, useRef, createRef } from 'react';
 import { chakraAdapter } from './index';
 import type { IAdapterConfirmProps, IAdapterPromptProps, IAdapterPopconfirmProps } from '../types';
 
@@ -119,7 +119,7 @@ describe('chakra round 2', () => {
         cancelText: 'No',
         confirmVariant: 'danger',
         placement: 'top',
-        triggerRef: triggerRef as React.RefObject<HTMLElement>,
+        triggerRef: triggerRef,
         status: 'visible',
         onConfirm: vi.fn(),
         onCancel: vi.fn(),
@@ -162,7 +162,7 @@ describe('chakra round 2', () => {
   describe('C: popconfirm focus trap', () => {
     function Harness(props: { status: IAdapterPopconfirmProps['status']; onCancel?: () => void }): JSX.Element {
       const Popconfirm = chakraAdapter.PopconfirmComponent;
-      const triggerRef = createRef<HTMLButtonElement>();
+      const triggerRef = useRef<HTMLButtonElement>(null);
       return (
         <div>
           <button ref={triggerRef} data-testid="trigger">
@@ -176,7 +176,7 @@ describe('chakra round 2', () => {
               cancelText="No"
               confirmVariant="danger"
               placement="top"
-              triggerRef={triggerRef as React.RefObject<HTMLElement>}
+              triggerRef={triggerRef}
               status={props.status}
               onConfirm={vi.fn()}
               onCancel={props.onCancel ?? vi.fn()}

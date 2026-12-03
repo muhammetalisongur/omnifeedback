@@ -30,7 +30,7 @@ export default defineConfig({
         'vitest.config.ts',
         'tailwind.config.js',
         'postcss.config.js',
-        '.eslintrc.cjs',
+        'eslint.config.js',
       ],
       thresholds: {
         statements: 90,

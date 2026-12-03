@@ -9,6 +9,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import type { IAdapterModalProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Size styles following Ant Design modal widths
@@ -111,7 +112,7 @@ export const AntdModal = memo(
           {/* Header */}
           {header !== undefined
             ? header
-            : title && (
+            : isRenderable(title) && (
                 <div className="of-antd-modal-header flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-[#303030]">
                   <h2
                     id={titleId}

@@ -50,7 +50,7 @@ omnifeedback/
 ├── tsconfig.json, tsconfig.build.json
 ├── vite.config.ts, vitest.config.ts, playwright.config.ts
 ├── tailwind.config.js, postcss.config.js
-└── .eslintrc.cjs, .prettierrc
+└── eslint.config.js, .prettierrc
 ```
 
 Unit tests are co-located with the source (`src/**/*.test.ts(x)`).
@@ -153,9 +153,15 @@ inline `style`.
 
 ### Lint and format
 
-`.eslintrc.cjs` extends `@typescript-eslint/strict-type-checked`,
-`stylistic-type-checked`, `react/recommended`, `react/jsx-runtime` and
-`react-hooks/recommended`. Notable rules: `no-explicit-any` (error),
+`eslint.config.js` (ESLint 10 flat config) lints the TypeScript files in `src/` and
+`tests/` with `@eslint/js` recommended, typescript-eslint `strict-type-checked` and
+`stylistic-type-checked`, `@eslint-react/eslint-plugin` `recommended-type-checked`
+(eslint-plugin-react has no release that runs on ESLint 10) and the two classic
+`react-hooks` rules. Rules turned off, each with its reason in the config: the React 19
+migration rules (`no-forward-ref`, `no-context-provider`, `no-use-context`, since React 18
+is supported), `set-state-in-effect`, `no-array-index-key` and
+`no-useless-default-assignment` (themes keep defaults as a runtime net for JavaScript
+callers). Notable rules: `no-explicit-any` (error),
 `explicit-function-return-type` (error), `consistent-type-imports` (inline type imports),
 `consistent-type-definitions: interface`. Prettier uses single quotes, semicolons, a print
 width of 100 and LF line endings.

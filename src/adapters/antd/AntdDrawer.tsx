@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterDrawerProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Size styles for horizontal drawers following Ant Design widths
@@ -154,7 +155,7 @@ export const AntdDrawer = memo(
           {/* Header */}
           {header !== undefined
             ? header
-            : title && (
+            : isRenderable(title) && (
                 <div className="of-antd-drawer-header flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-[#303030]">
                   <h2
                     id={titleId}

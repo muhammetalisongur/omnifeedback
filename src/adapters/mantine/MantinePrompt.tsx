@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * MantinePrompt component
@@ -130,7 +131,7 @@ export const MantinePrompt = memo(
         >
           {/* Title */}
           <div className="flex items-center gap-2 mb-2">
-            {icon && (
+            {isRenderable(icon) && (
               <span className="flex-shrink-0 text-[var(--mantine-color-blue-6)]">{icon}</span>
             )}
             <h2
@@ -142,7 +143,7 @@ export const MantinePrompt = memo(
           </div>
 
           {/* Message */}
-          {message && (
+          {isRenderable(message) && (
             <p className="text-[var(--mantine-color-gray-6)] dark:text-[var(--mantine-color-gray-4)] text-sm mb-4 font-[var(--mantine-font-family)]">
               {message}
             </p>

@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { IAdapterToastProps, FeedbackVariant } from '../types';
 import type { ToastPosition, ToastAnimation } from '../../core/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Tinted card per variant: the look without a theme
@@ -300,7 +301,7 @@ export const HeadlessToast = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && (
+        {isRenderable(displayIcon) && (
           <span className={cn('flex-shrink-0 mt-0.5', isColored ? 'text-white' : iconStyles[variant])}>
             {displayIcon}
           </span>

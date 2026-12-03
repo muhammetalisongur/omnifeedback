@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * ChakraActionSheet component
@@ -139,7 +140,7 @@ export const ChakraActionSheet = memo(
                   'focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-600'
                 )}
               >
-                {action.icon && <span className="chakra-menu-icon w-5 h-5">{action.icon}</span>}
+                {isRenderable(action.icon) && <span className="chakra-menu-icon w-5 h-5">{action.icon}</span>}
                 <span>{action.label}</span>
               </button>
             ))}

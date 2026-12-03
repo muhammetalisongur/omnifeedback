@@ -173,13 +173,13 @@ describe.each(THEMES)('%s: Escape over a modal', (_name, adapter) => {
             cancelText="No"
             confirmVariant="danger"
             placement="top"
-            triggerRef={triggerRef as React.RefObject<HTMLElement>}
+            triggerRef={triggerRef}
             status="visible"
             onConfirm={vi.fn()}
             onCancel={cancelPop}
           />
         ) : (
-          <Popconfirm target={triggerRef as React.RefObject<HTMLElement>} message="Remove?" status="visible" onConfirm={vi.fn()} onCancel={cancelPop} />
+          <Popconfirm target={triggerRef} message="Remove?" status="visible" onConfirm={vi.fn()} onCancel={cancelPop} />
         )}
       </>
     );

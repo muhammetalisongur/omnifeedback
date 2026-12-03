@@ -198,7 +198,7 @@ export const AntdLoading = memo(
           </button>
         )}
 
-        <span className="sr-only">Loading{message ? `: ${String(message)}` : ''}</span>
+        <span className="sr-only">Loading{message ? `: ${message}` : ''}</span>
       </div>
     );
 

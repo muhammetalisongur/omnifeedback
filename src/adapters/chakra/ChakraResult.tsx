@@ -7,6 +7,7 @@ import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
 import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
 import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Default icons for result statuses (Chakra UI style)
@@ -108,18 +109,18 @@ export const ChakraResult = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && <div className="chakra-result-icon mb-6">{displayIcon}</div>}
+        {isRenderable(displayIcon) && <div className="chakra-result-icon mb-6">{displayIcon}</div>}
 
         {/* Title */}
         <h2 className={cn('chakra-result-title font-semibold text-gray-800 dark:text-white mb-2', sizeClasses[size].title)}>{title}</h2>
 
         {/* Subtitle */}
-        {subtitle && (
+        {isRenderable(subtitle) && (
           <p className="chakra-result-subtitle text-gray-600 dark:text-gray-300 max-w-md mb-6">{subtitle}</p>
         )}
 
         {/* Extra content */}
-        {extra && <div className="chakra-result-extra mb-6">{extra}</div>}
+        {isRenderable(extra) && <div className="chakra-result-extra mb-6">{extra}</div>}
 
         {/* Actions */}
         {actions && actions.length > 0 && (

@@ -19,6 +19,7 @@ import type {
   IAlertAction,
 } from '../../core/types';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Alert component props
@@ -188,7 +189,7 @@ export const Alert = memo(
       >
         <div className="flex">
           {/* Icon */}
-          {displayIcon && (
+          {isRenderable(displayIcon) && (
             <div
               className={cn('flex-shrink-0', styles.icon)}
               data-testid={testId ? `${testId}-icon` : undefined}

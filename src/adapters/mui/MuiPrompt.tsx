@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * MuiPrompt component
@@ -144,7 +145,7 @@ export const MuiPrompt = memo(
         >
           {/* Title - MUI DialogTitle */}
           <div className="flex items-center gap-3 px-6 pt-6 pb-2">
-            {icon && (
+            {isRenderable(icon) && (
               <span className="flex-shrink-0 text-blue-600 dark:text-blue-400">{icon}</span>
             )}
             <h2
@@ -158,7 +159,7 @@ export const MuiPrompt = memo(
           {/* Content - MUI DialogContent */}
           <div className="px-6 py-2">
             {/* Message */}
-            {message && (
+            {isRenderable(message) && (
               <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
                 {message}
               </p>

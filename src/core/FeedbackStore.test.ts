@@ -24,7 +24,7 @@ function createMockItem(
       message: `Test message ${id}`,
       ...options,
     },
-  } as IFeedbackItem;
+  };
 }
 
 describe('FeedbackStore', () => {

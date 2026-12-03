@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /** Delay before focusing the input, after the focus trap's own initial focus */
 const AUTO_FOCUS_DELAY_MS = 10;
@@ -159,7 +160,7 @@ export const HeadlessPrompt = memo(
           </h2>
 
           {/* Message */}
-          {message && (
+          {isRenderable(message) && (
             <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">{message}</p>
           )}
 

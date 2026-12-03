@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * ShadcnConfirm component
@@ -103,7 +104,7 @@ export const ShadcnConfirm = memo(
             )}
             onClick={(e) => e.stopPropagation()}
           >
-            {icon && <div className="flex justify-center mb-2">{icon}</div>}
+            {isRenderable(icon) && <div className="flex justify-center mb-2">{icon}</div>}
 
             <div className="flex flex-col space-y-2 text-center sm:text-left">
               <h2 id={titleId} className="text-lg font-semibold">

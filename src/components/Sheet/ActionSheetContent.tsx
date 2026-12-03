@@ -6,6 +6,7 @@
 import { memo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '../../utils/cn';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Action item configuration
@@ -146,7 +147,7 @@ export const ActionSheetContent = memo(function ActionSheetContent(
               action.disabled && 'opacity-50 cursor-not-allowed'
             )}
           >
-            {action.icon && (
+            {isRenderable(action.icon) && (
               <span className="w-5 h-5 flex-shrink-0">{action.icon}</span>
             )}
             <span>{action.label}</span>

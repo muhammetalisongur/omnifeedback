@@ -10,6 +10,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useDrag } from '../../hooks/useDrag';
 import type { IAdapterSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * ChakraSheet component
@@ -157,7 +158,7 @@ export const ChakraSheet = memo(
           )}
 
           {/* Title */}
-          {title && (
+          {isRenderable(title) && (
             <div className="chakra-sheet-header px-4 py-2 border-b border-gray-200 dark:border-gray-600">
               <h2
                 id={titleId}

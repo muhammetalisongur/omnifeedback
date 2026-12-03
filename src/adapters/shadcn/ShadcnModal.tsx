@@ -9,6 +9,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import type { IAdapterModalProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Close icon component
@@ -151,7 +152,7 @@ export const ShadcnModal = memo(
             {/* Header */}
             {header !== undefined
               ? header
-              : title && (
+              : isRenderable(title) && (
                   <div className="flex flex-col space-y-1.5 text-center sm:text-left">
                     <h2
                       id={titleId}

@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef, type JSX } from 'react';
+import { type JSX, useRef, createRef } from 'react';
 import { MuiConfirm } from './MuiConfirm';
 import { MuiPrompt } from './MuiPrompt';
 import { MuiDrawer } from './MuiDrawer';
@@ -118,7 +118,7 @@ describe('mui round 2: unique ids', () => {
       cancelText: 'No',
       confirmVariant: 'danger',
       placement: 'top',
-      triggerRef: triggerRef as React.RefObject<HTMLElement>,
+      triggerRef: triggerRef,
       status: 'visible',
       onConfirm: vi.fn(),
       onCancel: vi.fn(),
@@ -198,7 +198,7 @@ describe('mui round 2: popconfirm focus trap', () => {
   });
 
   function Harness(props: { status: IAdapterPopconfirmProps['status']; onCancel?: () => void; closeOnClickOutside?: boolean }): JSX.Element {
-    const triggerRef = createRef<HTMLButtonElement>();
+    const triggerRef = useRef<HTMLButtonElement>(null);
     return (
       <div>
         <button ref={triggerRef}>trigger</button>
@@ -209,7 +209,7 @@ describe('mui round 2: popconfirm focus trap', () => {
           cancelText="No"
           confirmVariant="danger"
           placement="top"
-          triggerRef={triggerRef as React.RefObject<HTMLElement>}
+          triggerRef={triggerRef}
           status={props.status}
           onConfirm={vi.fn()}
           onCancel={props.onCancel ?? vi.fn()}

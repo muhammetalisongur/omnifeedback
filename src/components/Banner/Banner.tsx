@@ -15,6 +15,7 @@ import {
   XMarkIcon,
 } from './icons';
 import type { FeedbackStatus, BannerVariant, IBannerAction } from '../../core/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Banner component props
@@ -217,7 +218,7 @@ export const Banner = memo(
           data-testid={testId ? `${testId}-content` : undefined}
         >
           {/* Icon */}
-          {displayIcon && (
+          {isRenderable(displayIcon) && (
             <span
               className="flex-shrink-0"
               data-testid={testId ? `${testId}-icon` : undefined}

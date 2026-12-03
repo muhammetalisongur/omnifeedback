@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * ChakraPrompt component
@@ -142,7 +143,7 @@ export const ChakraPrompt = memo(
         >
           {/* Title */}
           <div className="chakra-prompt-header flex items-center gap-3 mb-2">
-            {icon && <span className="chakra-prompt-icon flex-shrink-0 text-blue-500">{icon}</span>}
+            {isRenderable(icon) && <span className="chakra-prompt-icon flex-shrink-0 text-blue-500">{icon}</span>}
             <h2
               id={titleId}
               className="text-lg font-semibold text-gray-900 dark:text-white"
@@ -152,7 +153,7 @@ export const ChakraPrompt = memo(
           </div>
 
           {/* Message */}
-          {message && (
+          {isRenderable(message) && (
             <p id={messageId} className="chakra-prompt-message text-gray-600 dark:text-gray-300 text-sm mb-4">{message}</p>
           )}
 

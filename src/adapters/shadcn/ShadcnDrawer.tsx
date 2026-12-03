@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterDrawerProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Close icon
@@ -195,7 +196,7 @@ export const ShadcnDrawer = memo(
           {/* Header */}
           {header !== undefined
             ? header
-            : title && (
+            : isRenderable(title) && (
                 <div className="flex flex-col space-y-2">
                   <h2
                     id={titleId}

@@ -23,6 +23,7 @@ import {
   LoadingIcon,
 } from './icons';
 import { resolveToastTheme } from './resolveToastTheme';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Toast component props
@@ -482,7 +483,7 @@ export const Toast = memo(
         {progressPosition === 'top' && ProgressBar}
 
         {/* Icon */}
-        {displayIcon && (
+        {isRenderable(displayIcon) && (
           <span className="flex-shrink-0 mt-0.5">{displayIcon}</span>
         )}
 

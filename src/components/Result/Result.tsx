@@ -20,6 +20,7 @@ import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 import { useAdapter } from '../../hooks/useAdapter';
 import { pickDefined } from '../../utils/pickDefined';
 import type { IResultAction as IAdapterResultAction, ButtonVariant } from '../../adapters/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Status configuration mapping
@@ -155,7 +156,7 @@ function ResultButton({
           <LoadingSpinner />
         </span>
       ) : (
-        action.icon && <span className="flex-shrink-0">{action.icon}</span>
+        isRenderable(action.icon) && <span className="flex-shrink-0">{action.icon}</span>
       )}
       {action.label}
     </button>
@@ -333,7 +334,7 @@ export const Result = memo(
         )}
 
         {/* Extra Content */}
-        {extra && (
+        {isRenderable(extra) && (
           <div
             className="w-full max-w-md"
             data-testid={testId ? `${testId}-extra` : undefined}

@@ -7,6 +7,7 @@ import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
 import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
 import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Default icons for result statuses (Ant Design style)
@@ -100,7 +101,7 @@ export const AntdResult = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && (
+        {isRenderable(displayIcon) && (
           <div className="of-antd-result-icon mb-6">{displayIcon}</div>
         )}
 
@@ -110,14 +111,14 @@ export const AntdResult = memo(
         </h2>
 
         {/* Subtitle */}
-        {subtitle && (
+        {isRenderable(subtitle) && (
           <p className="of-antd-result-subtitle text-sm text-gray-500 dark:text-white/45 max-w-md mb-6">
             {subtitle}
           </p>
         )}
 
         {/* Extra content */}
-        {extra && (
+        {isRenderable(extra) && (
           <div className="of-antd-result-extra mb-6">{extra}</div>
         )}
 

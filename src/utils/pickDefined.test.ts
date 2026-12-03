@@ -8,6 +8,7 @@ describe('pickDefined', () => {
   });
 
   it('returns an empty object when nothing is set', () => {
-    expect(pickDefined({} as { a?: number }, ['a'])).toEqual({});
+    const empty: { a?: number } = {};
+    expect(pickDefined(empty, ['a'])).toEqual({});
   });
 });

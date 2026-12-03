@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * MantineActionSheet component
@@ -137,7 +138,7 @@ export const MantineActionSheet = memo(
                     : 'hover:bg-[var(--mantine-color-gray-0)] dark:hover:bg-[var(--mantine-color-dark-5)] active:bg-[var(--mantine-color-gray-1)] dark:active:bg-[var(--mantine-color-dark-4)]'
                 )}
               >
-                {action.icon && <span className="w-5 h-5">{action.icon}</span>}
+                {isRenderable(action.icon) && <span className="w-5 h-5">{action.icon}</span>}
                 <span>{action.label}</span>
               </button>
             ))}

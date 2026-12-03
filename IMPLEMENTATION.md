@@ -45,7 +45,7 @@ Test file names without a path are co-located with the source
 Run by `pnpm ci:local` locally and by `.github/workflows/ci.yml` on every push and pull
 request to `main`:
 
-- `pnpm lint` - ESLint with `strict-type-checked`, `no-explicit-any`
+- `pnpm lint` - ESLint 10 with `strict-type-checked`, `@eslint-react` `recommended-type-checked`, `no-explicit-any`
 - `pnpm typecheck` - TypeScript strict, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`
 - `pnpm test:coverage` - Vitest, coverage >= 90% for statements, branches, functions and lines
 - `pnpm build`, then `pnpm check:css` (every Tailwind class used in `src/` produced CSS)
@@ -54,7 +54,7 @@ request to `main`:
 - `pnpm check:package` - publint and are-the-types-wrong
 - `pnpm test:e2e` - Playwright (Chromium)
 
-Test totals: 85 Vitest files (80 co-located in src, 5 under tests/) with 2,865 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
+Test totals: 86 Vitest files (81 co-located in src, 5 under tests/) with 2,874 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
 
 ## Known Limitations
 
@@ -102,3 +102,6 @@ details.
 ### Tooling
 - The Tailwind preset supports Tailwind CSS v3 only. (00)
 - E2E tests run in Chromium only. (00)
+- Possible improvement: enter/exit animations set state in an effect when `status`
+  changes (lint rule `set-state-in-effect` is off); deriving visibility from `status`
+  would save one render per transition. (00)

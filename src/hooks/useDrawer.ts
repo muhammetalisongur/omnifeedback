@@ -141,7 +141,7 @@ export function useDrawer(): IUseDrawerReturn {
       const mergedOptions = {
         ...DEFAULT_OPTIONS,
         ...options,
-      } as IDrawerOptions;
+      };
 
       const id = manager.add('drawer', mergedOptions);
 

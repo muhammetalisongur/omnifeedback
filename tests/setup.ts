@@ -59,7 +59,7 @@ class MockResizeObserver {
   unobserve = vi.fn();
   disconnect = vi.fn();
 }
-window.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+window.ResizeObserver = MockResizeObserver;
 
 /**
  * Mock IntersectionObserver for lazy loading and visibility detection
@@ -74,7 +74,7 @@ class MockIntersectionObserver {
   disconnect = vi.fn();
   takeRecords = vi.fn((): IntersectionObserverEntry[] => []);
 }
-window.IntersectionObserver = MockIntersectionObserver as unknown as typeof IntersectionObserver;
+window.IntersectionObserver = MockIntersectionObserver;
 
 /**
  * Mock requestAnimationFrame for animation testing

@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * MantineConfirm component
@@ -90,7 +91,7 @@ export const MantineConfirm = memo(
           )}
           onClick={(e: React.MouseEvent): void => { e.stopPropagation(); }}
         >
-          {icon && <div className="flex justify-center mb-4">{icon}</div>}
+          {isRenderable(icon) && <div className="flex justify-center mb-4">{icon}</div>}
 
           <h2
             id={titleId}

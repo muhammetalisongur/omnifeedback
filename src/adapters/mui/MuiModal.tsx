@@ -9,6 +9,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import type { IAdapterModalProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Size styles for modal (MUI dialog widths)
@@ -112,7 +113,7 @@ export const MuiModal = memo(
           {/* Header - MUI DialogTitle */}
           {header !== undefined
             ? header
-            : title && (
+            : isRenderable(title) && (
                 <div className="flex items-center justify-between px-6 py-4">
                   <h2
                     id={titleId}

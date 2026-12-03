@@ -76,6 +76,18 @@ describe.each(ADAPTERS)('%s Result parity', (_name, adapter) => {
     expect(markup(<AdapterResult {...baseResult} />)).toBe(md);
   });
 
+  it('a 0 title and subtitle render as text in their elements; an empty subtitle renders nothing', () => {
+    const { container, unmount } = render(<AdapterResult {...baseResult} title={0} subtitle={0} />);
+    // `{title && <h3>…}` would print a bare "0" and drop the heading
+    const zeros = Array.from(container.querySelectorAll('*')).filter(
+      (element) => element.children.length === 0 && element.textContent === '0'
+    );
+    expect(zeros).toHaveLength(2);
+    expect(zeros.every((element) => element !== container.firstElementChild)).toBe(true);
+    unmount();
+    expect(markup(<AdapterResult {...baseResult} subtitle="" />)).toBe(markup(<AdapterResult {...baseResult} />));
+  });
+
   it('a loading action is disabled and shows a spinner', () => {
     const onClick = vi.fn();
     render(

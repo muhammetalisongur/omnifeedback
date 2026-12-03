@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * MuiConfirm component
@@ -96,7 +97,7 @@ export const MuiConfirm = memo(
         >
           {/* Content */}
           <div className="px-6 pt-6 pb-4">
-            {icon && (
+            {isRenderable(icon) && (
               <div className="flex justify-center mb-4 text-gray-500">
                 {icon}
               </div>

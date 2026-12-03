@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef, type JSX } from 'react';
+import { type JSX, useRef, createRef } from 'react';
 import { MantineConfirm } from './MantineConfirm';
 import { MantinePrompt } from './MantinePrompt';
 import { MantineDrawer } from './MantineDrawer';
@@ -128,7 +128,7 @@ describe('mantine round 2', () => {
         cancelText: 'No',
         confirmVariant: 'danger',
         placement: 'top',
-        triggerRef: triggerRef as React.RefObject<HTMLElement>,
+        triggerRef: triggerRef,
         status: 'visible',
         onConfirm: vi.fn(),
         onCancel: vi.fn(),
@@ -182,7 +182,7 @@ describe('mantine round 2', () => {
 
   describe('C: popconfirm focus trap', () => {
     function Harness(props: { open: boolean; onCancel?: () => void }): JSX.Element {
-      const triggerRef = createRef<HTMLButtonElement>();
+      const triggerRef = useRef<HTMLButtonElement>(null);
       return (
         <div>
           <button ref={triggerRef}>trigger</button>
@@ -194,7 +194,7 @@ describe('mantine round 2', () => {
               cancelText="No"
               confirmVariant="danger"
               placement="top"
-              triggerRef={triggerRef as React.RefObject<HTMLElement>}
+              triggerRef={triggerRef}
               status="visible"
               onConfirm={vi.fn()}
               onCancel={props.onCancel ?? vi.fn()}

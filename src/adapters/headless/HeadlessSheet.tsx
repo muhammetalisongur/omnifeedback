@@ -10,6 +10,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useDrag } from '../../hooks/useDrag';
 import type { IAdapterSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * HeadlessSheet component
@@ -153,7 +154,7 @@ export const HeadlessSheet = memo(
           )}
 
           {/* Title */}
-          {title && (
+          {isRenderable(title) && (
             <div className="px-4 py-2 border-b dark:border-gray-700">
               <h2
                 id={titleId}

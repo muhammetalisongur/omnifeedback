@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * HeadlessActionSheet component
@@ -133,7 +134,7 @@ export const HeadlessActionSheet = memo(
                     : 'hover:bg-gray-50 dark:hover:bg-gray-700/50 active:bg-gray-100 dark:active:bg-gray-700'
                 )}
               >
-                {action.icon && <span className="w-5 h-5">{action.icon}</span>}
+                {isRenderable(action.icon) && <span className="w-5 h-5">{action.icon}</span>}
                 <span>{action.label}</span>
               </button>
             ))}

@@ -83,7 +83,7 @@ export function useSkeleton(): IUseSkeletonReturn {
     (id: string, options: Partial<ISkeletonOptions> = {}): void => {
       // Check if skeleton with this ID already exists
       const existing = manager.get(id);
-      if (existing && existing.type === 'skeleton') {
+      if (existing?.type === 'skeleton') {
         // Already showing, no need to add again
         return;
       }

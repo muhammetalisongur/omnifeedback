@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import type { IAdapterPopconfirmProps, PopconfirmPlacement } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Calculate popconfirm position relative to trigger
@@ -302,7 +303,7 @@ export const MantinePopconfirm = memo(
           )}
 
           <div className="flex gap-3">
-            {icon && (
+            {isRenderable(icon) && (
               <span className="flex-shrink-0 text-[var(--mantine-color-yellow-6)]">{icon}</span>
             )}
 

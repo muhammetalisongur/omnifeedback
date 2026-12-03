@@ -7,6 +7,7 @@ import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
 import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
 import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Default icons for result statuses
@@ -111,18 +112,18 @@ export const HeadlessResult = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && <div className="mb-6">{displayIcon}</div>}
+        {isRenderable(displayIcon) && <div className="mb-6">{displayIcon}</div>}
 
         {/* Title */}
         <h2 className={cn('font-semibold text-gray-900 dark:text-gray-100 mb-2', sizeClasses[size].title)}>{title}</h2>
 
         {/* Subtitle */}
-        {subtitle && (
+        {isRenderable(subtitle) && (
           <p className="text-gray-600 dark:text-gray-400 max-w-md mb-6">{subtitle}</p>
         )}
 
         {/* Extra content */}
-        {extra && <div className="mb-6">{extra}</div>}
+        {isRenderable(extra) && <div className="mb-6">{extra}</div>}
 
         {/* Actions */}
         {actions && actions.length > 0 && (

@@ -21,6 +21,7 @@ import { useDrag } from '../../hooks/useDrag';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { FeedbackStatus } from '../../core/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Sheet component props
@@ -232,13 +233,17 @@ export const Sheet = memo(
     useEffect(() => {
       if (status === 'entering' || status === 'visible') {
         // Small delay to trigger animation
+        let settleTimer: ReturnType<typeof setTimeout> | undefined;
         const raf = requestAnimationFrame(() => {
           setIsAnimating(true);
           const snapValue = snapPoints[defaultSnapPoint] ?? snapPoints[0] ?? 50;
           setTranslateY(100 - snapValue);
-          setTimeout(() => setIsAnimating(false), 300);
+          settleTimer = setTimeout(() => setIsAnimating(false), 300);
         });
-        return () => cancelAnimationFrame(raf);
+        return () => {
+          cancelAnimationFrame(raf);
+          clearTimeout(settleTimer);
+        };
       }
       return undefined;
     }, [status, snapPoints, defaultSnapPoint]);
@@ -317,7 +322,7 @@ export const Sheet = memo(
           )}
 
           {/* Header */}
-          {title && (
+          {isRenderable(title) && (
             <div
               className="px-4 pb-3 border-b border-gray-200 dark:border-gray-700"
               data-testid={testId ? `${testId}-header` : undefined}

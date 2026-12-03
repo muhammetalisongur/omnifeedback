@@ -112,7 +112,7 @@ export function useLoading(): IUseLoadingReturn {
         ...options,
       };
 
-      return manager.add('loading', mergedOptions as ILoadingOptions);
+      return manager.add('loading', mergedOptions);
     },
     [manager]
   );

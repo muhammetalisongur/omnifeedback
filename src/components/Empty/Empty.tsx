@@ -7,6 +7,7 @@ import { memo, forwardRef, type ReactNode, type ReactElement, type CSSProperties
 import { cn } from '../../utils/cn';
 import { emptyPresets, type EmptyPresetType } from './presets';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Empty state action button configuration
@@ -115,7 +116,7 @@ function ActionButtons({ actions, size }: { actions: IEmptyAction | IEmptyAction
               buttonVariants[variant]
             )}
           >
-            {action.icon && <span className="flex-shrink-0">{action.icon}</span>}
+            {isRenderable(action.icon) && <span className="flex-shrink-0">{action.icon}</span>}
             {action.label}
           </button>
         );
@@ -192,7 +193,7 @@ export const Empty = memo(
         data-empty-type={type}
       >
         {/* Icon */}
-        {!hideIcon && displayIcon && (
+        {!hideIcon && isRenderable(displayIcon) && (
           <div
             className={cn(
               'text-gray-400 dark:text-gray-500 mb-4',
