@@ -102,8 +102,10 @@ details.
 ### Tooling
 - The Tailwind preset supports Tailwind CSS v3 only. (00)
 - E2E tests run in Chromium only. (00)
-- TypeScript is 6.0, not 7: TypeScript 7 has no classic compiler API yet, which
-  typescript-eslint (peer `<6.1`) and vite-plugin-dts need. (00)
+- Two TypeScript versions: `pnpm typecheck` runs TypeScript 7 (the native
+  compiler, installed as the alias `typescript7`); ESLint and the declaration
+  build use TypeScript 6.0, because TypeScript 7 has no classic compiler API
+  yet, which typescript-eslint (peer `<6.1`) and vite-plugin-dts need. (00)
 - Possible improvement: enter/exit animations set state in an effect when `status`
   changes (lint rule `set-state-in-effect` is off); deriving visibility from `status`
   would save one render per transition. (00)

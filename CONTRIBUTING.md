@@ -29,7 +29,7 @@ pnpm dev:demo     # the demo site in demo/
 | `pnpm test:coverage` | Vitest once with coverage; fails below the thresholds |
 | `pnpm test:e2e` | Playwright (Chromium) against the fixture app in `tests/e2e/fixtures` |
 | `pnpm lint` / `pnpm lint:fix` | ESLint on `src` and `tests` |
-| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm typecheck` | `tsc --noEmit` with TypeScript 7 (ESLint and the build use TypeScript 6) |
 | `pnpm format` / `pnpm format:check` | Prettier on `src` |
 | `pnpm build` | Library build into `dist/`: Vite (ESM + CJS), declaration fix-up, `dist/styles.css`, Tailwind preset |
 | `pnpm check:css` | After a build: fails if a class used in `src` has no rule in `dist/styles.css` |

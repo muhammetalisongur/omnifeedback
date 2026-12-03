@@ -97,7 +97,7 @@ CommonJS (`.cjs`), each with its own declaration files (`.d.ts` / `.d.cts`).
 | `test:e2e` | `playwright test` |
 | `lint` / `lint:fix` | `eslint src --ext .ts,.tsx` (with `--fix`) |
 | `format` / `format:check` | Prettier over `src/**/*.{ts,tsx}` |
-| `typecheck` | `tsc --noEmit` |
+| `typecheck` | TypeScript 7 `tsc --noEmit` (`typescript7` alias) |
 | `validate` | `lint`, `typecheck`, `test:run` |
 | `size` / `size:check` | `size-limit` (`--why` for the breakdown) |
 | `check:package` | `publint --pack npm --strict` and `attw --pack .` (the CSS entries are excluded from attw) |
@@ -112,8 +112,10 @@ CommonJS (`.cjs`), each with its own declaration files (`.d.ts` / `.d.cts`).
 
 `tsconfig.json` enables `strict` and, in addition, `noUnusedLocals`,
 `noUnusedParameters`, `noImplicitReturns`, `noFallthroughCasesInSwitch`,
-`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (TypeScript 6.0; 7.0 has no
-classic compiler API yet, which typescript-eslint and vite-plugin-dts need). Module
+`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Two compilers are installed:
+`pnpm typecheck` uses TypeScript 7 (the native compiler, package alias `typescript7`), and
+ESLint and `vite-plugin-dts` use TypeScript 6.0 (`typescript`), because TypeScript 7 has
+no classic compiler API yet. Module
 resolution is `bundler`; the target is ES2020. Path aliases (`@/`, `@core/`, `@hooks/`, `@providers/`,
 `@components/`, `@adapters/`, `@utils/`, `@styles/`) are declared in `tsconfig.json`,
 `vite.config.ts` and `vitest.config.ts` and must stay in sync.
@@ -243,5 +245,6 @@ export function Root({ children }: { children: ReactNode }) {
 ## Limitations
 
 - Only Tailwind CSS v3 is supported by the preset.
-- TypeScript 6.0 rather than 7.0, until typescript-eslint and vite-plugin-dts support it.
+- ESLint and the declaration build stay on TypeScript 6.0 until typescript-eslint and
+  vite-plugin-dts support TypeScript 7; type checking already runs on 7.
 - Playwright runs in Chromium only.
