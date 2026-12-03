@@ -58,6 +58,9 @@ export default defineConfig({
       ],
       output: {
         exports: 'named',
+        // Every module is client code (hooks, context, portals). Marking them
+        // lets Next.js server components import FeedbackProvider directly.
+        banner: "'use client';",
         preserveModules: true,
         preserveModulesRoot: 'src',
         globals: {

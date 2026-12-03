@@ -1,527 +1,372 @@
 # OmniFeedback
 
-> 🔔 Universal React Feedback Management - Toast, Modal, Loading, Alert & More
+> Toasts, modals, confirms, prompts, drawers, sheets, banners, alerts, progress and loading for React, behind one hook-based API.
 
 [![npm version](https://img.shields.io/npm/v/omnifeedback.svg)](https://www.npmjs.com/package/omnifeedback)
-[![bundle size](https://img.shields.io/bundlephobia/minzip/omnifeedback)](https://bundlephobia.com/package/omnifeedback)
+[![CI](https://github.com/muhammetalisongur/omnifeedback/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammetalisongur/omnifeedback/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/omnifeedback.svg)](https://github.com/muhammetalisongur/omnifeedback/blob/main/LICENSE)
 
-One API. Every UI library. Zero headaches.
+- **One API** for every kind of user feedback: `toast.success()`, `await confirm.show()`, `await prompt.show()`, `modal.open()`, `loading.wrap()`…
+- **Promise-based dialogs**: `confirm` resolves to `true`/`false`, `prompt` to the typed value or `null`.
+- **Six built-in themes** (headless, shadcn, Mantine, Chakra, MUI, Ant Design look), or none at all.
+- **Works without Tailwind**: one prebuilt stylesheet, scoped so it never restyles your page.
+- **Accessible**: focus trap (nested dialogs included), Escape, ARIA roles, `prefers-reduced-motion`.
+- **Typed**: written in strict TypeScript; ESM and CommonJS, types for both.
 
-## ✨ Features
+## About the themes ("adapters")
 
-- 🎯 **Unified API** - Same interface for Toast, Modal, Loading, Alert, Progress, Confirm, Banner, Drawer, Prompt, Sheet & more
-- 🎨 **Multi-Library Support** - Works with shadcn/ui, Mantine, Chakra UI, MUI, Ant Design, or pure Tailwind
-- 🔧 **Fully Parametric** - Every behavior, style, and animation is customizable
-- 🐛 **Zero Bugs** - No layout shifts, z-index conflicts, or memory leaks
-- ♿ **Accessible** - ARIA compliant, keyboard navigation, screen reader support
-- 📦 **Tree-Shakeable** - Only bundle what you use
-- 🎭 **Animations** - Smooth enter/exit animations with CSS transforms
+The adapters are **theme presets** that make OmniFeedback's components look
+like shadcn/ui, Mantine, Chakra UI, MUI or Ant Design. They are built with
+Tailwind classes and **do not use or require those libraries**: you do not
+install `@mui/material` or `antd` to use the MUI or Ant Design theme, and the
+dialogs do not read your MUI/Mantine/Chakra theme object. Brand colors are set
+through CSS variables (see [Theming](#theming)).
 
-## 📦 Installation
+## Install
 
 ```bash
-# Using pnpm (recommended)
-pnpm add omnifeedback
-
-# Using npm
 npm install omnifeedback
-
-# Using yarn
-yarn add omnifeedback
+# or: pnpm add omnifeedback / yarn add omnifeedback
 ```
 
-### Install an adapter (pick one)
+Peer dependencies: `react` and `react-dom` 18 or 19. Nothing else.
 
-```bash
-# For shadcn/ui projects
-pnpm add omnifeedback @radix-ui/react-toast @radix-ui/react-dialog
-
-# For Mantine projects
-pnpm add omnifeedback @mantine/core @mantine/hooks
-
-# For Chakra UI projects
-pnpm add omnifeedback @chakra-ui/react
-
-# For MUI projects
-pnpm add omnifeedback @mui/material @emotion/react @emotion/styled
-
-# For Ant Design projects
-pnpm add omnifeedback antd
-
-# For pure Tailwind (no UI library)
-pnpm add omnifeedback
-```
-
-## 🚀 Quick Start
-
-### 1. Wrap your app with FeedbackProvider
+## Quick start
 
 ```tsx
 import { FeedbackProvider } from 'omnifeedback';
+import 'omnifeedback/styles.css';
 
-function App() {
+export function App() {
   return (
     <FeedbackProvider toastPosition="top-right">
-      <YourApp />
+      <Page />
     </FeedbackProvider>
   );
 }
 ```
 
-### 2. Use the hooks anywhere
-
 ```tsx
 import { useFeedback } from 'omnifeedback';
 
-function MyComponent() {
-  const { toast, modal, loading, confirm } = useFeedback();
+function Page() {
+  const { toast, confirm, loading } = useFeedback();
 
-  const handleSubmit = async () => {
-    // Show loading
-    const loadingId = loading.show({ message: 'Saving...' });
-
+  const save = async () => {
     try {
-      await saveData();
-      loading.hide(loadingId);
-      toast.success('Saved successfully!');
-    } catch (error) {
-      loading.hide(loadingId);
-      toast.error('Failed to save');
+      await loading.wrap(() => saveData(), { message: 'Saving…', overlay: true });
+      toast.success('Saved');
+    } catch {
+      toast.error('Could not save');
     }
   };
 
-  const handleDelete = async () => {
-    const confirmed = await confirm.show({
-      title: 'Delete Item',
-      message: 'Are you sure? This cannot be undone.',
-      confirmVariant: 'danger',
-    });
-
-    if (confirmed) {
+  const remove = async () => {
+    const ok = await confirm.danger('This cannot be undone.', { title: 'Delete item?' });
+    if (ok) {
       await deleteItem();
-      toast.success('Item deleted');
+      toast.success('Deleted');
     }
   };
 
   return (
-    <div>
-      <button onClick={handleSubmit}>Save</button>
-      <button onClick={handleDelete}>Delete</button>
-    </div>
+    <>
+      <button onClick={save}>Save</button>
+      <button onClick={remove}>Delete</button>
+    </>
   );
 }
 ```
 
-## 📖 API Reference
+Every feature also has its own hook (`useToast`, `useConfirm`, `useModal`, …)
+if you only need one.
 
-### useFeedback
-
-The main hook that provides access to all feedback methods.
+### Picking a theme
 
 ```tsx
-const {
-  toast,        // Toast notifications
-  modal,        // Modal dialogs
-  loading,      // Loading indicators
-  alert,        // Inline alerts
-  progress,     // Progress bars
-  confirm,      // Confirmation dialogs
-  banner,       // Full-width banners
-  drawer,       // Side panel drawers
-  popconfirm,   // Popover confirmations
-  skeleton,     // Skeleton placeholders
-  result,       // Result/status pages
-  connection,   // Connection status monitoring
-  prompt,       // Input prompt dialogs
-  sheet,        // Bottom sheets
-} = useFeedback();
+import { FeedbackProvider } from 'omnifeedback';
+import { shadcnAdapter } from 'omnifeedback/adapters/shadcn';
+import 'omnifeedback/styles.css';
+
+<FeedbackProvider adapter={shadcnAdapter}>{children}</FeedbackProvider>;
 ```
+
+| Theme | Import |
+| --- | --- |
+| Headless (plain Tailwind look) | `omnifeedback/adapters/headless` |
+| shadcn/ui look | `omnifeedback/adapters/shadcn` |
+| Mantine look | `omnifeedback/adapters/mantine` |
+| Chakra UI look | `omnifeedback/adapters/chakra` |
+| MUI look | `omnifeedback/adapters/mui` |
+| Ant Design look | `omnifeedback/adapters/antd` |
+
+Without `adapter`, the built-in components are used. Each adapter entry also
+exports its themed standalone components (`ShadcnSkeleton`, `MuiResult`, …).
+
+### Next.js (App Router)
+
+The package's modules are marked `'use client'`, so `FeedbackProvider` can be
+rendered from a server `layout.tsx`. Import `omnifeedback/styles.css` in that
+layout.
+
+## Styles
+
+**Without Tailwind** (or if you are unsure): import `omnifeedback/styles.css`
+once. It holds every class the components use, plus a small reset that only
+applies inside OmniFeedback's own elements (`[data-omnifeedback]`); your page's
+styles are untouched.
+
+**With Tailwind v3** you can let your build generate the classes instead of
+importing the stylesheet. Add the preset and the package to `content`:
+
+```js
+// tailwind.config.js
+module.exports = {
+  presets: [require('omnifeedback/tailwind-preset')],
+  content: ['./src/**/*.{ts,tsx}', './node_modules/omnifeedback/dist/**/*.js'],
+};
+```
+
+The shadcn theme then also needs the `--of-*` variables from
+`omnifeedback/styles.css`, or your own shadcn variables mapped onto
+`border`, `primary`, `muted`, … in your Tailwind theme. Importing
+`omnifeedback/styles.css` as well is always safe.
+
+Dark mode follows `prefers-color-scheme`, and a `dark` / `light` class on an
+ancestor overrides it.
+
+## Theming
+
+Colors come from CSS variables with zero-specificity defaults, so any rule of
+yours wins:
+
+```css
+/* shadcn theme: HSL triplets, same names as shadcn/ui without the prefix */
+:root {
+  --of-primary: 262 83% 58%;
+  --of-primary-foreground: 0 0% 100%;
+}
+
+/* Mantine theme: Mantine v7 variable names */
+:root {
+  --mantine-color-blue-6: #7c3aed;
+}
+```
+
+If you already use shadcn/ui, point the `--of-*` names at your own variables
+(`--of-primary: var(--primary)`).
+
+## API
 
 ### Toast
 
 ```tsx
-// Simple variants
-toast.success('Operation successful!');
+const toast = useToast();
+
+toast.success('Saved');
 toast.error('Something went wrong');
-toast.warning('Please check your input');
-toast.info('New update available');
+toast.warning('Check your input');
+toast.info('New version available');
 
-// Full options
-toast.show({
+const id = toast.show({
   message: 'File uploaded',
-  title: 'Upload Complete',
+  title: 'Upload complete',
   variant: 'success',
-  duration: 5000,        // ms, 0 = infinite
-  position: 'top-right', // top-left, top-center, bottom-left, etc.
+  duration: 5000, // ms, 0 = stays until dismissed
   dismissible: true,
-  icon: <CustomIcon />,
-  action: {
-    label: 'View',
-    onClick: () => navigate('/files'),
-  },
-  onDismiss: () => console.log('Toast dismissed'),
+  action: { label: 'View', onClick: () => openFiles() },
 });
-
-// Promise toast
-const result = await toast.promise(fetchData(), {
-  loading: 'Loading data...',
-  success: (data) => `Loaded ${data.count} items`,
-  error: (err) => `Error: ${err.message}`,
-});
-
-// Update existing toast
-const id = toast.show({ message: 'Processing...' });
-toast.update(id, { message: 'Almost done...' });
+toast.update(id, { message: 'Still working…' });
 toast.dismiss(id);
-
-// Dismiss all toasts
 toast.dismissAll();
-```
 
-### Modal
-
-```tsx
-// Open modal
-const modalId = modal.open({
-  title: 'Edit Profile',
-  content: <ProfileForm />,
-  size: 'lg',              // sm, md, lg, xl, full
-  closable: true,
-  closeOnBackdropClick: true,
-  closeOnEscape: true,
-  footer: (
-    <>
-      <Button onClick={() => modal.close(modalId)}>Cancel</Button>
-      <Button variant="primary">Save</Button>
-    </>
-  ),
-  onClose: () => console.log('Modal closed'),
-});
-
-// Close modal
-modal.close(modalId);
-
-// Close all modals
-modal.closeAll();
-```
-
-### Loading
-
-```tsx
-// Simple loading
-const id = loading.show({ message: 'Loading...' });
-// Later...
-loading.hide(id);
-
-// Full overlay
-loading.show({
-  message: 'Please wait...',
-  overlay: true,
-  overlayOpacity: 0.5,
-  blur: true,
-  spinner: 'dots', // default, dots, bars, ring, pulse
-  cancellable: true,
-  onCancel: () => abortController.abort(),
-});
-
-// Wrap async function
-const result = await loading.wrap(
-  async () => {
-    return await fetchData();
-  },
-  { message: 'Fetching data...' }
-);
-
-// Hide all loading indicators
-loading.hideAll();
-```
-
-### Alert
-
-```tsx
-// Simple alert
-alert.show({
-  message: 'Your session will expire in 5 minutes',
-  variant: 'warning',
-});
-
-// With actions
-alert.show({
-  title: 'Update Available',
-  message: 'A new version is available. Would you like to update?',
-  variant: 'info',
-  dismissible: true,
-  actions: [
-    { label: 'Later', onClick: () => {}, variant: 'secondary' },
-    { label: 'Update Now', onClick: () => updateApp(), variant: 'primary' },
-  ],
-});
-```
-
-### Progress
-
-```tsx
-// Start progress
-const id = progress.show({
-  value: 0,
-  label: 'Uploading files...',
-  showPercentage: true,
-});
-
-// Update progress
-progress.update(id, { value: 50 });
-progress.update(id, { value: 100, label: 'Upload complete!' });
-
-// Indeterminate progress
-progress.show({
-  indeterminate: true,
-  label: 'Processing...',
+// Loading → success / error around a promise
+const data = await toast.promise(fetchData(), {
+  loading: 'Loading…',
+  success: 'Loaded',
+  error: (err) => `Failed: ${String(err)}`,
 });
 ```
 
 ### Confirm
 
 ```tsx
-// Basic confirm
-const confirmed = await confirm.show({
-  message: 'Are you sure you want to proceed?',
+const confirm = useConfirm();
+
+const ok = await confirm.show({
+  title: 'Leave page?',
+  message: 'Unsaved changes will be lost.',
+  confirmText: 'Leave',
+  cancelText: 'Stay',
 });
 
-if (confirmed) {
-  // User clicked confirm
-}
-
-// Danger confirm
-const shouldDelete = await confirm.danger(
-  'This will permanently delete the item.',
-  { title: 'Delete Item' }
-);
-
-// Full options
-const result = await confirm.show({
-  title: 'Confirm Action',
-  message: 'This action cannot be undone.',
-  confirmText: 'Yes, proceed',
-  cancelText: 'No, go back',
-  confirmVariant: 'danger',
-});
-```
-
-### Banner
-
-```tsx
-// Show a banner announcement
-banner.show({
-  message: 'We use cookies to improve your experience.',
-  variant: 'info',
-  position: 'top',
-  dismissible: true,
-  rememberDismiss: 'cookie-consent', // Remember in localStorage
-  actions: [
-    { label: 'Accept', onClick: () => acceptCookies(), variant: 'primary' },
-    { label: 'Learn More', onClick: () => openPolicy(), variant: 'link' },
-  ],
-});
-
-// Dismiss banner
-banner.dismiss(id);
-```
-
-### Drawer
-
-```tsx
-// Open a drawer/side panel
-const drawerId = drawer.open({
-  title: 'Settings',
-  content: <SettingsPanel />,
-  position: 'right', // left, right, top, bottom
-  size: 'md',        // sm, md, lg, xl, full
-  overlay: true,
-  closeOnEscape: true,
-  footer: <Button onClick={() => drawer.close(drawerId)}>Close</Button>,
-});
-
-// Close drawer
-drawer.close(drawerId);
+const remove = await confirm.danger('This cannot be undone.', { title: 'Delete item?' });
 ```
 
 ### Prompt
 
 ```tsx
-// Promise-based input dialog
-const name = await prompt.show({
-  title: 'Rename File',
-  placeholder: 'Enter new file name...',
-  defaultValue: 'document.pdf',
-  validate: (value) => value.length < 3 ? 'Name must be at least 3 characters' : true,
-});
+const prompt = usePrompt();
 
+const name = await prompt.show({
+  title: 'Rename file',
+  defaultValue: 'report.pdf',
+  required: true,
+  minLength: 3,
+  validate: (value) => (value.includes('/') ? 'No slashes' : true), // true = valid
+});
 if (name !== null) {
-  // User entered a value and confirmed
-  renameFile(name);
+  rename(name);
 }
 ```
 
-### Sheet
+### Modal
 
 ```tsx
-// Open a bottom sheet
-sheet.open({
-  title: 'Share Options',
-  content: <ShareMenu />,
-  snapPoints: [30, 60, 90],  // Percentage snap points
-  defaultSnapPoint: 1,        // Start at 60%
-  showHandle: true,            // Drag handle
+const modal = useModal();
+
+const id = modal.open({
+  title: 'Edit profile',
+  content: <ProfileForm />,
+  size: 'lg', // sm, md, lg, xl, full
   closeOnBackdropClick: true,
+  closeOnEscape: true,
+  footer: <button onClick={() => modal.close(id)}>Close</button>,
 });
+modal.closeAll();
+```
+
+### Drawer and sheet
+
+```tsx
+const drawer = useDrawer();
+const sheet = useSheet();
+
+const id = drawer.open({ title: 'Settings', content: <Settings />, position: 'right', size: 'md' });
+drawer.close(id);
+
+sheet.open({ title: 'Share', content: <ShareMenu />, snapPoints: [40, 90] });
+```
+
+### Loading
+
+```tsx
+const loading = useLoading();
+
+// Full-screen overlay
+const id = loading.show({ message: 'Please wait…', overlay: true });
+loading.hide(id);
+
+// Around a promise
+const result = await loading.wrap(() => fetchData(), { message: 'Loading…', overlay: true });
+
+// Inline: a non-overlay loading draws nothing by itself; render your own
+// spinner from isLoading
+const { isLoading } = loading;
+```
+
+### Alert, banner, progress
+
+```tsx
+const alert = useAlert();
+const banner = useBanner();
+const progress = useProgress();
+
+alert.warning('Your session expires in 5 minutes');
+
+banner.show({
+  message: 'Scheduled maintenance tonight at 23:00',
+  variant: 'warning',
+  position: 'top',
+  dismissible: true,
+});
+
+const id = progress.show({ value: 0, label: 'Uploading…', showPercentage: true });
+progress.update(id, 50);
+progress.complete(id);
 ```
 
 ### Popconfirm
 
 ```tsx
-// Popover confirmation near a trigger element
-popconfirm.show({
+const popconfirm = usePopconfirm();
+const buttonRef = useRef<HTMLButtonElement>(null);
+
+const ok = await popconfirm.show({
   target: buttonRef,
-  message: 'Delete this item?',
-  confirmText: 'Delete',
-  confirmVariant: 'danger',
+  message: 'Delete this row?',
   placement: 'top',
-  onConfirm: () => deleteItem(),
 });
 ```
 
-### Skeleton
+### Standalone components
+
+Skeleton, result pages and empty states are page content, not overlays, so
+you render them yourself:
 
 ```tsx
-// Show skeleton loading placeholders
-const skeletonId = skeleton.show({ animation: 'pulse' });
+import { Skeleton, Result, Empty } from 'omnifeedback';
 
-// Hide when data is loaded
-skeleton.hide(skeletonId);
+<Skeleton.Text lines={3} />
+<Result status="success" title="Payment received" />
+<Empty title="No orders yet" />
 ```
 
-### Result
+`useSkeleton` and `useResult` only keep track of state (`isVisible(id)`); they
+do not render anything.
 
-```tsx
-// Show a result/status page
-result.show({
-  status: 'success', // success, error, info, warning, 404, 403, 500
-  title: 'Payment Successful',
-  description: 'Your order has been placed.',
-  primaryAction: { label: 'View Order', onClick: () => navigate('/orders') },
-  secondaryAction: { label: 'Go Home', onClick: () => navigate('/') },
-});
-```
-
-### Connection
+### Connection status
 
 ```tsx
 import { useConnection } from 'omnifeedback';
 
-// Monitor connection status (auto-detects online/offline)
-const { isOnline, isReconnecting, offlineDuration } = useConnection();
+const { isOnline } = useConnection();
 ```
 
-## 🎨 Adapters
+`useConnection` is a hook only; show the status however you like.
 
-### Available Adapters
-
-| Adapter | Import | UI Library |
-|---------|--------|------------|
-| shadcn | `omnifeedback/adapters/shadcn` | Radix + Tailwind |
-| Mantine | `omnifeedback/adapters/mantine` | @mantine/core |
-| Chakra | `omnifeedback/adapters/chakra` | @chakra-ui/react |
-| MUI | `omnifeedback/adapters/mui` | @mui/material |
-| Ant Design | `omnifeedback/adapters/antd` | antd |
-| Headless | `omnifeedback/adapters/headless` | Pure Tailwind |
-
-### Using Headless Adapter
-
-The headless adapter uses only Tailwind CSS with no external UI library:
-
-```tsx
-import { FeedbackProvider } from 'omnifeedback';
-import 'omnifeedback/styles'; // Import default styles
-
-function App() {
-  return (
-    <FeedbackProvider>
-      <YourApp />
-    </FeedbackProvider>
-  );
-}
-```
-
-## ⚙️ Configuration
+## Provider options
 
 ```tsx
 <FeedbackProvider
-  toastPosition="top-right"
+  adapter={muiAdapter}
+  toastPosition="bottom-right"
+  toastMaxVisible={3}
   config={{
-    defaultDuration: 5000,
-    maxVisible: {
-      toast: 5,
-      modal: 1,
-      loading: 3,
-    },
+    defaultDuration: 4000,
+    maxVisible: { toast: 3, modal: 2 },
+    enableAnimations: true,
   }}
 >
   {children}
 </FeedbackProvider>
 ```
 
-## 🎯 TypeScript Support
+`renderToasts`, `renderModals`, … (all `true` by default) turn off the
+built-in container of a feature if you render it elsewhere.
 
-OmniFeedback is written in TypeScript with full type definitions:
+## Testing your app
 
-```tsx
-import type { 
-  IToastOptions, 
-  IModalOptions,
-  ILoadingOptions,
-  ToastPosition,
-  FeedbackVariant,
-} from 'omnifeedback';
+The dialogs are ordinary DOM: query them with Testing Library
+(`getByRole('dialog')`, `getByRole('button', { name: 'OK' })`). Animations
+wait for `transitionend`; in jsdom/happy-dom use fake timers or `findBy*`.
+
+## Requirements
+
+- React 18 or 19
+- A browser with CSS `:where()` support (all evergreen browsers)
+
+## Development
+
+```bash
+pnpm install
+pnpm dev            # demo site
+pnpm test           # unit tests (Vitest)
+pnpm test:e2e       # browser tests (Playwright)
+pnpm validate       # lint + typecheck + tests
+pnpm ci:local       # everything CI runs
 ```
 
-## 🧪 Testing
-
-```tsx
-import { renderHook } from '@testing-library/react';
-import { FeedbackProvider, useFeedback } from 'omnifeedback';
-import { headlessAdapter } from 'omnifeedback/adapters/headless';
-
-const wrapper = ({ children }) => (
-  <FeedbackProvider adapter={headlessAdapter}>
-    {children}
-  </FeedbackProvider>
-);
-
-test('shows toast', () => {
-  const { result } = renderHook(() => useFeedback(), { wrapper });
-  
-  const id = result.current.toast.success('Test message');
-  
-  expect(id).toBeDefined();
-});
-```
-
-## 📝 Requirements
-
-- React 18.0.0 or higher
-- Node.js 18.0.0 or higher
-
-## 🤝 Contributing
-
-Contributions are welcome! Please open an issue or submit a pull request.
-
-## 📄 License
+## License
 
 MIT © [Muhammet Ali Songur](https://github.com/muhammetalisongur)
-
----
-
-<p align="center">
-  Made with ❤️ for the React community
-</p>

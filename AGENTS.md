@@ -193,7 +193,7 @@ omnifeedback/
 - Test hooks with renderHook
 - Test utilities with pure functions
 - Mock adapters for core tests
-- Currently: 50 test files (42 unit + 1 setup, 4 integration, 3 e2e), 1081 tests passing
+- Currently: 52 Vitest files (47 co-located, 4 integration, 1 setup) with 1,875 tests; 4 Playwright specs with 72 E2E tests; 90% coverage threshold on every metric
 
 ### Integration Testing (tests/integration/)
 - Test Core + Adapter combinations
@@ -367,7 +367,6 @@ pnpm test:e2e         # Run E2E tests
 pnpm lint             # Lint code
 pnpm lint:fix         # Fix lint errors
 pnpm typecheck        # Type check
-pnpm storybook        # Start Storybook
 pnpm validate         # Run all checks (before commit)
 ```
 
