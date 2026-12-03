@@ -1,443 +1,206 @@
-# Design: NPM Publishing
+# Design: Package and Release
+
+Status: package configuration and release workflow implemented for v0.1.0 (the changelog lists 0.1.0 as unreleased)
 
 ## Overview
-Configure the package for NPM publishing with proper exports, documentation, and CI/CD setup.
 
-## Goals
-- Proper package.json exports configuration
-- Tree-shakeable builds
-- TypeScript declarations
-- GitHub Actions CI/CD
-- Comprehensive documentation
-- Semantic versioning
-- Changelog management
+OmniFeedback is published to npm as `omnifeedback`. The package ships ES
+module and CommonJS builds, per-file type declarations for both, one entry
+point per theme, a precompiled stylesheet and a Tailwind preset.
 
-## Package Configuration
+Releases are meant to be published by the GitHub Actions workflow
+`.github/workflows/release.yml`, which runs when a `v*` tag is pushed and
+authenticates with the `NPM_TOKEN` repository secret.
 
-### package.json
+The current version in `package.json` is `0.1.0`. `CHANGELOG.md` lists it as
+`## [0.1.0] - Unreleased`.
 
-```json
-{
-  "name": "omnifeedback",
-  "version": "1.0.0",
-  "description": "Universal React feedback management - Toast, Modal, Loading, Alert with multi-library support",
-  "author": "Your Name <your@email.com>",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/muhammetalisongur/omnifeedback.git"
-  },
-  "homepage": "https://github.com/muhammetalisongur/omnifeedback#readme",
-  "bugs": {
-    "url": "https://github.com/muhammetalisongur/omnifeedback/issues"
-  },
-  "keywords": [
-    "react",
-    "toast",
-    "modal",
-    "loading",
-    "alert",
-    "notification",
-    "feedback",
-    "shadcn",
-    "mantine",
-    "chakra",
-    "mui",
-    "antd",
-    "tailwind",
-    "typescript"
-  ],
-  "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
-    },
-    "./adapters/shadcn": {
-      "import": {
-        "types": "./dist/adapters/shadcn/index.d.ts",
-        "default": "./dist/adapters/shadcn/index.js"
-      },
-      "require": {
-        "types": "./dist/adapters/shadcn/index.d.cts",
-        "default": "./dist/adapters/shadcn/index.cjs"
-      }
-    },
-    "./adapters/mantine": {
-      "import": {
-        "types": "./dist/adapters/mantine/index.d.ts",
-        "default": "./dist/adapters/mantine/index.js"
-      },
-      "require": {
-        "types": "./dist/adapters/mantine/index.d.cts",
-        "default": "./dist/adapters/mantine/index.cjs"
-      }
-    },
-    "./adapters/chakra": {
-      "import": {
-        "types": "./dist/adapters/chakra/index.d.ts",
-        "default": "./dist/adapters/chakra/index.js"
-      },
-      "require": {
-        "types": "./dist/adapters/chakra/index.d.cts",
-        "default": "./dist/adapters/chakra/index.cjs"
-      }
-    },
-    "./adapters/mui": {
-      "import": {
-        "types": "./dist/adapters/mui/index.d.ts",
-        "default": "./dist/adapters/mui/index.js"
-      },
-      "require": {
-        "types": "./dist/adapters/mui/index.d.cts",
-        "default": "./dist/adapters/mui/index.cjs"
-      }
-    },
-    "./adapters/antd": {
-      "import": {
-        "types": "./dist/adapters/antd/index.d.ts",
-        "default": "./dist/adapters/antd/index.js"
-      },
-      "require": {
-        "types": "./dist/adapters/antd/index.d.cts",
-        "default": "./dist/adapters/antd/index.cjs"
-      }
-    },
-    "./adapters/headless": {
-      "import": {
-        "types": "./dist/adapters/headless/index.d.ts",
-        "default": "./dist/adapters/headless/index.js"
-      },
-      "require": {
-        "types": "./dist/adapters/headless/index.d.cts",
-        "default": "./dist/adapters/headless/index.cjs"
-      }
-    },
-    "./styles": "./dist/styles/index.css"
-  },
-  "files": [
-    "dist",
-    "README.md",
-    "CHANGELOG.md",
-    "LICENSE"
-  ],
-  "sideEffects": [
-    "*.css"
-  ],
-  "engines": {
-    "node": ">=18.0.0"
-  },
-  "peerDependencies": {
-    "react": ">=18.0.0",
-    "react-dom": ">=18.0.0"
-  },
-  "scripts": {
-    "prepublishOnly": "pnpm validate && pnpm build",
-    "version": "pnpm changelog && git add CHANGELOG.md",
-    "postversion": "git push && git push --tags"
-  }
-}
-```
+## Package layout
 
-## GitHub Actions CI/CD
+### Dependencies
 
-### .github/workflows/ci.yml
+- `peerDependencies`: `react >=18.0.0`, `react-dom >=18.0.0`.
+- `dependencies`: `zustand ^4.5.0`.
+- No dependency on shadcn/ui, Mantine, Chakra UI, MUI or Ant Design. The
+  themes under `omnifeedback/adapters/*` are Tailwind presets that imitate
+  the look of those libraries; they do not import them.
+- `engines.node`: `>=18.0.0`. `packageManager`: `pnpm@8.15.0`.
 
-```yaml
-name: CI
+### Entry points (`exports`)
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+| Subpath | ESM | CommonJS | Types |
+|---------|-----|----------|-------|
+| `.` | `dist/index.js` | `dist/index.cjs` | `dist/index.d.ts` / `dist/index.d.cts` |
+| `./adapters/<theme>` | `dist/adapters/<theme>/index.js` | `dist/adapters/<theme>/index.cjs` | `.d.ts` / `.d.cts` beside them |
+| `./styles.css`, `./styles` | `dist/styles.css` | same file | `dist/styles.css.d.ts` |
+| `./tailwind-preset` | | `dist/tailwind-preset.cjs` | `dist/tailwind-preset.d.cts` |
 
-jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 8
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
+`<theme>` is one of `shadcn`, `mantine`, `chakra`, `mui`, `antd`,
+`headless`. Each export condition lists `types` first. `./package.json` is
+exported as well.
 
-  typecheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 8
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
+The top-level `main` (`dist/index.cjs`), `module` (`dist/index.js`) and
+`types` (`dist/index.d.ts`) fields serve tools that ignore `exports`.
+`typesVersions` maps `adapters/*`, `tailwind-preset`, `styles.css` and
+`styles` for TypeScript's `node10` module resolution, which also ignores
+`exports`.
 
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 8
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:coverage
-      - uses: codecov/codecov-action@v3
-        with:
-          files: ./coverage/coverage-final.json
+### Other fields
 
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 8
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist
-```
+- `files`: `dist`, `README.md`, `CHANGELOG.md`, `LICENSE`.
+- `sideEffects`: `["*.css"]`. JavaScript modules are side-effect free and can
+  be tree-shaken; CSS imports are kept.
+- `type`: `module`.
 
-### .github/workflows/release.yml
+## Build
 
-```yaml
-name: Release
+`pnpm build` runs four steps:
 
-on:
-  push:
-    tags:
-      - 'v*'
+1. `vite build` (`vite.config.ts`)
+   - Library mode with seven entries: `src/index.ts` and
+     `src/adapters/<theme>/index.ts` for each theme.
+   - Formats `es` and `cjs`, with `preserveModules` (root `src`), so `dist/`
+     mirrors the source tree file by file and bundlers can drop unused
+     modules.
+   - Every output module gets the banner `'use client';`, so Next.js server
+     components can import the package (for example `FeedbackProvider`)
+     directly.
+   - `react`, `react-dom`, `react/jsx-runtime` and `zustand` are external.
+     The external list also names `@mantine/core`, `@mantine/hooks`,
+     `@chakra-ui/react`, `@mui/material`, `@emotion/react`,
+     `@emotion/styled` and `antd`; no source file imports them, so these
+     entries have no effect.
+   - Minified with esbuild, with source maps.
+   - `vite-plugin-dts` writes one `.d.ts` per source file
+     (`rollupTypes: false`, `tsconfig.build.json`, test files excluded).
+2. `node scripts/fix-dts.mjs`
+   - Rewrites every relative import in `dist/**/*.d.ts` to an explicit
+     `.js` path (`./Toast` becomes `./Toast.js`, a directory becomes
+     `./dir/index.js`), as required by `node16` / `nodenext` resolution.
+   - Writes a `.d.cts` twin of each file with `.cjs` specifiers for the
+     `require` condition.
+   - Exits with an error if a specifier cannot be resolved.
+3. `tailwindcss -c tailwind.config.js -i src/styles/index.css -o dist/styles.css --minify`
+   - Compiles every class used in `src/**/*.{ts,tsx}` (tests excluded) plus
+     `src/styles/base.css` and `src/styles/animations.css` into one
+     stylesheet. Tailwind's preflight is disabled, so the stylesheet does not
+     reset the host page.
+4. `node scripts/copy-preset.mjs`
+   - Copies `src/tailwind/preset.cjs`, `src/tailwind/preset.d.cts` and
+     `src/styles/styles.css.d.ts` into `dist/`.
 
-jobs:
-  release:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v2
-        with:
-          version: 8
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm validate
-      - run: pnpm build
-      - run: pnpm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
-        with:
-          generate_release_notes: true
-```
+## Checks
 
-## Changelog Format
+### Package checks
 
-### CHANGELOG.md
+`pnpm check:package` runs:
 
-```markdown
-# Changelog
+- `publint --pack npm --strict`: validates `package.json` against the packed
+  file list.
+- `attw --pack . --exclude-entrypoints styles.css styles` (Are the Types
+  Wrong): verifies that types resolve for every JavaScript entry point under
+  `node10`, `node16` (CJS and ESM) and `bundler` resolution.
 
-All notable changes to this project will be documented in this file.
+### Stylesheet coverage
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+`pnpm check:css` (`scripts/check-css.mjs`, run after a build) collects every
+Tailwind class used in `src` (tests excluded) and fails if
+`dist/styles.css` has no rule for it. Tailwind silently drops classes it
+cannot resolve (a typo, a missing scale step, an unsupported opacity
+modifier), which would leave a component unstyled without any test noticing.
 
-## [Unreleased]
+### Bundle size
 
-## [1.0.0] - YYYY-MM-DD
+`size-limit` (with `@size-limit/preset-small-lib`) is configured in
+`package.json` and run with `pnpm size`. The limits are:
 
-### Added
-- Initial release
-- Toast system with all positions
-- Modal system with focus trap
-- Loading system with overlay
-- Alert system with actions
-- Progress system (linear and circular)
-- Confirm dialog with promise API
-- shadcn/ui adapter
-- Mantine adapter
-- Chakra UI adapter
-- MUI adapter
-- Ant Design adapter
-- Headless (Tailwind) adapter
+| Check | Path | Import | Limit |
+|-------|------|--------|-------|
+| core (FeedbackManager, store, queue, events) | `dist/index.js` | `{ FeedbackManager }` | 10 KB |
+| FeedbackProvider + useToast | `dist/index.js` | `{ FeedbackProvider, useToast }` | 28 KB |
+| everything (index) | `dist/index.js` | all | 37 KB |
+| each theme | `dist/adapters/<theme>/index.js` | all | 17 KB |
 
-### Documentation
-- README with full API reference
-- QUICKSTART guide
-- Design documents for all features
-```
+`pnpm size:check` runs `size-limit --why` for a breakdown.
 
-## Release Process
+### Local scripts
 
-### Version Bump
+| Script | Runs |
+|--------|------|
+| `pnpm validate` | `lint`, `typecheck`, `test:run` |
+| `pnpm ci:local` | `lint`, `typecheck`, `test:coverage`, `build`, `check:css`, `size`, `check:package`, `test:e2e` |
+| `prepublishOnly` | `validate`, `build`, `check:package` (runs automatically before every publish) |
 
-```bash
-# Patch release (bug fixes)
-pnpm version patch
+## Continuous integration
 
-# Minor release (new features)
-pnpm version minor
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests
+against `main`. Every job uses `ubuntu-latest`, `pnpm/action-setup@v4` (pnpm
+version from `packageManager`), Node.js 20 with the pnpm cache, and
+`pnpm install --frozen-lockfile`.
 
-# Major release (breaking changes)
-pnpm version major
-```
+| Job | Needs | Steps |
+|-----|-------|-------|
+| Lint | | `pnpm lint` |
+| Type Check | | `pnpm typecheck` |
+| Test | | `pnpm test:coverage`; uploads `coverage/coverage-final.json` to Codecov with `CODECOV_TOKEN` (a Codecov failure does not fail the job) |
+| Build | Lint, Type Check, Test | `pnpm build`, `pnpm check:css`, `pnpm check:package`, uploads `dist` as an artifact |
+| Bundle Size | Build | downloads `dist`, `npx size-limit` |
+| E2E (Playwright) | | installs Chromium, `pnpm test:e2e`; uploads `playwright-report` on failure (kept 7 days) |
 
-### Manual Release Steps
+Coverage thresholds (90 % on every metric) are enforced by
+`vitest.config.ts`, so `pnpm test:coverage` fails below them. The E2E suite
+starts its own Vite server for the fixture app in `tests/e2e/fixtures`.
 
-1. **Ensure all tests pass**
-   ```bash
-   pnpm validate
-   ```
+## Release process
 
-2. **Update CHANGELOG.md**
-   - Move "Unreleased" items to new version section
-   - Add release date
+### What the release workflow does
 
-3. **Bump version**
-   ```bash
-   pnpm version minor -m "Release v%s"
-   ```
+`.github/workflows/release.yml`, on a pushed tag matching `v*`:
 
-4. **Push with tags**
-   ```bash
-   git push --follow-tags
-   ```
+1. Checks out the tag; sets up pnpm and Node.js 20 with
+   `registry-url: https://registry.npmjs.org`.
+2. `pnpm install --frozen-lockfile`.
+3. `pnpm lint && pnpm typecheck && pnpm test:coverage`.
+4. `pnpm build`.
+5. `pnpm check:css`, `pnpm size` and `pnpm check:package`.
+6. `pnpm publish --provenance --access public --no-git-checks` with
+   `NODE_AUTH_TOKEN` set from the `NPM_TOKEN` secret. `pnpm publish` first
+   runs `prepublishOnly`, so lint, type check, unit tests, build and package
+   checks run a second time.
+7. Creates a GitHub Release for the tag with generated release notes
+   (`softprops/action-gh-release@v2`).
 
-5. **GitHub Actions will automatically**
-   - Run tests
-   - Build package
-   - Publish to NPM
-   - Create GitHub release
+The job has `contents: write` (for the GitHub Release) and
+`id-token: write` (for npm provenance). The release workflow does not run the
+E2E suite; it runs in CI on `main`, so tag only a commit whose CI run passed.
 
-## NPM Publishing Checklist
+### Steps for a maintainer
 
-### Pre-publish
-- [ ] All tests pass (`pnpm test`)
-- [ ] Coverage >= 90% (`pnpm test:coverage`)
-- [ ] No lint errors (`pnpm lint`)
-- [ ] No type errors (`pnpm typecheck`)
-- [ ] Build succeeds (`pnpm build`)
-- [ ] CHANGELOG.md updated
-- [ ] README.md up to date
-- [ ] Version bumped appropriately
+1. Make sure CI is green on `main`.
+2. In `CHANGELOG.md`, give the release section its version and date
+   (for the first release, replace `Unreleased` in `## [0.1.0] - Unreleased`).
+3. Bump the version: `pnpm version <patch|minor|major>`, or for the first
+   release with the version already at `0.1.0`, commit the changelog and
+   push the tag by hand (`git tag v0.1.0 && git push origin v0.1.0`). The `version` script stages `CHANGELOG.md` so it is part
+   of the version commit, and `postversion` runs `git push && git push
+   --tags`.
+4. The pushed tag starts the release workflow. Check the run, the package
+   page on npmjs.com and the GitHub Release.
+5. Install the published version in a clean project and import the main
+   entry, one theme and `omnifeedback/styles.css` to confirm the exports.
 
-### Post-publish
-- [ ] Verify on npmjs.com
-- [ ] Test installation in clean project
-- [ ] Verify all exports work
-- [ ] Verify types work
-- [ ] Create GitHub release notes
-- [ ] Announce release (Twitter, Discord, etc.)
+### Prerequisites
 
-## Bundle Size Monitoring
+- An npm automation or granular access token with publish rights for
+  `omnifeedback`, stored as the repository secret `NPM_TOKEN`.
+- Optionally `CODECOV_TOKEN` for coverage uploads in CI.
 
-### Size Limits
+## Not implemented / possible future work
 
-```json
-// package.json
-{
-  "size-limit": [
-    {
-      "path": "dist/index.js",
-      "limit": "10 KB"
-    },
-    {
-      "path": "dist/adapters/headless/index.js",
-      "limit": "5 KB"
-    },
-    {
-      "path": "dist/adapters/shadcn/index.js",
-      "limit": "8 KB"
-    }
-  ]
-}
-```
-
-### Add to CI
-
-```yaml
-# .github/workflows/ci.yml
-size:
-  runs-on: ubuntu-latest
-  steps:
-    - uses: actions/checkout@v4
-    - uses: pnpm/action-setup@v2
-    - uses: actions/setup-node@v4
-    - run: pnpm install --frozen-lockfile
-    - run: pnpm build
-    - run: npx size-limit
-```
-
-## Documentation Site
-
-### Options
-1. **Docusaurus** - Full-featured docs site
-2. **VitePress** - Lightweight, Vite-powered
-3. **Storybook** - Interactive component docs
-
-### Recommended: Storybook + GitHub Pages
-
-```bash
-pnpm add -D @storybook/react-vite
-pnpm storybook init
-```
-
-Deploy to GitHub Pages via Actions.
-
-## Implementation Checklist
-
-- [ ] Configure package.json exports
-- [ ] Set up .npmignore or files field
-- [ ] Create LICENSE file
-- [ ] Create CHANGELOG.md
-- [ ] Set up GitHub Actions CI
-- [ ] Set up GitHub Actions release
-- [ ] Configure NPM_TOKEN secret
-- [ ] Add size-limit checks
-- [ ] Set up Storybook
-- [ ] Deploy docs to GitHub Pages
-- [ ] Create example projects
-- [ ] Test publish with `npm publish --dry-run`
-- [ ] First publish to NPM
-
-## Notes
-
-- Use `pnpm publish --provenance` for NPM provenance
-- Keep bundle size small - monitor with size-limit
-- Test all exports in a clean project before release
-- Use GitHub releases for release notes
-- Consider beta/alpha releases for testing
+- No documentation site is built or deployed. The `demo/` workspace package
+  (`pnpm dev:demo`, `pnpm build:demo`) is the interactive playground, and no
+  workflow publishes it.
+- No changelog generator; `CHANGELOG.md` is edited by hand in Keep a
+  Changelog format.
+- No pre-release (alpha / beta) channel or dist-tag handling in the release
+  workflow.

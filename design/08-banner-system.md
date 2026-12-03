@@ -1,653 +1,185 @@
 # Design: Banner System
 
+Status: implemented in v0.1.0
+
 ## Overview
-Implement a page-level banner/announcement system for displaying important messages at the top or bottom of the page.
 
-## Goals
-- Full-width announcement banners
-- Multiple variants (info, warning, success, error)
-- Sticky positioning (top/bottom)
-- Dismissible with remember preference
-- Action buttons support
-- Cookie consent ready
-- Maintenance mode support
-- Work with all UI library adapters
+Banners are page-level messages pinned to the top or bottom edge of the
+viewport: announcements, maintenance notices, cookie consent and similar. They
+are feedback items of type `banner`, created through `useBanner` (also
+available as `useFeedback().banner`) and rendered by `BannerContainer`, which
+`FeedbackProvider` renders by default (`renderBanners = true`).
 
-## Banner Types
+A banner can be dismissed once and stay dismissed across visits by setting
+`rememberDismiss` to a key; the dismissal is stored in `localStorage`.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│ 🎉 Yeni özellikler eklendi! Detaylar için tıklayın.    [İncele] [X] │
-└─────────────────────────────────────────────────────────────────┘
-                              ↑ Announcement Banner (Top)
+### Files
 
-┌─────────────────────────────────────────────────────────────────┐
-│ ⚠️ Sistem bakımı: 22:00-02:00 arası hizmet veremeyeceğiz.    [X] │
-└─────────────────────────────────────────────────────────────────┘
-                              ↑ Warning Banner (Top)
+| File | Purpose |
+| --- | --- |
+| `src/hooks/useBanner.ts` | Hook: `show`, variant shortcuts, `hide`, `hideAll`, `update`, `banners`, `isDismissed`, `clearDismissed` |
+| `src/components/Banner/Banner.tsx` | Built-in banner |
+| `src/components/Banner/BannerContainer.tsx` | Top and bottom portals, dismissal, adapter switch |
+| `src/components/Banner/icons.tsx` | Default variant icons |
+| `src/core/types.ts` | `IBannerOptions`, `IBannerAction`, `BannerVariant` |
 
-┌─────────────────────────────────────────────────────────────────┐
-│ 🍪 Bu site çerez kullanmaktadır.    [Kabul Et] [Ayarlar] [Reddet] │
-└─────────────────────────────────────────────────────────────────┘
-                              ↑ Cookie Consent Banner (Bottom)
-```
+## API
 
-## Banner API
+### Options (`IBannerOptions`)
 
-### useBanner Hook Interface
+`IBannerOptions` extends `IBaseFeedbackOptions` (`id`, `priority`,
+`className`, `style`, `data`, `testId`).
 
-```typescript
-// src/hooks/useBanner.ts
-
-export interface IUseBannerReturn {
-  /** Show banner with full options */
-  show: (options: IBannerOptions) => string;
-  
-  /** Show info banner */
-  info: (message: string, options?: Partial<IBannerOptions>) => string;
-  
-  /** Show success banner */
-  success: (message: string, options?: Partial<IBannerOptions>) => string;
-  
-  /** Show warning banner */
-  warning: (message: string, options?: Partial<IBannerOptions>) => string;
-  
-  /** Show error banner */
-  error: (message: string, options?: Partial<IBannerOptions>) => string;
-  
-  /** Show announcement banner */
-  announcement: (message: string, options?: Partial<IBannerOptions>) => string;
-  
-  /** Hide specific banner */
-  hide: (id: string) => void;
-  
-  /** Hide all banners */
-  hideAll: () => void;
-  
-  /** Update banner */
-  update: (id: string, options: Partial<IBannerOptions>) => void;
-  
-  /** Get active banners */
-  banners: IBannerItem[];
-}
-```
-
-### Banner Options
+| Option | Type | Default (set by `useBanner.show`) | Description |
+| --- | --- | --- | --- |
+| `message` | `string` | required | Banner text |
+| `title` | `string` | - | Bold text before the message |
+| `variant` | `BannerVariant` | `'default'` | `'default' \| 'info' \| 'success' \| 'warning' \| 'error' \| 'announcement'` |
+| `position` | `'top' \| 'bottom'` | `'top'` | Viewport edge |
+| `sticky` | `boolean` | `true` | Sticky positioning classes on the banner (see Behaviour) |
+| `dismissible` | `boolean` | `true` | Show the close button |
+| `rememberDismiss` | `string` | - | `localStorage` key suffix that records a dismissal |
+| `icon` | `ReactNode` | variant icon | Custom icon |
+| `hideIcon` | `boolean` | `false` | Hide the icon |
+| `actions` | `IBannerAction[]` | - | Buttons, in order |
+| `onDismiss` | `() => void` | - | Called once on an explicit dismissal: the close button or `hide(id)` (see Behaviour) |
+| `fullWidth` | `boolean` | `true` | Full-width content, or a centred `max-w-7xl` column |
+| `centered` | `boolean` | `true` | Centre the content |
+| `duration` | `number` | `0` | Remove the banner after this many ms; `0` keeps it until dismissed |
 
 ```typescript
-// From src/core/types.ts
-
-export interface IBannerOptions extends IBaseFeedbackOptions {
-  /** Banner message (required) */
-  message: string;
-  /** Banner title (optional) */
-  title?: string;
-  /** Visual variant */
-  variant?: 'info' | 'success' | 'warning' | 'error' | 'announcement' | 'default';
-  /** Position on screen */
-  position?: 'top' | 'bottom';
-  /** Sticky behavior */
-  sticky?: boolean;
-  /** Show close button */
-  dismissible?: boolean;
-  /** Remember dismiss (localStorage key) */
-  rememberDismiss?: string;
-  /** Custom icon */
-  icon?: React.ReactNode;
-  /** Hide icon */
-  hideIcon?: boolean;
-  /** Action buttons */
-  actions?: IBannerAction[];
-  /** Callback when dismissed */
-  onDismiss?: () => void;
-  /** Full width or contained */
-  fullWidth?: boolean;
-  /** Auto dismiss duration (0 = never) */
-  duration?: number;
-  /** Center content */
-  centered?: boolean;
-}
-
-export interface IBannerAction {
-  /** Button label */
+interface IBannerAction {
   label: string;
-  /** Click handler */
   onClick: () => void;
-  /** Button variant */
   variant?: 'primary' | 'secondary' | 'link';
 }
 ```
 
-## Usage Examples
+### Hook (`IUseBannerReturn`)
 
-```typescript
+| Member | Signature | Behaviour |
+| --- | --- | --- |
+| `show` | `(options: IBannerOptions) => string` | Merges the defaults and adds the banner; returns its id, or `''` when `rememberDismiss` names a stored dismissal |
+| `info`, `success`, `warning`, `error`, `announcement` | `(message: string, options?: Partial<IBannerOptions>) => string` | `show` with that variant |
+| `hide` | `(id: string) => void` | For a live banner: stores the `rememberDismiss` key, calls `onDismiss` once, removes the banner. Ignored for a banner that is already closing |
+| `hideAll` | `() => void` | Removes every banner; does not call `onDismiss` or store dismissals |
+| `update` | `(id: string, options: Partial<IBannerOptions>) => void` | Merges options into an existing banner; a new `duration` restarts auto-dismiss from the update (`0` keeps it) |
+| `banners` | `IBannerItem[]` | Banner items whose status is not `'removed'` |
+| `isDismissed` | `(key: string) => boolean` | Whether `key` has a stored dismissal |
+| `clearDismissed` | `(key: string) => void` | Deletes the stored dismissal for `key` |
+
+`useBanner` throws `useBanner must be used within FeedbackProvider` outside a
+provider.
+
+### Adapter contract
+
+With an adapter, `BannerContainer` renders `adapter.BannerComponent` with
+`IAdapterBannerProps`: `message`, `title`, `variant`, `position`,
+`dismissible`, `icon`, `status`, `onDismiss`, `className`, `style`, `testId`,
+and, when set, `actions`, `hideIcon`, `sticky`, `fullWidth` and `centered`.
+All six themes render every action with its variant. The themes imitate the
+look of shadcn/ui, Mantine, Chakra UI, MUI and Ant Design with Tailwind
+classes, plus a headless theme; they do not import those libraries.
+
+## Behaviour
+
+- **One banner at a time.** The manager keeps one banner item
+  (`maxVisible.banner = 1`, configurable through the provider's `config`).
+  Showing a new banner removes the current one without calling its
+  `onDismiss` or storing its `rememberDismiss`. The container additionally caps each edge at three banners,
+  which only matters when the limit is raised.
+- **Placement.** Top banners render in a `position: fixed` container at the top
+  of the viewport (stacked downward); bottom banners in one at the bottom
+  (stacked upward, `flex-col-reverse`). Both are portaled into `document.body`
+  with `z-index: Z_INDEX.BANNER` (9000), the lowest layer. Because the container is fixed, banners stay at the
+  viewport edge whatever `sticky` is; `sticky` only changes the banner's own
+  positioning classes, which some themes use differently. Banners overlay page
+  content and do not reserve space.
+- **Dismissal.** The close button calls the container's dismiss handler, which
+  goes through `manager.dismiss(id)` (calls `onDismiss` once and removes the
+  banner) and then writes `omnifeedback_banner_dismissed_<rememberDismiss>`
+  = `'true'` to `localStorage` when `rememberDismiss` is set. A click on a
+  banner that is already closing does nothing. Action buttons only call their
+  own `onClick`; to close the banner from an action, call `hide(id)`.
+- **The `onDismiss` rule.** Toasts, alerts and banners share one rule:
+  `onDismiss` runs once, and `rememberDismiss` is stored, only on an explicit
+  dismissal (the close button or `hide(id)`). Auto-dismiss, `hideAll()`,
+  `maxVisible` eviction and replacement by a banner with the same `id` neither
+  call `onDismiss` nor store the dismissal.
+- **Auto-dismiss.** With `duration` greater than 0, the manager removes the
+  banner after `duration` plus the 200 ms enter transition, with the same
+  timer mechanism as toasts. The timer is cleared when the banner is dismissed
+  or hidden first, and when the manager is destroyed. With the default `0` the
+  banner stays until it is dismissed, hidden or replaced.
+- **Storage errors.** All `localStorage` access is wrapped in `try`/`catch`. When
+  storage is unavailable, `isDismissed` returns `false` and nothing is stored.
+- **Animation.** The built-in banner slides in from its edge and fades, using
+  the item status (`entering`, `visible`, `exiting`).
+- **Announcement variant.** The built-in banner uses a purple-to-blue gradient
+  with white text; `primary` actions get a translucent white style on it.
+- **SSR.** The container renders nothing when `document` is undefined.
+
+## Accessibility
+
+- `warning` and `error` banners have `role="alert"` with `aria-live="assertive"`;
+  every other variant has `role="status"` with `aria-live="polite"`. The text is
+  announced when the banner appears. The built-in banner and all six themes use
+  the same roles.
+- The built-in close button has `aria-label="Dismiss banner"`; theme labels
+  vary (for example `"Close banner"`).
+- Icons are decorative.
+
+## Testing
+
+| File | Covers |
+| --- | --- |
+| `src/hooks/useBanner.test.tsx` | Defaults, variant shortcuts, `hide` (once when called twice), `hideAll`, `update`, `rememberDismiss`, `isDismissed`, `clearDismissed`, `duration` (removal, timer cleared on hide and unmount), and that auto-dismiss, `hideAll` and replacement do not call `onDismiss` or store the dismissal |
+| `src/components/Banner/Banner.test.tsx` | Rendering, variants, icons, actions, positions, dismissal |
+| `src/components/containerParity.test.tsx` | Actions and layout options reach the adapter; hook defaults reach the adapter |
+| `src/adapters/adapters.test.tsx`, `src/adapters/parity.test.tsx` | Every theme: distinct variants, every action, action variants, `hideIcon`, `sticky`, `fullWidth`, `centered` |
+
+## Examples
+
+```tsx
 import { useFeedback } from 'omnifeedback';
 
-function MyComponent() {
+function SiteNotices(): JSX.Element {
   const { banner } = useFeedback();
 
-  // Simple announcement
-  const showAnnouncement = () => {
-    banner.announcement('🎉 Yeni özellikler eklendi!', {
-      actions: [{ label: 'İncele', onClick: () => navigate('/changelog') }],
+  const announce = (): void => {
+    banner.announcement('New features are available.', {
+      actions: [{ label: 'See changes', onClick: () => window.open('/changelog') }],
     });
   };
 
-  // Maintenance warning
-  const showMaintenance = () => {
-    banner.warning('Sistem bakımı: 22:00-02:00 arası hizmet veremeyeceğiz.', {
-      position: 'top',
-      sticky: true,
+  const maintenance = (): void => {
+    banner.warning('Scheduled maintenance tonight from 22:00 to 02:00.', {
       dismissible: false,
     });
   };
 
-  // Cookie consent
-  const showCookieConsent = () => {
-    banner.show({
-      message: 'Bu site çerez kullanmaktadır. Devam ederek çerez politikamızı kabul etmiş olursunuz.',
+  const cookies = (): void => {
+    const id = banner.show({
+      message: 'This site uses cookies.',
       variant: 'info',
       position: 'bottom',
-      sticky: true,
-      dismissible: false,
-      rememberDismiss: 'cookie-consent-accepted',
+      rememberDismiss: 'cookie-consent',
       actions: [
-        { label: 'Kabul Et', onClick: acceptCookies, variant: 'primary' },
-        { label: 'Ayarlar', onClick: openSettings, variant: 'secondary' },
-        { label: 'Reddet', onClick: rejectCookies, variant: 'link' },
+        { label: 'Accept', variant: 'primary', onClick: () => banner.hide(id) },
+        { label: 'Settings', variant: 'secondary', onClick: () => { /* open settings */ } },
       ],
     });
   };
 
-  // Success banner with auto-dismiss
-  const showSuccess = () => {
-    banner.success('Değişiklikler başarıyla kaydedildi!', {
-      duration: 5000,
-      dismissible: true,
-    });
-  };
-
-  // Error banner
-  const showError = () => {
-    banner.error('Bağlantı hatası! Lütfen internet bağlantınızı kontrol edin.', {
-      sticky: true,
-      actions: [{ label: 'Yeniden Dene', onClick: retry }],
-    });
-  };
-
-  // Remember dismiss (won't show again after dismissed)
-  const showOnce = () => {
-    banner.info('Yeni arayüze hoş geldiniz!', {
-      rememberDismiss: 'welcome-banner-v2',
-      dismissible: true,
-    });
-  };
-
-  return (
-    <div>
-      <button onClick={showAnnouncement}>Duyuru</button>
-      <button onClick={showMaintenance}>Bakım</button>
-      <button onClick={showCookieConsent}>Cookie</button>
-    </div>
-  );
-}
-```
-
-## Hook Implementation
-
-```typescript
-// src/hooks/useBanner.ts
-
-import { useCallback, useContext, useMemo } from 'react';
-import { FeedbackContext } from '../providers/FeedbackProvider';
-import { useFeedbackStore } from '../core/FeedbackStore';
-import type { IBannerOptions, FeedbackVariant } from '../core/types';
-
-const STORAGE_PREFIX = 'omnifeedback_banner_dismissed_';
-
-export function useBanner(): IUseBannerReturn {
-  const context = useContext(FeedbackContext);
-
-  if (!context) {
-    throw new Error('useBanner must be used within FeedbackProvider');
-  }
-
-  const { manager } = context;
-
-  // Get banners from store
-  const banners = useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter(
-      (item) => item.type === 'banner' && item.status !== 'removed'
-    )
-  );
-
-  const show = useCallback(
-    (options: IBannerOptions): string => {
-      // Check if already dismissed (rememberDismiss)
-      if (options.rememberDismiss) {
-        const isDismissed = localStorage.getItem(
-          STORAGE_PREFIX + options.rememberDismiss
-        );
-        if (isDismissed === 'true') {
-          return ''; // Don't show
-        }
-      }
-
-      return manager.add('banner', {
-        position: 'top',
-        sticky: true,
-        dismissible: true,
-        fullWidth: true,
-        centered: true,
-        duration: 0,
-        ...options,
-      });
-    },
-    [manager]
-  );
-
-  const createVariantBanner = useCallback(
-    (variant: FeedbackVariant) =>
-      (message: string, options?: Partial<IBannerOptions>): string => {
-        return show({ message, variant, ...options });
-      },
-    [show]
-  );
-
-  const info = useCallback(
-    (message: string, options?: Partial<IBannerOptions>) =>
-      show({ message, variant: 'info', ...options }),
-    [show]
-  );
-
-  const success = useCallback(
-    (message: string, options?: Partial<IBannerOptions>) =>
-      show({ message, variant: 'success', ...options }),
-    [show]
-  );
-
-  const warning = useCallback(
-    (message: string, options?: Partial<IBannerOptions>) =>
-      show({ message, variant: 'warning', ...options }),
-    [show]
-  );
-
-  const error = useCallback(
-    (message: string, options?: Partial<IBannerOptions>) =>
-      show({ message, variant: 'error', ...options }),
-    [show]
-  );
-
-  const announcement = useCallback(
-    (message: string, options?: Partial<IBannerOptions>) =>
-      show({ message, variant: 'announcement', ...options }),
-    [show]
-  );
-
-  const hide = useCallback(
-    (id: string): void => {
-      const banner = manager.get(id);
-      if (banner) {
-        const options = banner.options as IBannerOptions;
-        
-        // Remember dismiss if specified
-        if (options.rememberDismiss) {
-          localStorage.setItem(
-            STORAGE_PREFIX + options.rememberDismiss,
-            'true'
-          );
-        }
-
-        options.onDismiss?.();
-        manager.remove(id);
-      }
-    },
-    [manager]
-  );
-
-  const hideAll = useCallback((): void => {
-    manager.removeAll('banner');
-  }, [manager]);
-
-  const update = useCallback(
-    (id: string, options: Partial<IBannerOptions>): void => {
-      manager.update(id, options);
-    },
-    [manager]
-  );
-
-  return {
-    show,
-    info,
-    success,
-    warning,
-    error,
-    announcement,
-    hide,
-    hideAll,
-    update,
-    banners,
-  };
-}
-```
-
-## Component Architecture
-
-### Banner Component (Headless)
-
-```typescript
-// src/components/Banner/Banner.tsx
-
-import React, { memo, forwardRef, useState, useEffect, useCallback } from 'react';
-import { cn } from '../../utils/classNames';
-import type { IBannerOptions, FeedbackStatus } from '../../core/types';
-
-export interface IBannerProps extends IBannerOptions {
-  status: FeedbackStatus;
-  onRequestDismiss: () => void;
-}
-
-const variantStyles = {
-  default: 'bg-gray-100 text-gray-800 border-gray-200',
-  info: 'bg-blue-50 text-blue-800 border-blue-200',
-  success: 'bg-green-50 text-green-800 border-green-200',
-  warning: 'bg-yellow-50 text-yellow-800 border-yellow-200',
-  error: 'bg-red-50 text-red-800 border-red-200',
-  announcement: 'bg-gradient-to-r from-purple-600 to-blue-600 text-white border-transparent',
-};
-
-const iconMap = {
-  default: <InfoIcon />,
-  info: <InfoIcon />,
-  success: <CheckCircleIcon />,
-  warning: <ExclamationTriangleIcon />,
-  error: <XCircleIcon />,
-  announcement: <MegaphoneIcon />,
-};
-
-export const Banner = memo(
-  forwardRef<HTMLDivElement, IBannerProps>(function Banner(props, ref) {
-    const {
-      message,
-      title,
-      variant = 'default',
-      position = 'top',
-      sticky = true,
-      dismissible = true,
-      icon,
-      hideIcon = false,
-      actions,
-      fullWidth = true,
-      centered = true,
-      status,
-      onRequestDismiss,
-      className,
-      style,
-      testId,
-    } = props;
-
-    const [isVisible, setIsVisible] = useState(false);
-
-    useEffect(() => {
-      if (status === 'entering' || status === 'visible') {
-        requestAnimationFrame(() => setIsVisible(true));
-      }
-      if (status === 'exiting') {
-        setIsVisible(false);
-      }
-    }, [status]);
-
-    const displayIcon = hideIcon ? null : (icon ?? iconMap[variant]);
-
-    return (
-      <div
-        ref={ref}
-        role="banner"
-        aria-live="polite"
-        data-testid={testId}
-        className={cn(
-          'w-full border-b',
-          sticky && 'sticky z-50',
-          position === 'top' ? 'top-0' : 'bottom-0',
-          'transition-all duration-300 ease-out',
-          isVisible 
-            ? 'opacity-100 translate-y-0' 
-            : position === 'top' 
-              ? 'opacity-0 -translate-y-full'
-              : 'opacity-0 translate-y-full',
-          variantStyles[variant],
-          className
-        )}
-        style={style}
-      >
-        <div
-          className={cn(
-            'flex items-center gap-3 px-4 py-3',
-            fullWidth ? 'w-full' : 'max-w-7xl mx-auto',
-            centered && 'justify-center'
-          )}
-        >
-          {/* Icon */}
-          {displayIcon && (
-            <span className="flex-shrink-0">{displayIcon}</span>
-          )}
-
-          {/* Content */}
-          <div className={cn('flex-1', centered && 'text-center')}>
-            {title && (
-              <span className="font-semibold mr-2">{title}</span>
-            )}
-            <span className="text-sm">{message}</span>
-          </div>
-
-          {/* Actions */}
-          {actions && actions.length > 0 && (
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {actions.map((action, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  onClick={action.onClick}
-                  className={cn(
-                    'text-sm font-medium px-3 py-1 rounded transition-colors',
-                    action.variant === 'primary' && 
-                      'bg-white/20 hover:bg-white/30 text-current',
-                    action.variant === 'secondary' && 
-                      'border border-current/30 hover:bg-current/10',
-                    action.variant === 'link' && 
-                      'underline hover:no-underline'
-                  )}
-                >
-                  {action.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Dismiss Button */}
-          {dismissible && (
-            <button
-              type="button"
-              onClick={onRequestDismiss}
-              className="flex-shrink-0 p-1 rounded hover:bg-black/10 transition-colors"
-              aria-label="Dismiss banner"
-            >
-              <XIcon className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  })
-);
-
-Banner.displayName = 'Banner';
-```
-
-### Banner Container
-
-```typescript
-// src/components/Banner/BannerContainer.tsx
-
-import React, { memo } from 'react';
-import { createPortal } from 'react-dom';
-import { useFeedbackStore } from '../../core/FeedbackStore';
-import { useAdapter } from '../../providers/FeedbackProvider';
-import { getFeedbackManager } from '../../core/FeedbackManager';
-import { Z_INDEX } from '../../utils/constants';
-
-export const BannerContainer = memo(function BannerContainer() {
-  const adapter = useAdapter();
-  const BannerComponent = adapter.BannerComponent;
-  const manager = getFeedbackManager();
-
-  const banners = useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter(
-      (item) => item.type === 'banner' && item.status !== 'removed'
-    )
-  );
-
-  if (banners.length === 0) {
-    return null;
-  }
-
-  if (typeof document === 'undefined') {
-    return null;
-  }
-
-  // Group by position
-  const topBanners = banners.filter(
-    (b) => (b.options as IBannerOptions).position !== 'bottom'
-  );
-  const bottomBanners = banners.filter(
-    (b) => (b.options as IBannerOptions).position === 'bottom'
-  );
-
   return (
     <>
-      {/* Top Banners */}
-      {topBanners.length > 0 &&
-        createPortal(
-          <div
-            className="fixed top-0 left-0 right-0 flex flex-col"
-            style={{ zIndex: Z_INDEX.BANNER }}
-          >
-            {topBanners.map((banner) => (
-              <BannerComponent
-                key={banner.id}
-                {...banner.options}
-                status={banner.status}
-                onRequestDismiss={() => manager.remove(banner.id)}
-              />
-            ))}
-          </div>,
-          document.body
-        )}
-
-      {/* Bottom Banners */}
-      {bottomBanners.length > 0 &&
-        createPortal(
-          <div
-            className="fixed bottom-0 left-0 right-0 flex flex-col-reverse"
-            style={{ zIndex: Z_INDEX.BANNER }}
-          >
-            {bottomBanners.map((banner) => (
-              <BannerComponent
-                key={banner.id}
-                {...banner.options}
-                status={banner.status}
-                onRequestDismiss={() => manager.remove(banner.id)}
-              />
-            ))}
-          </div>,
-          document.body
-        )}
+      <button onClick={announce}>Announce</button>
+      <button onClick={maintenance}>Maintenance</button>
+      <button onClick={cookies}>Cookies</button>
     </>
   );
-});
-
-BannerContainer.displayName = 'BannerContainer';
+}
 ```
 
-## Accessibility Requirements
-
-### ARIA Attributes
-
-```typescript
-role="banner"
-aria-live="polite"
-
-// Dismiss button
-aria-label="Dismiss banner"
-```
-
-## Testing Checklist
-
-### Unit Tests
-
-```typescript
-describe('useBanner', () => {
-  it('should show banner with default options', () => {});
-  it('should show info variant', () => {});
-  it('should show success variant', () => {});
-  it('should show warning variant', () => {});
-  it('should show error variant', () => {});
-  it('should show announcement variant', () => {});
-  it('should hide specific banner', () => {});
-  it('should hide all banners', () => {});
-  it('should remember dismiss in localStorage', () => {});
-  it('should not show if already dismissed', () => {});
-  it('should auto-dismiss after duration', () => {});
-});
-
-describe('Banner', () => {
-  it('should render message', () => {});
-  it('should render title', () => {});
-  it('should render icon', () => {});
-  it('should render action buttons', () => {});
-  it('should render at top position', () => {});
-  it('should render at bottom position', () => {});
-  it('should be sticky', () => {});
-  it('should apply variant styles', () => {});
-  it('should call onDismiss', () => {});
-});
-```
-
-## Implementation Checklist
-
-- [ ] Create `src/hooks/useBanner.ts`
-- [ ] Create `src/components/Banner/Banner.tsx`
-- [ ] Create `src/components/Banner/BannerContainer.tsx`
-- [ ] Create `src/components/Banner/index.ts`
-- [ ] Add banner to core types
-- [ ] Write unit tests
-- [ ] Verify accessibility
-- [ ] Test localStorage remember dismiss
-- [ ] Test with all adapters
-- [ ] Update IMPLEMENTATION.md
-
-## Common Pitfalls
-
-### 1. Z-Index Issues
-❌ **Don't:** Use arbitrary z-index
-✅ **Do:** Use Z_INDEX.BANNER constant
-
-### 2. Layout Shift
-❌ **Don't:** Insert banner without reserving space
-✅ **Do:** Use sticky positioning or reserve space
-
-### 3. Remember Dismiss
-❌ **Don't:** Forget to check localStorage on show
-✅ **Do:** Check rememberDismiss before showing
-
-### 4. Multiple Banners
-❌ **Don't:** Stack too many banners
-✅ **Do:** Limit to 2-3 visible banners
-
-## Notes
-
-- Maximum 3 banners visible at a time
-- Top banners stack downward
-- Bottom banners stack upward
-- Cookie consent should use rememberDismiss
-- Announcement variant has gradient background
+`banner.hide(id)` stores the `cookie-consent` dismissal, so later calls to
+`show` with the same key return `''` until `banner.clearDismissed('cookie-consent')`.

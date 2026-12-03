@@ -1,1049 +1,447 @@
 # Design: Core Architecture
 
+Status: implemented in v0.1.0
+
 ## Overview
-Design the core feedback management system that is completely UI-agnostic. This layer handles state management, queuing, events, and coordination between all feedback types.
 
-## Goals
-- UI-library agnostic core logic
-- Centralized state management
-- Event-driven architecture
-- Priority-based queuing
-- Memory efficient
-- Type-safe throughout
-
-## Architecture Diagram
+The core (`src/core/`) holds the state and lifecycle of every feedback item. It does not
+render anything and does not know about themes. React code sits on top of it in three
+layers:
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                     USER APPLICATION                             │
-├─────────────────────────────────────────────────────────────────┤
-│                         HOOKS LAYER                              │
-│  useFeedback  │  useToast  │  useModal  │  useLoading  │ ...    │
-├─────────────────────────────────────────────────────────────────┤
-│                      PROVIDER LAYER                              │
-│                    FeedbackProvider                              │
-│            (React Context + Adapter Integration)                 │
-├─────────────────────────────────────────────────────────────────┤
-│                       CORE LAYER                                 │
-│  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────┐  │
-│  │  FeedbackManager │  │  FeedbackStore   │  │   EventBus    │  │
-│  │  (Coordinator)   │  │  (Zustand)       │  │   (Pub/Sub)   │  │
-│  └────────┬─────────┘  └────────┬─────────┘  └───────┬───────┘  │
-│           │                     │                     │          │
-│           └─────────────────────┴─────────────────────┘          │
-│                              │                                   │
-│                    ┌─────────┴─────────┐                        │
-│                    │  FeedbackQueue    │                        │
-│                    │  (Priority Queue) │                        │
-│                    └───────────────────┘                        │
-├─────────────────────────────────────────────────────────────────┤
-│                      ADAPTER LAYER                               │
-│  shadcn  │  mantine  │  chakra  │  mui  │  antd  │  headless   │
-└─────────────────────────────────────────────────────────────────┘
+Application code
+   │  useFeedback(), useToast(), useModal(), useLoading(), useAlert(), ...
+   ▼
+Hooks (src/hooks)            thin wrappers: apply per-type defaults, call the manager
+   ▼
+FeedbackManager (singleton)  add / update / remove, status timers, max-visible limits
+   ├── FeedbackStore         Zustand store: Map<id, IFeedbackItem>
+   ├── FeedbackQueue         priority bookkeeping and overflow strategy
+   └── EventBus              typed pub/sub for lifecycle events
+   ▲
+Containers (src/components/*/…Container.tsx)
+   subscribe to the store, render each item with the built-in component
+   or with the adapter's component (theme), inside a portal where needed
 ```
 
-## Core Types
+`FeedbackProvider` (`src/providers/FeedbackProvider.tsx`) creates or reuses the manager,
+puts `{ manager, config, adapter }` into `FeedbackContext`, and mounts the containers.
 
-### src/core/types.ts
+Files:
 
-```typescript
-// ==================== FEEDBACK TYPES ====================
+| File | Role |
+|---|---|
+| `src/core/types.ts` | All feedback types, option interfaces, `IFeedbackItem`, `IFeedbackConfig`, `IFeedbackEvents`, `IFeedbackManager`, `IFeedbackStoreState` |
+| `src/core/FeedbackManager.ts` | `FeedbackManager` class and `getFeedbackManager()` |
+| `src/core/FeedbackStore.ts` | `useFeedbackStore` (Zustand with `subscribeWithSelector`) |
+| `src/core/FeedbackQueue.ts` | `FeedbackQueue` class |
+| `src/core/EventBus.ts` | Generic `EventBus<Events>` class |
+| `src/utils/constants.ts` | `Z_INDEX`, `DURATIONS`, `POSITIONS`, `MAX_VISIBLE`, `TOAST_DEFAULTS` |
+| `src/utils/generateId.ts` | `generateId()` |
+| `src/providers/FeedbackProvider.tsx`, `FeedbackContext.ts` | Provider, context, `useFeedbackContext()`, `useFeedbackManager()` |
+| `src/hooks/useAdapter.ts` | `useAdapter()`: the active adapter or `null`; does not throw outside the provider |
+| `src/hooks/useEscapeLayer.ts`, `src/hooks/useFocusTrap.ts` | The Escape stack (only the topmost open layer closes) and the nested focus traps. Exported from the package root as building blocks for custom adapters and custom overlays, so they join the same stacks as the library's overlays |
 
-export type FeedbackType =
-  | 'toast'
-  | 'modal'
-  | 'loading'
-  | 'alert'
-  | 'progress'
-  | 'confirm'
-  | 'banner'
-  | 'drawer'
-  | 'popconfirm'
-  | 'skeleton'
-  | 'empty'
-  | 'result'
-  | 'connection'
-  | 'prompt'
-  | 'sheet';
+All of these are exported from `omnifeedback`.
 
-export type FeedbackVariant = 
-  | 'success' 
-  | 'error' 
-  | 'warning' 
-  | 'info' 
-  | 'default';
+## API
 
-export type FeedbackStatus = 
-  | 'pending'    // Waiting to be shown
-  | 'entering'   // Enter animation
-  | 'visible'    // Fully visible
-  | 'exiting'    // Exit animation
-  | 'removed';   // Removed from DOM
+### Feedback item
 
-export type ToastPosition = 
-  | 'top-left' 
-  | 'top-center' 
-  | 'top-right'
-  | 'bottom-left' 
-  | 'bottom-center' 
-  | 'bottom-right';
+```ts
+type FeedbackType =
+  | 'toast' | 'modal' | 'loading' | 'alert' | 'progress' | 'confirm' | 'banner'
+  | 'drawer' | 'popconfirm' | 'skeleton' | 'empty' | 'result' | 'connection'
+  | 'prompt' | 'sheet';
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
+type FeedbackStatus = 'pending' | 'entering' | 'visible' | 'exiting' | 'removed';
 
-// ==================== BASE OPTIONS ====================
-
-export interface IBaseFeedbackOptions {
-  /** Unique ID - auto-generated if not provided */
-  id?: string;
-  /** Priority level (higher = more important) */
-  priority?: number;
-  /** Additional CSS classes */
-  className?: string;
-  /** Inline styles */
-  style?: React.CSSProperties;
-  /** Data attributes */
-  data?: Record<string, string>;
-  /** Test ID for testing */
-  testId?: string;
-}
-
-// ==================== TOAST OPTIONS ====================
-
-export interface IToastOptions extends IBaseFeedbackOptions {
-  /** Toast message (required) */
-  message: string;
-  /** Optional title */
-  title?: string;
-  /** Visual variant */
-  variant?: FeedbackVariant;
-  /** Duration in ms (0 = infinite) */
-  duration?: number;
-  /** Screen position */
-  position?: ToastPosition;
-  /** Show close button */
-  dismissible?: boolean;
-  /** Custom icon */
-  icon?: React.ReactNode;
-  /** Action button */
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
-  /** Callback when dismissed */
-  onDismiss?: () => void;
-  /** Callback when shown */
-  onShow?: () => void;
-}
-
-// ==================== MODAL OPTIONS ====================
-
-export interface IModalOptions extends IBaseFeedbackOptions {
-  /** Modal title */
-  title?: React.ReactNode;
-  /** Modal content (required) */
-  content: React.ReactNode;
-  /** Modal size */
-  size?: ModalSize;
-  /** Show close button */
-  closable?: boolean;
-  /** Close on backdrop click */
-  closeOnBackdropClick?: boolean;
-  /** Close on ESC key */
-  closeOnEscape?: boolean;
-  /** Footer content */
-  footer?: React.ReactNode;
-  /** Custom header */
-  header?: React.ReactNode;
-  /** Callback when closed */
-  onClose?: () => void;
-  /** Callback when opened */
-  onOpen?: () => void;
-  /** Prevent body scroll when open */
-  preventScroll?: boolean;
-}
-
-// ==================== LOADING OPTIONS ====================
-
-export interface ILoadingOptions extends IBaseFeedbackOptions {
-  /** Loading message */
-  message?: string;
-  /** Spinner type */
-  spinner?: 'default' | 'dots' | 'bars' | 'ring' | 'pulse';
-  /** Full screen overlay */
-  overlay?: boolean;
-  /** Overlay opacity (0-1) */
-  overlayOpacity?: number;
-  /** Blur background */
-  blur?: boolean;
-  /** Can be cancelled */
-  cancellable?: boolean;
-  /** Cancel callback */
-  onCancel?: () => void;
-}
-
-// ==================== ALERT OPTIONS ====================
-
-export interface IAlertOptions extends IBaseFeedbackOptions {
-  /** Alert message (required) */
-  message: string;
-  /** Alert title */
-  title?: string;
-  /** Visual variant */
-  variant?: FeedbackVariant;
-  /** Show close button */
-  dismissible?: boolean;
-  /** Custom icon */
-  icon?: React.ReactNode;
-  /** Auto dismiss duration (0 = never) */
-  duration?: number;
-  /** Action buttons */
-  actions?: Array<{
-    label: string;
-    onClick: () => void;
-    variant?: 'primary' | 'secondary' | 'danger';
-  }>;
-  /** Callback when dismissed */
-  onDismiss?: () => void;
-}
-
-// ==================== PROGRESS OPTIONS ====================
-
-export interface IProgressOptions extends IBaseFeedbackOptions {
-  /** Progress value (0-100) */
-  value: number;
-  /** Maximum value */
-  max?: number;
-  /** Progress label */
-  label?: string;
-  /** Show percentage text */
-  showPercentage?: boolean;
-  /** Visual variant */
-  variant?: FeedbackVariant;
-  /** Indeterminate mode */
-  indeterminate?: boolean;
-  /** Size */
-  size?: 'sm' | 'md' | 'lg';
-  /** Callback when complete */
-  onComplete?: () => void;
-}
-
-// ==================== CONFIRM OPTIONS ====================
-
-export interface IConfirmOptions extends IBaseFeedbackOptions {
-  /** Confirm message (required) */
-  message: string;
-  /** Dialog title */
-  title?: string;
-  /** Confirm button text */
-  confirmText?: string;
-  /** Cancel button text */
-  cancelText?: string;
-  /** Confirm button style */
-  confirmVariant?: 'primary' | 'danger';
-  /** Loading state on confirm */
-  confirmLoading?: boolean;
-  /** Callback when confirmed */
-  onConfirm: () => void | Promise<void>;
-  /** Callback when cancelled */
-  onCancel?: () => void;
-}
-
-// ==================== FEEDBACK ITEM ====================
-
-export interface IFeedbackItem<T extends FeedbackType = FeedbackType> {
-  /** Unique identifier */
+interface IFeedbackItem<T extends FeedbackType = FeedbackType> {
   id: string;
-  /** Feedback type */
   type: T;
-  /** Current status */
   status: FeedbackStatus;
-  /** Creation timestamp */
   createdAt: number;
-  /** Update timestamp */
   updatedAt: number;
-  /** Type-specific options */
-  options: FeedbackOptionsMap[T];
+  options: FeedbackOptionsMap[T];   // IToastOptions, IModalOptions, ...
 }
+```
 
-export interface FeedbackOptionsMap {
-  toast: IToastOptions;
-  modal: IModalOptions;
-  loading: ILoadingOptions;
-  alert: IAlertOptions;
-  progress: IProgressOptions;
-  confirm: IConfirmOptions;
-  banner: IBannerOptions;
-  drawer: IDrawerOptions;
-  popconfirm: IPopconfirmOptions;
-  skeleton: ISkeletonOptions;
-  empty: IBaseFeedbackOptions;
-  result: IResultOptions;
-  connection: IConnectionStatusOptions;
-  prompt: IPromptOptions;
-  sheet: ISheetOptions;
-}
+Every option interface extends `IBaseFeedbackOptions`:
 
-// ==================== CONFIGURATION ====================
+| Option | Type | Meaning |
+|---|---|---|
+| `id` | `string` | Item id; generated when omitted |
+| `priority` | `number` | Added to the variant priority in the queue |
+| `className` | `string` | Extra classes on the rendered root |
+| `style` | `CSSProperties` | Inline styles on the rendered root |
+| `data` | `Record<string, string>` | Stored with the item; not rendered by any component |
+| `testId` | `string` | Rendered as `data-testid` |
 
-export interface IFeedbackConfig {
-  /** Default toast duration (ms) */
-  defaultDuration: number;
-  /** Exit animation duration (ms) */
-  exitAnimationDuration: number;
-  /** Enter animation duration (ms) */
-  enterAnimationDuration: number;
-  /** Max visible items per type */
-  maxVisible: Partial<Record<FeedbackType, number>>;
-  /** Default toast position */
-  defaultPosition: ToastPosition;
-  /** Enable animations */
-  enableAnimations: boolean;
-  /** RTL support */
-  rtl: boolean;
-  /** Queue config */
-  queue: IQueueConfig;
-}
+### Configuration (`IFeedbackConfig`)
 
-export interface IQueueConfig {
-  /** Maximum queue size */
-  maxSize: number;
-  /** Overflow strategy */
-  strategy: 'fifo' | 'priority' | 'reject';
-}
+| Field | Default | Used by |
+|---|---|---|
+| `defaultDuration` | `4000` ms | Toast and alert auto-dismiss when the item has no `duration` |
+| `enterAnimationDuration` | `200` ms | Delay between `entering` and `visible` |
+| `exitAnimationDuration` | `150` ms | Delay between `exiting` and removal from the store |
+| `maxVisible` | toast 5, modal 1, loading 3, alert 5, progress 3, confirm 1, banner 1, drawer 1, popconfirm 1, prompt 1, sheet 1 | Oldest items above the limit are removed |
+| `queue` | `{ maxSize: 100, strategy: 'fifo' }` | `FeedbackQueue` |
 
-// ==================== EVENTS ====================
+Types without an entry in `maxVisible` (skeleton, empty, result, connection) are not
+limited.
 
-export interface IFeedbackEvents {
-  'feedback:added': IFeedbackItem;
-  'feedback:updated': { id: string; updates: Partial<IFeedbackItem> };
-  'feedback:statusChanged': { id: string; from: FeedbackStatus; to: FeedbackStatus };
-  'feedback:removed': IFeedbackItem;
-  'feedback:cleared': { type?: FeedbackType };
-  'queue:overflow': { rejected: IFeedbackItem };
-}
+### FeedbackManager
 
-// ==================== MANAGER INTERFACE ====================
+```ts
+class FeedbackManager implements IFeedbackManager {
+  static getInstance(config?: Partial<IFeedbackConfig>): FeedbackManager;
+  static resetInstance(): void;   // destroy() and drop the singleton (tests)
+  static hasInstance(): boolean;
 
-export interface IFeedbackManager {
-  /** Add feedback item */
   add<T extends FeedbackType>(type: T, options: FeedbackOptionsMap[T]): string;
-  
-  /** Remove feedback item */
-  remove(id: string): void;
-  
-  /** Remove all items (optionally by type) */
-  removeAll(type?: FeedbackType): void;
-  
-  /** Update feedback item */
   update<T extends FeedbackType>(id: string, updates: Partial<FeedbackOptionsMap[T]>): void;
-  
-  /** Update item status */
   updateStatus(id: string, status: FeedbackStatus): void;
-  
-  /** Get item by ID */
+  remove(id: string): void;
+  dismiss(id: string): boolean;               // explicit dismissal: onDismiss once, then remove()
+  removeAfter(id: string, delay: number): void; // manager-owned removal timer
+  removeAll(type?: FeedbackType): void;
+
   get(id: string): IFeedbackItem | undefined;
-  
-  /** Get all items */
   getAll(): IFeedbackItem[];
-  
-  /** Get items by type */
   getByType<T extends FeedbackType>(type: T): IFeedbackItem<T>[];
-  
-  /** Subscribe to events */
-  on<E extends keyof IFeedbackEvents>(
-    event: E, 
-    handler: (payload: IFeedbackEvents[E]) => void
-  ): () => void;
-  
-  /** Destroy manager */
+
+  on<E extends keyof IFeedbackEvents>(event: E, handler: (payload: IFeedbackEvents[E]) => void): () => void;
+  once<E extends keyof IFeedbackEvents>(event: E, handler: (payload: IFeedbackEvents[E]) => void): () => void;
+
+  getConfig(): IFeedbackConfig;               // shallow copy
+  updateConfig(updates: Partial<IFeedbackConfig>): void;
   destroy(): void;
 }
+
+const getFeedbackManager: () => FeedbackManager;   // FeedbackManager.getInstance()
 ```
 
-## FeedbackManager
+### FeedbackStore
 
-### src/core/FeedbackManager.ts
+`useFeedbackStore` is a Zustand hook whose state implements `IFeedbackStoreState`:
+`items: Map<string, IFeedbackItem>` plus `add`, `remove`, `update` (merges and refreshes
+`updatedAt`), `clear`, `get`, `getAll`, `getByType`, `getByStatus`. Every write replaces
+the `Map`, so selectors see a new reference. Containers and hooks subscribe with a
+selector, for example
+`useFeedbackStore((s) => Array.from(s.items.values()).filter((i) => i.type === 'toast'))`.
 
-```typescript
-import { FeedbackStore, useFeedbackStore } from './FeedbackStore';
-import { FeedbackQueue } from './FeedbackQueue';
-import { EventBus } from './EventBus';
-import { generateId } from '../utils/generateId';
-import type {
-  IFeedbackManager,
-  IFeedbackItem,
-  IFeedbackConfig,
-  IFeedbackEvents,
-  FeedbackType,
-  FeedbackOptionsMap,
-  FeedbackStatus,
-} from './types';
+### FeedbackQueue
 
-const DEFAULT_CONFIG: IFeedbackConfig = {
-  defaultDuration: 5000,
-  exitAnimationDuration: 200,
-  enterAnimationDuration: 200,
-  maxVisible: {
-    toast: 5,
-    modal: 1,
-    loading: 3,
-    alert: 5,
-    progress: 3,
-    confirm: 1,
-  },
-  defaultPosition: 'top-right',
-  enableAnimations: true,
-  rtl: false,
-  queue: {
-    maxSize: 100,
-    strategy: 'fifo',
-  },
+```ts
+class FeedbackQueue {
+  constructor(config: IQueueConfig);           // { maxSize, strategy: 'fifo' | 'priority' | 'reject' }
+  enqueue(item: IFeedbackItem): boolean;       // false = rejected
+  dequeue(id: string): IFeedbackItem | undefined;
+  getOrdered(): IFeedbackItem[];               // priority desc, then oldest first
+  get(id: string): IFeedbackItem | undefined;
+  has(id: string): boolean;
+  readonly size: number;
+  readonly isEmpty: boolean;
+  readonly isFull: boolean;
+  clear(): void;
+  updateConfig(config: Partial<IQueueConfig>): void;
+  getConfig(): IQueueConfig;
+}
+```
+
+Priority of an entry = variant priority (`error` 100, `warning` 75, `success` 50,
+`info` 25, anything else 0) + `options.priority` (default 0).
+
+### EventBus
+
+```ts
+class EventBus<Events extends object> {
+  on<E extends keyof Events>(event: E, handler: (payload: Events[E]) => void): () => void;
+  once<E extends keyof Events>(event: E, handler: (payload: Events[E]) => void): () => void;
+  off<E extends keyof Events>(event: E, handler: (payload: Events[E]) => void): void;
+  emit<E extends keyof Events>(event: E, payload: Events[E]): void;
+  removeAllListeners(): void;
+  removeListeners<E extends keyof Events>(event: E): void;
+  listenerCount<E extends keyof Events>(event: E): number;
+  hasListeners<E extends keyof Events>(event: E): boolean;
+  getEventNames(): (keyof Events)[];
+}
+```
+
+Manager events (`IFeedbackEvents`):
+
+| Event | Payload | Emitted when |
+|---|---|---|
+| `feedback:added` | `IFeedbackItem` | An item was stored |
+| `feedback:updated` | `{ id, updates }` | `update()` merged new options |
+| `feedback:statusChanged` | `{ id, from, to }` | Any status change |
+| `feedback:removed` | `IFeedbackItem` | The item left the store, or was replaced by `add()` with the same id |
+| `feedback:cleared` | `{ type?: FeedbackType }` | `removeAll()` was called |
+| `queue:overflow` | `{ rejected: IFeedbackItem }` | The queue refused a new item |
+
+### FeedbackProvider
+
+| Prop | Default | Meaning |
+|---|---|---|
+| `children` | required | |
+| `adapter` | none | Theme (`IFeedbackAdapter`); built-in components are used when omitted. `adapter.injectStyles()` runs on mount |
+| `config` | none | `Partial<IFeedbackConfig>`, passed to `getInstance()` and then to `updateConfig()` whenever the object changes |
+| `toastPosition` | `'top-right'` | Position of toasts without their own `position` |
+| `toastGap` | `12` | Gap between toasts in px |
+| `toastStacked` | `false` | Collapsed card-stack mode that expands on hover |
+| `toastMaxVisible` | `5` | Visible toasts per position; also written to `maxVisible.toast` |
+| `renderToasts`, `renderModals`, `renderLoadings`, `renderConfirms`, `renderBanners`, `renderDrawers`, `renderPopconfirms`, `renderSheets`, `renderPrompts`, `renderAlerts`, `renderProgresses`, `renderResults` | `true` | Mount the corresponding container |
+
+The provider mounts twelve containers: toast, modal, loading, confirm, banner, drawer,
+popconfirm, sheet, prompt, alert, progress and result. Skeleton and Empty are rendered by
+the application where they are needed, and connection status is shown through banners
+(see their design documents).
+
+`useFeedbackContext()` and `useFeedbackManager()` throw when used outside the provider.
+All feedback hooks go through `useFeedbackContext()` and therefore throw as well.
+
+## Behaviour
+
+### Item lifecycle
+
+`add(type, options)`:
+
+1. Uses `options.id` or `generateId(type)` (format `<type>_<base36 time>_<random>_<counter>`).
+   If an item with that id is already stored, it is retired first: its timers are cleared
+   (including a pending exit), a live modal's, drawer's or sheet's `onClose` is called, it is deleted from the
+   store and the queue, and `feedback:removed` is emitted for it. Hooks that wait on
+   `feedback:removed` (confirm, prompt, popconfirm) therefore settle the old promise with
+   `false`, and no timer of the old item can remove the new one.
+2. Creates the item with status `pending` and offers it to the queue. If the queue
+   rejects it, the manager emits `queue:overflow` and returns the id without storing the
+   item.
+3. Stores the item, emits `feedback:added`, sets status `entering` immediately and
+   schedules `visible` after `enterAnimationDuration`.
+4. For `toast` and `alert`: schedules `remove(id)` after `duration + enterAnimationDuration`,
+   where `duration` is `options.duration ?? defaultDuration`. No timer is scheduled when
+   the duration is `0`, or for a toast with `pauseOnHover: true` (the toast then owns its
+   own countdown; see `design/02-toast-system.md`). For `banner`, removal is scheduled
+   only when `options.duration` is above `0` (banners default to persistent).
+5. Enforces `maxVisible[type]`: if more non-exiting items of that type exist than the
+   limit, the oldest (by `createdAt`) are removed.
+
+`remove(id)` does nothing if the item is missing or already `exiting`/`removed`.
+Otherwise it clears all timers of the item, sets `exiting`, calls the `onClose` of a modal,
+drawer or sheet (the item is already `exiting`, so a callback that closes it again is a
+no-op), and after
+`exitAnimationDuration` sets `removed`, deletes the item from the store and the queue,
+and emits `feedback:removed`. Components play their exit transition during that window.
+
+`update(id, updates)` shallow-merges the options and emits `feedback:updated`. When the
+updates contain `duration` (or `pauseOnHover`) for a live toast, alert or banner, the
+auto-dismiss timer restarts from the update with the new duration: `0` cancels it (the
+item stays), a toast with `pauseOnHover` leaves the timer to the Toast component, and an
+item that has not finished entering also waits for the rest of its enter animation. So
+`update(id, { message: 'Saved', duration: 2000 })` turns a persistent loading toast into
+one that closes 2 s later. Other updates keep the running timer; a leaving item keeps
+leaving.
+
+`dismiss(id)` is the explicit dismissal used by close buttons and by
+`useToast().dismiss`, `useAlert().dismiss` and `useBanner().hide`. For a live toast,
+alert or banner it calls `options.onDismiss` once and then `remove(id)`, and returns
+`true`; for a missing or leaving item it does nothing and returns `false`, so a double
+click or a second call never repeats the callback.
+
+`removeAfter(id, delay)` schedules `remove(id)` with a manager-owned timer (used by
+`useProgress().complete()`). A later call replaces the earlier timer; `remove()`,
+id reuse and `destroy()` clear it. Each item has at most one removal timer.
+
+`removeAll(type?)` calls `remove()` for every matching item and emits `feedback:cleared`.
+
+Per-item callbacks follow two rules, applied in the manager so that every path behaves
+the same:
+
+- The `onClose` of a modal, drawer or sheet runs once whenever the item starts to
+  leave: close button, Escape, backdrop or overlay, drag, `close()`, `closeAll()`,
+  `removeAll()`, `maxVisible` eviction or replacement by the same id. Only the manager
+  calls it, and `remove()` ignores a leaving item, so it is never called twice (also not
+  for a second `close()` during the exit animation).
+- `onDismiss` (toast, alert, banner) runs only on an explicit dismissal through
+  `dismiss(id)`. Auto-dismiss, `removeAll()` (`dismissAll()`, `hideAll()`), `maxVisible`
+  eviction and replacement do not call it.
+
+A callback that throws is logged with `console.error`; the removal still completes.
+
+`destroy()` clears all timers, the store, the queue and every listener.
+
+### Singleton and configuration
+
+There is one manager per JavaScript realm. `getInstance(config)` applies `config` only
+when it creates the instance; later calls return the existing instance. The provider then
+calls `updateConfig(config)` in an effect, and `updateConfig({ maxVisible: { toast } })`
+for `toastMaxVisible`.
+
+Both the constructor and `updateConfig()` merge `maxVisible` and `queue` key by key into
+the current values; other fields are replaced. `updateConfig()` also forwards `queue` to
+`FeedbackQueue.updateConfig()`.
+
+Unmounting the provider does not destroy the manager, so several providers and hot module
+reloading share one instance. Tests call `FeedbackManager.resetInstance()`.
+
+### Queue and overflow
+
+Every stored item is also an entry in the queue until it is finally removed. When the
+queue holds `maxSize` entries and a new item arrives:
+
+- `fifo` drops the oldest queue entry and accepts the new item. The dropped item stays in
+  the store and on screen; only its queue entry is gone.
+- `priority` drops the lowest-priority entry if the new item's priority is higher;
+  otherwise the new item is rejected.
+- `reject` rejects the new item.
+
+A rejected item is never stored or rendered, and `queue:overflow` is emitted. Re-adding an
+id that is already queued counts as accepted.
+
+`getOrdered()` exists for consumers; no container uses it to decide render order.
+
+### Rendering and adapters
+
+Containers read the active adapter with `useAdapter()`. With an adapter they map the
+item's options to the adapter contract (`src/adapters/types.ts`, for example
+`IAdapterToastProps`) and render `adapter.ToastComponent`, `adapter.ModalComponent`, and
+so on. Without one they render the built-in component. Lifecycle, timers, maximum counts,
+the toast countdown and hover/focus-loss pause are handled by the core and the containers,
+so they behave the same with every theme.
+
+### Layering
+
+`Z_INDEX` in `src/utils/constants.ts` is the one z-index scale of the library,
+exported from the package root so apps can place their own overlays relative to
+it (`Z_INDEX.MODAL - 1` sits just below modals). Low to high, 100 apart:
+
+| Layer | Value | Stack index |
+|-------|-------|-------------|
+| `BANNER` | 9000 | |
+| `DRAWER` | 9100 | + index |
+| `SHEET` | 9200 | + index |
+| `MODAL` | 9300 | + index |
+| `POPCONFIRM` | 9400 | |
+| `CONFIRM`, `PROMPT` | 9500 | |
+| `RESULT` | 9600 | + index |
+| `LOADING` | 9700 | |
+| `TOAST` | 9800 | |
+
+So a modal opened from a drawer or sheet is above it, a confirm asked from a
+modal is above the modal, and toasts stay visible above everything, including a
+loading overlay.
+
+Every container renders each item, built-in or theme, inside a positioned
+wrapper carrying its layer's value (`FeedbackLayer` in `src/utils/portal.tsx`,
+or the container's own fixed/relative root), marked `data-of-layer="<layer>"`.
+The wrapper is a stacking context, so a theme component's own z classes
+(`z-50`, `z-[1300]`, Mantine's z variables, ...) only order elements inside its
+layer and cannot reorder layers. The theme loading overlay is portalled to
+`document.body` like the built-in one. The built-in components use the same
+constants instead of literal values.
+
+The `--of-z-*` CSS variables in `base.css` and the `z-banner` ... `z-toast`
+utilities of the Tailwind preset carry the same values (plus `modal-backdrop`,
+9299). `src/utils/zIndexScale.test.tsx` checks the order, that the preset and
+the variables match `Z_INDEX`, and that every container applies the scale on the
+built-in path and under every theme; `tests/e2e/layering.spec.ts` opens a
+drawer, a modal from it and a toast for every theme and hit-tests with
+`document.elementFromPoint` that the modal is above the drawer and the toast
+above both.
+
+### Server rendering
+
+Every built module begins with `'use client'`. Components that render into a portal
+return `null` when `document` is undefined, so the provider renders on the server without
+touching the DOM.
+
+## Accessibility
+
+The core has no accessibility responsibilities of its own. It provides the `status`
+field that components use to time enter/exit transitions, and `remove()` always leaves
+`exitAnimationDuration` for an exit transition before the item disappears. ARIA roles,
+focus handling and keyboard support are specified per component.
+
+## Testing
+
+- `src/core/FeedbackManager.test.ts`, `FeedbackStore.test.ts`, `FeedbackQueue.test.ts`,
+  `EventBus.test.ts` cover each module in isolation (fake timers for lifecycle and
+  auto-dismiss).
+- `tests/integration/toast-lifecycle.test.tsx`: status sequence, auto-dismiss, max
+  visible, `removeAll`, emitted events.
+- `src/core/FeedbackManager.test.ts` also covers config merging, id reuse (old timers,
+  pending exit, `feedback:removed`), `removeAfter()`, `dismiss()` and a throwing callback.
+- `tests/integration/queue-overflow.test.tsx`: the three strategies, `queue:overflow`,
+  queue config updates.
+- `tests/integration/provider-hooks.test.tsx`: provider plus hooks, and the error thrown
+  outside the provider.
+- `src/core/closeOnce.test.tsx`: drawer and sheet `onClose` runs once (a second
+  `close()` during the exit animation, user close, manager removal, `closeAll()`), and
+  action sheets still resolve `null`.
+- `src/core/updateDuration.test.ts`: `update({ duration })` restarts auto-dismiss for
+  toasts, alerts and banners (longer, shorter, `0`, a persistent toast, `pauseOnHover`,
+  updates without `duration`, a leaving item).
+- `src/hooks/overlayBuildingBlocks.test.tsx`: `useEscapeLayer` and `useFocusTrap` are
+  exported from the root, and a custom overlay built with them takes focus and Escape
+  over a library modal.
+- `src/utils/generateId.test.ts`, `src/hooks/useFeedback.test.tsx`.
+
+Tests reset the singleton with `FeedbackManager.resetInstance()` between cases.
+
+## Examples
+
+Listening to lifecycle events:
+
+```tsx
+import { useEffect } from 'react';
+import { useFeedbackManager } from 'omnifeedback';
+
+function FeedbackLogger(): null {
+  const manager = useFeedbackManager();
+
+  useEffect(() => {
+    const offAdded = manager.on('feedback:added', (item) => {
+      console.info('added', item.type, item.id);
+    });
+    const offOverflow = manager.on('queue:overflow', ({ rejected }) => {
+      console.warn('rejected', rejected.id);
+    });
+    return () => {
+      offAdded();
+      offOverflow();
+    };
+  }, [manager]);
+
+  return null;
+}
+```
+
+Using the manager outside React (the provider must still be mounted for anything to be
+rendered):
+
+```ts
+import { getFeedbackManager } from 'omnifeedback';
+
+const manager = getFeedbackManager();
+const id = manager.add('toast', { message: 'Saved', variant: 'success' });
+manager.update<'toast'>(id, { message: 'Saved and synced' });
+manager.remove(id);
+```
+
+Configuring limits and the queue:
+
+```tsx
+import type { ReactNode } from 'react';
+import { FeedbackProvider, type IFeedbackConfig } from 'omnifeedback';
+
+// Defined outside the component so the provider does not re-apply it on every render.
+// maxVisible and queue are merged into the defaults key by key.
+const config: Partial<IFeedbackConfig> = {
+  defaultDuration: 6000,
+  maxVisible: { modal: 3 },
+  queue: { maxSize: 50, strategy: 'priority' },
 };
 
-export class FeedbackManager implements IFeedbackManager {
-  private static instance: FeedbackManager | null = null;
-  
-  private config: IFeedbackConfig;
-  private queue: FeedbackQueue;
-  private eventBus: EventBus<IFeedbackEvents>;
-  private timers: Map<string, NodeJS.Timeout> = new Map();
-
-  private constructor(config: Partial<IFeedbackConfig> = {}) {
-    this.config = { ...DEFAULT_CONFIG, ...config };
-    this.queue = new FeedbackQueue(this.config.queue);
-    this.eventBus = new EventBus();
-    
-    this.setupEventListeners();
-  }
-
-  /** Get singleton instance */
-  static getInstance(config?: Partial<IFeedbackConfig>): FeedbackManager {
-    if (!FeedbackManager.instance) {
-      FeedbackManager.instance = new FeedbackManager(config);
-    }
-    return FeedbackManager.instance;
-  }
-
-  /** Reset instance (for testing) */
-  static resetInstance(): void {
-    if (FeedbackManager.instance) {
-      FeedbackManager.instance.destroy();
-      FeedbackManager.instance = null;
-    }
-  }
-
-  /** Add new feedback item */
-  add<T extends FeedbackType>(type: T, options: FeedbackOptionsMap[T]): string {
-    const id = options.id ?? generateId(type);
-    const now = Date.now();
-
-    const item: IFeedbackItem<T> = {
-      id,
-      type,
-      status: 'pending',
-      createdAt: now,
-      updatedAt: now,
-      options,
-    };
-
-    // Add to queue
-    const added = this.queue.enqueue(item);
-    
-    if (!added) {
-      this.eventBus.emit('queue:overflow', { rejected: item });
-      return id;
-    }
-
-    // Add to store
-    useFeedbackStore.getState().add(item);
-    
-    // Emit event
-    this.eventBus.emit('feedback:added', item);
-
-    // Start enter animation
-    this.scheduleStatusChange(id, 'entering', 0);
-    this.scheduleStatusChange(id, 'visible', this.config.enterAnimationDuration);
-
-    // Schedule auto-dismiss for toast/alert
-    if (type === 'toast' || type === 'alert') {
-      const duration = (options as IToastOptions).duration ?? this.config.defaultDuration;
-      if (duration > 0) {
-        this.scheduleRemoval(id, duration + this.config.enterAnimationDuration);
-      }
-    }
-
-    // Enforce max visible
-    this.enforceMaxVisible(type);
-
-    return id;
-  }
-
-  /** Remove feedback item */
-  remove(id: string): void {
-    const item = useFeedbackStore.getState().get(id);
-    if (!item || item.status === 'exiting' || item.status === 'removed') {
-      return;
-    }
-
-    // Clear any pending timers
-    this.clearTimer(id);
-
-    // Start exit animation
-    this.updateStatus(id, 'exiting');
-
-    // Remove after animation
-    setTimeout(() => {
-      this.updateStatus(id, 'removed');
-      useFeedbackStore.getState().remove(id);
-      this.queue.dequeue(id);
-      this.eventBus.emit('feedback:removed', item);
-    }, this.config.exitAnimationDuration);
-  }
-
-  /** Remove all items */
-  removeAll(type?: FeedbackType): void {
-    const items = type
-      ? useFeedbackStore.getState().getByType(type)
-      : useFeedbackStore.getState().getAll();
-
-    items.forEach(item => this.remove(item.id));
-    
-    this.eventBus.emit('feedback:cleared', { type });
-  }
-
-  /** Update feedback item */
-  update<T extends FeedbackType>(
-    id: string, 
-    updates: Partial<FeedbackOptionsMap[T]>
-  ): void {
-    const item = useFeedbackStore.getState().get(id);
-    if (!item) return;
-
-    useFeedbackStore.getState().update(id, { options: { ...item.options, ...updates } });
-    
-    this.eventBus.emit('feedback:updated', { id, updates: { options: updates } });
-  }
-
-  /** Update item status */
-  updateStatus(id: string, status: FeedbackStatus): void {
-    const item = useFeedbackStore.getState().get(id);
-    if (!item) return;
-
-    const from = item.status;
-    useFeedbackStore.getState().update(id, { status, updatedAt: Date.now() });
-    
-    this.eventBus.emit('feedback:statusChanged', { id, from, to: status });
-  }
-
-  /** Get item by ID */
-  get(id: string): IFeedbackItem | undefined {
-    return useFeedbackStore.getState().get(id);
-  }
-
-  /** Get all items */
-  getAll(): IFeedbackItem[] {
-    return useFeedbackStore.getState().getAll();
-  }
-
-  /** Get items by type */
-  getByType<T extends FeedbackType>(type: T): IFeedbackItem<T>[] {
-    return useFeedbackStore.getState().getByType(type) as IFeedbackItem<T>[];
-  }
-
-  /** Subscribe to events */
-  on<E extends keyof IFeedbackEvents>(
-    event: E,
-    handler: (payload: IFeedbackEvents[E]) => void
-  ): () => void {
-    return this.eventBus.on(event, handler);
-  }
-
-  /** Get configuration */
-  getConfig(): IFeedbackConfig {
-    return { ...this.config };
-  }
-
-  /** Destroy manager */
-  destroy(): void {
-    // Clear all timers
-    this.timers.forEach(timer => clearTimeout(timer));
-    this.timers.clear();
-
-    // Clear store
-    useFeedbackStore.getState().clear();
-
-    // Clear queue
-    this.queue.clear();
-
-    // Remove all listeners
-    this.eventBus.removeAllListeners();
-  }
-
-  // ==================== PRIVATE METHODS ====================
-
-  private setupEventListeners(): void {
-    // Log events in development
-    if (process.env.NODE_ENV === 'development') {
-      this.eventBus.on('feedback:added', (item) => {
-        console.debug('[OmniFeedback] Added:', item.type, item.id);
-      });
-      
-      this.eventBus.on('feedback:removed', (item) => {
-        console.debug('[OmniFeedback] Removed:', item.type, item.id);
-      });
-    }
-  }
-
-  private scheduleStatusChange(id: string, status: FeedbackStatus, delay: number): void {
-    if (delay === 0) {
-      this.updateStatus(id, status);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      this.updateStatus(id, status);
-    }, delay);
-
-    // Store timer with unique key
-    this.timers.set(`${id}:${status}`, timer);
-  }
-
-  private scheduleRemoval(id: string, delay: number): void {
-    const timer = setTimeout(() => {
-      this.remove(id);
-    }, delay);
-
-    this.timers.set(`${id}:removal`, timer);
-  }
-
-  private clearTimer(id: string): void {
-    // Clear all timers for this ID
-    this.timers.forEach((timer, key) => {
-      if (key.startsWith(id)) {
-        clearTimeout(timer);
-        this.timers.delete(key);
-      }
-    });
-  }
-
-  private enforceMaxVisible(type: FeedbackType): void {
-    const maxVisible = this.config.maxVisible[type] ?? Infinity;
-    const items = this.getByType(type).filter(
-      item => item.status !== 'exiting' && item.status !== 'removed'
-    );
-
-    if (items.length > maxVisible) {
-      // Remove oldest items
-      const toRemove = items.slice(0, items.length - maxVisible);
-      toRemove.forEach(item => this.remove(item.id));
-    }
-  }
-}
-
-// Export singleton getter
-export const getFeedbackManager = FeedbackManager.getInstance;
-```
-
-## FeedbackStore
-
-### src/core/FeedbackStore.ts
-
-```typescript
-import { create } from 'zustand';
-import { subscribeWithSelector } from 'zustand/middleware';
-import type { IFeedbackItem, FeedbackType } from './types';
-
-interface FeedbackState {
-  items: Map<string, IFeedbackItem>;
-
-  // Actions
-  add: (item: IFeedbackItem) => void;
-  remove: (id: string) => void;
-  update: (id: string, updates: Partial<IFeedbackItem>) => void;
-  clear: () => void;
-
-  // Selectors
-  get: (id: string) => IFeedbackItem | undefined;
-  getAll: () => IFeedbackItem[];
-  getByType: (type: FeedbackType) => IFeedbackItem[];
-  getByStatus: (status: string) => IFeedbackItem[];
-}
-
-export const useFeedbackStore = create<FeedbackState>()(
-  subscribeWithSelector((set, get) => ({
-    items: new Map(),
-
-    add: (item) => {
-      set((state) => {
-        const newItems = new Map(state.items);
-        newItems.set(item.id, item);
-        return { items: newItems };
-      });
-    },
-
-    remove: (id) => {
-      set((state) => {
-        const newItems = new Map(state.items);
-        newItems.delete(id);
-        return { items: newItems };
-      });
-    },
-
-    update: (id, updates) => {
-      set((state) => {
-        const item = state.items.get(id);
-        if (!item) return state;
-
-        const newItems = new Map(state.items);
-        newItems.set(id, { ...item, ...updates, updatedAt: Date.now() });
-        return { items: newItems };
-      });
-    },
-
-    clear: () => {
-      set({ items: new Map() });
-    },
-
-    get: (id) => {
-      return get().items.get(id);
-    },
-
-    getAll: () => {
-      return Array.from(get().items.values());
-    },
-
-    getByType: (type) => {
-      return Array.from(get().items.values()).filter(
-        (item) => item.type === type
-      );
-    },
-
-    getByStatus: (status) => {
-      return Array.from(get().items.values()).filter(
-        (item) => item.status === status
-      );
-    },
-  }))
-);
-
-// Selector hooks for performance
-export const useToasts = () => 
-  useFeedbackStore((state) => 
-    Array.from(state.items.values()).filter((item) => item.type === 'toast')
-  );
-
-export const useModals = () =>
-  useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter((item) => item.type === 'modal')
-  );
-
-export const useLoadings = () =>
-  useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter((item) => item.type === 'loading')
-  );
-```
-
-## FeedbackQueue
-
-### src/core/FeedbackQueue.ts
-
-```typescript
-import type { IFeedbackItem, IQueueConfig } from './types';
-
-interface QueueEntry {
-  item: IFeedbackItem;
-  priority: number;
-  timestamp: number;
-}
-
-export class FeedbackQueue {
-  private entries: Map<string, QueueEntry> = new Map();
-  private config: IQueueConfig;
-
-  constructor(config: IQueueConfig) {
-    this.config = config;
-  }
-
-  /** Add item to queue */
-  enqueue(item: IFeedbackItem): boolean {
-    // Check if at max capacity
-    if (this.entries.size >= this.config.maxSize) {
-      return this.handleOverflow(item);
-    }
-
-    const priority = this.calculatePriority(item);
-    
-    this.entries.set(item.id, {
-      item,
-      priority,
-      timestamp: Date.now(),
-    });
-
-    return true;
-  }
-
-  /** Remove item from queue */
-  dequeue(id: string): IFeedbackItem | undefined {
-    const entry = this.entries.get(id);
-    if (entry) {
-      this.entries.delete(id);
-      return entry.item;
-    }
-    return undefined;
-  }
-
-  /** Get items sorted by priority */
-  getOrdered(): IFeedbackItem[] {
-    return Array.from(this.entries.values())
-      .sort((a, b) => {
-        // Higher priority first
-        if (a.priority !== b.priority) {
-          return b.priority - a.priority;
-        }
-        // Then by timestamp (older first)
-        return a.timestamp - b.timestamp;
-      })
-      .map((entry) => entry.item);
-  }
-
-  /** Check if item exists */
-  has(id: string): boolean {
-    return this.entries.has(id);
-  }
-
-  /** Get queue size */
-  get size(): number {
-    return this.entries.size;
-  }
-
-  /** Clear queue */
-  clear(): void {
-    this.entries.clear();
-  }
-
-  // ==================== PRIVATE METHODS ====================
-
-  private calculatePriority(item: IFeedbackItem): number {
-    // Base priority by variant
-    const variantPriority: Record<string, number> = {
-      error: 100,
-      warning: 75,
-      success: 50,
-      info: 25,
-      default: 0,
-    };
-
-    const variant = (item.options as { variant?: string }).variant ?? 'default';
-    const basePriority = variantPriority[variant] ?? 0;
-    const customPriority = item.options.priority ?? 0;
-
-    return basePriority + customPriority;
-  }
-
-  private handleOverflow(newItem: IFeedbackItem): boolean {
-    switch (this.config.strategy) {
-      case 'fifo': {
-        // Remove oldest item
-        const oldest = this.getOrdered().pop();
-        if (oldest) {
-          this.entries.delete(oldest.id);
-          return this.enqueue(newItem);
-        }
-        return false;
-      }
-
-      case 'priority': {
-        // Remove lowest priority item
-        const sorted = Array.from(this.entries.values()).sort(
-          (a, b) => a.priority - b.priority
-        );
-        const lowest = sorted[0];
-        
-        if (lowest && this.calculatePriority(newItem) > lowest.priority) {
-          this.entries.delete(lowest.item.id);
-          return this.enqueue(newItem);
-        }
-        return false;
-      }
-
-      case 'reject':
-      default:
-        return false;
-    }
-  }
+function Root({ children }: { children: ReactNode }) {
+  return <FeedbackProvider config={config}>{children}</FeedbackProvider>;
 }
 ```
-
-## EventBus
-
-### src/core/EventBus.ts
-
-```typescript
-type EventHandler<T = unknown> = (payload: T) => void;
-
-export class EventBus<Events extends Record<string, unknown>> {
-  private handlers: Map<keyof Events, Set<EventHandler>> = new Map();
-
-  /** Subscribe to event */
-  on<E extends keyof Events>(
-    event: E,
-    handler: EventHandler<Events[E]>
-  ): () => void {
-    if (!this.handlers.has(event)) {
-      this.handlers.set(event, new Set());
-    }
-
-    const eventHandlers = this.handlers.get(event)!;
-    eventHandlers.add(handler as EventHandler);
-
-    // Return unsubscribe function
-    return () => {
-      eventHandlers.delete(handler as EventHandler);
-    };
-  }
-
-  /** Subscribe to event (one time) */
-  once<E extends keyof Events>(
-    event: E,
-    handler: EventHandler<Events[E]>
-  ): () => void {
-    const wrapper = (payload: Events[E]) => {
-      this.off(event, wrapper);
-      handler(payload);
-    };
-
-    return this.on(event, wrapper);
-  }
-
-  /** Unsubscribe from event */
-  off<E extends keyof Events>(
-    event: E,
-    handler: EventHandler<Events[E]>
-  ): void {
-    const eventHandlers = this.handlers.get(event);
-    if (eventHandlers) {
-      eventHandlers.delete(handler as EventHandler);
-    }
-  }
-
-  /** Emit event */
-  emit<E extends keyof Events>(event: E, payload: Events[E]): void {
-    const eventHandlers = this.handlers.get(event);
-    if (eventHandlers) {
-      eventHandlers.forEach((handler) => {
-        try {
-          handler(payload);
-        } catch (error) {
-          console.error(`Error in event handler for "${String(event)}":`, error);
-        }
-      });
-    }
-  }
-
-  /** Remove all listeners */
-  removeAllListeners(): void {
-    this.handlers.clear();
-  }
-
-  /** Get listener count for event */
-  listenerCount<E extends keyof Events>(event: E): number {
-    return this.handlers.get(event)?.size ?? 0;
-  }
-}
-```
-
-## Utility Functions
-
-### src/utils/generateId.ts
-
-```typescript
-let counter = 0;
-
-/**
- * Generate unique ID for feedback items
- */
-export function generateId(prefix: string = 'fb'): string {
-  counter += 1;
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).substring(2, 7);
-  return `${prefix}_${timestamp}_${random}_${counter}`;
-}
-```
-
-## Testing Checklist
-
-### Unit Tests
-- [ ] FeedbackManager singleton works correctly
-- [ ] add() creates item with correct structure
-- [ ] remove() triggers exit animation then removes
-- [ ] removeAll() removes all items (or by type)
-- [ ] update() updates item options
-- [ ] updateStatus() updates item status
-- [ ] get()/getAll()/getByType() return correct items
-- [ ] Auto-dismiss works for toast/alert
-- [ ] Max visible enforced correctly
-- [ ] Timers cleaned up on remove
-
-### FeedbackStore Tests
-- [ ] add() adds to Map
-- [ ] remove() removes from Map
-- [ ] update() merges updates
-- [ ] clear() empties Map
-- [ ] Selectors return filtered items
-- [ ] Zustand subscriptions work
-
-### FeedbackQueue Tests
-- [ ] enqueue() adds items
-- [ ] dequeue() removes items
-- [ ] Priority ordering works
-- [ ] FIFO overflow strategy works
-- [ ] Priority overflow strategy works
-- [ ] Reject overflow strategy works
-
-### EventBus Tests
-- [ ] on() subscribes to events
-- [ ] off() unsubscribes
-- [ ] once() fires only once
-- [ ] emit() calls all handlers
-- [ ] Error in handler doesn't break others
-- [ ] removeAllListeners() clears all
-
-## Implementation Checklist
-
-- [ ] Create src/core/types.ts with all types
-- [ ] Create src/core/FeedbackManager.ts
-- [ ] Create src/core/FeedbackStore.ts with Zustand
-- [ ] Create src/core/FeedbackQueue.ts
-- [ ] Create src/core/EventBus.ts
-- [ ] Create src/utils/generateId.ts
-- [ ] Create src/core/index.ts with exports
-- [ ] Write unit tests for all modules
-- [ ] Verify TypeScript strict mode passes
-- [ ] Verify no `any` types used
-- [ ] Test coverage >= 90%
-
-## Common Pitfalls
-
-### 1. Memory Leaks with Timers
-❌ **Don't:** Forget to clear timers
-✅ **Do:** Track all timers and clear on destroy/remove
-
-### 2. Race Conditions
-❌ **Don't:** Assume synchronous state updates
-✅ **Do:** Use Zustand's getState() for immediate reads
-
-### 3. Event Handler Errors
-❌ **Don't:** Let one handler break others
-✅ **Do:** Wrap handlers in try/catch
-
-### 4. Stale Closures
-❌ **Don't:** Reference stale state in callbacks
-✅ **Do:** Use refs or getState() for current values
-
-## Notes
-
-- Core layer must be completely UI-agnostic
-- No React dependencies in core (except Zustand store)
-- Types must be comprehensive and exported
-- Events enable loose coupling between layers
-- Queue enables future features like rate limiting

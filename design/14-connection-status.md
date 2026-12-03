@@ -1,540 +1,223 @@
-# Design: Connection Status System
+# Design: Connection Status
+
+Status: implemented in v0.1.0
 
 ## Overview
-Implement an automatic connection status indicator that detects and displays network connectivity changes. Shows offline/online banners and handles reconnection.
 
-## Goals
-- Automatic online/offline detection
-- Customizable offline banner
-- Reconnection detection with notification
-- Retry mechanism for failed requests
-- Queue actions while offline
-- Work with all UI library adapters
+`useConnection` watches the browser's network state. It reports whether the
+app is online, shows a banner when the connection drops and another when it
+comes back, keeps a queue of actions to run once the app is online again, and
+can verify connectivity by pinging a URL.
 
-## Connection States
+Connection status is a hook-only feature. It has no component and no
+container of its own: the banners it shows are ordinary items of the banner
+system (design 08), so they are drawn by `BannerContainer` and follow the
+provider's theme like any other banner.
 
-```
-ONLINE (Normal)
-┌─────────────────────────────────────────────────────────────┐
-│                     (No indicator shown)                     │
-│                        Normal app UI                         │
-└─────────────────────────────────────────────────────────────┘
+Any number of components may call `useConnection` (and `useFeedback`, which
+calls it internally). Each instance tracks the state and runs its own
+callbacks and queue, but the automatic offline and online banners are shared
+per provider: one connection change shows one banner.
 
-OFFLINE
-┌─────────────────────────────────────────────────────────────┐
-│ ⚠️ İnternet bağlantınız kesildi. Değişiklikler              │
-│    bağlantı sağlandığında kaydedilecek.                     │
-├─────────────────────────────────────────────────────────────┤
-│                        Normal app UI                         │
-│                     (may be disabled)                        │
-└─────────────────────────────────────────────────────────────┘
+`src/components/Connection/index.ts` only exports a `CONNECTION_VERSION`
+constant. The adapter contract has no connection component: the offline and
+online notices are banners, drawn by the theme's `BannerComponent`. Each
+theme still exports a standalone connection indicator (`HeadlessConnection`,
+`MuiConnection`, …, props `IAdapterConnectionProps`) that an app can render
+itself; the library never renders it.
 
-RECONNECTING
-┌─────────────────────────────────────────────────────────────┐
-│ 🔄 Yeniden bağlanılıyor...                                  │
-├─────────────────────────────────────────────────────────────┤
-│                        Normal app UI                         │
-└─────────────────────────────────────────────────────────────┘
+Source files:
 
-BACK ONLINE
-┌─────────────────────────────────────────────────────────────┐
-│ ✅ Bağlantı yeniden sağlandı!                      (3s)     │
-├─────────────────────────────────────────────────────────────┤
-│                        Normal app UI                         │
-└─────────────────────────────────────────────────────────────┘
-         ↑ Auto-dismisses after 3 seconds
-```
+| File | Purpose |
+|------|---------|
+| `src/hooks/useConnection.ts` | `useConnection`, `IUseConnectionReturn`, `QueuedAction` |
+| `src/core/types.ts` | `IConnectionOptions`, `ConnectionStatusType` |
+| `src/hooks/useFeedback.ts` | Calls `useConnection(options?.connection)` and exposes it as `connection` |
 
-## Connection API
+## API
 
-### useConnection Hook Interface
+### Entry points
 
 ```typescript
-// src/hooks/useConnection.ts
+import { useConnection, useFeedback } from 'omnifeedback';
 
-export interface IUseConnectionReturn {
-  /** Current connection status */
-  isOnline: boolean;
-  
-  /** Is currently reconnecting */
-  isReconnecting: boolean;
-  
-  /** Time since offline (ms) */
-  offlineDuration: number | null;
-  
-  /** Manually show offline banner */
-  showOffline: (message?: string) => void;
-  
-  /** Manually show online banner */
-  showOnline: (message?: string) => void;
-  
-  /** Manually show reconnecting state */
-  showReconnecting: (message?: string) => void;
-  
-  /** Manually trigger reconnection check */
-  checkConnection: () => Promise<boolean>;
-  
-  /** Queue an action to run when back online */
-  queueAction: (action: () => Promise<void>) => void;
-}
+const connection = useConnection(options);            // options?: Partial<IConnectionOptions>
+const { connection } = useFeedback({ connection: options });
 ```
 
-### Connection Options (Provider Level)
+Both must be called inside a `FeedbackProvider`; `useConnection` throws
+otherwise. Options are passed to the hook. `FeedbackProvider` has no
+connection prop.
 
-```typescript
-// FeedbackProvider props
+### Options (`IConnectionOptions`)
 
-export interface IConnectionOptions {
-  /** Enable connection monitoring */
-  enabled?: boolean;
-  
-  /** Custom offline message */
-  offlineMessage?: string;
-  
-  /** Custom online message */
-  onlineMessage?: string;
-  
-  /** Custom reconnecting message */
-  reconnectingMessage?: string;
-  
-  /** Banner position */
-  position?: 'top' | 'bottom';
-  
-  /** Auto-dismiss online banner (ms, 0 = no auto-dismiss) */
-  onlineDismissDelay?: number;
-  
-  /** Show reconnecting state */
-  showReconnecting?: boolean;
-  
-  /** Ping URL for connection check */
-  pingUrl?: string;
-  
-  /** Ping interval when offline (ms) */
-  pingInterval?: number;
-  
-  /** Callback when going offline */
-  onOffline?: () => void;
-  
-  /** Callback when coming back online */
-  onOnline?: () => void;
-  
-  /** Callback when reconnecting */
-  onReconnecting?: () => void;
-}
-```
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `enabled` | `boolean` | `true` | Show the automatic offline and online banners. Detection, state and the queue work either way. |
+| `offlineMessage` | `string` | `'You are offline. Changes will be saved when connection is restored.'` | Offline banner text. |
+| `onlineMessage` | `string` | `'Connection restored!'` | Online banner text. |
+| `reconnectingMessage` | `string` | `'Reconnecting...'` | Text of `showReconnecting()`. |
+| `position` | `'top' \| 'bottom'` | `'top'` | Banner position. |
+| `onlineDismissDelay` | `number` | `3000` | Duration of the online banner in ms. `0` keeps it until dismissed. |
+| `showReconnecting` | `boolean` | `true` | Set `isReconnecting` and call `onReconnecting` on each ping while offline. |
+| `pingUrl` | `string` | none | URL to check with a `HEAD` request. Without it, `navigator.onLine` is used. |
+| `pingInterval` | `number` | `5000` | Ms between checks while offline. |
+| `maxQueueSize` | `number` | `100` | Maximum queued actions; the oldest is dropped when full. |
+| `onOffline` | `() => void` | none | Called when the app goes offline. |
+| `onOnline` | `() => void` | none | Called when the app comes back online. |
+| `onReconnecting` | `() => void` | none | Called on each reconnection attempt (with `showReconnecting`). |
 
-## Usage Examples
+### Return value (`IUseConnectionReturn`)
 
-```typescript
-import { useFeedback, FeedbackProvider } from 'omnifeedback';
+| Member | Type | Description |
+|--------|------|-------------|
+| `isOnline` | `boolean` | Current state. `true` on the first render (server and client alike); the mount effect switches it to `false` if `navigator.onLine` is `false`. |
+| `isReconnecting` | `boolean` | `true` while a reconnection check is running. |
+| `offlineDuration` | `number \| null` | Ms since the app went offline, computed at render; `null` when online. |
+| `showOffline` | `(message?: string) => void` | Shows a dismissible warning banner. |
+| `showOnline` | `(message?: string) => void` | Shows a success banner for `onlineDismissDelay` ms. |
+| `showReconnecting` | `(message?: string) => void` | Shows a non-dismissible info banner with no duration set. |
+| `checkConnection` | `() => Promise<boolean>` | Runs a check now and switches state if the result differs. |
+| `queueAction` | `(action: QueuedAction) => void` | Adds `() => Promise<void>` to the queue. |
+| `getQueueSize` | `() => number` | Number of queued actions. |
+| `clearQueue` | `() => void` | Empties the queue. |
 
-// ===== PROVIDER CONFIGURATION =====
+The manual `show*` methods always show a banner, whatever `enabled` is, and
+return nothing; the banners they add are not tracked or removed by the hook.
 
-function App() {
-  return (
-    <FeedbackProvider
-      connectionStatus={{
-        enabled: true,
-        offlineMessage: 'İnternet bağlantınız kesildi',
-        onlineMessage: 'Bağlantı yeniden sağlandı!',
-        position: 'top',
-        onlineDismissDelay: 3000,
-        onOffline: () => {
-          // Pause auto-save, etc.
-          pauseAutoSave();
-        },
-        onOnline: () => {
-          // Resume operations
-          resumeAutoSave();
-          syncPendingChanges();
-        },
-      }}
-    >
-      <MyApp />
-    </FeedbackProvider>
-  );
-}
+## Behaviour
 
-// ===== USING THE HOOK =====
+### Going offline
 
-function SaveButton() {
-  const { connection } = useFeedback();
+Triggered by the window `offline` event, by `checkConnection()` returning
+`false` while the hook considers the app online, or by mounting while
+`navigator.onLine` is `false` (each instance that mounts offline runs these
+steps; the shared banner still appears once).
 
-  const handleSave = async () => {
-    if (!connection.isOnline) {
-      // Queue for later
-      connection.queueAction(async () => {
-        await saveData();
-      });
-      toast.info('Değişiklikler bağlantı sağlandığında kaydedilecek');
-      return;
-    }
+1. `isOnline` becomes `false` and the offline start time is recorded.
+2. With `enabled`, and only if no instance of the same provider is already
+   showing it, the shared offline banner is added: a warning banner with
+   `dismissible: false` and `duration: 0`. A shared online banner still on
+   screen is removed first.
+3. A ping interval starts (`pingInterval` ms). On each tick, with
+   `showReconnecting`, `isReconnecting` becomes `true` and `onReconnecting`
+   runs; then the check runs. A failed check sets `isReconnecting` back to
+   `false`. This shows no banner; call the `showReconnecting()` method for a
+   reconnecting banner, and remove it yourself.
+4. `onOffline` runs.
 
-    await saveData();
-  };
+### Coming back online
 
-  return (
-    <button onClick={handleSave} disabled={connection.isReconnecting}>
-      {connection.isOnline ? 'Kaydet' : 'Çevrimdışı Kaydet'}
-    </button>
-  );
-}
+Triggered by the window `online` event, by a successful ping, or by
+`checkConnection()` returning `true` while offline.
 
-// ===== CHECKING CONNECTION STATUS =====
+1. State resets: `isOnline` `true`, `isReconnecting` `false`,
+   `offlineDuration` `null`.
+2. The ping interval stops and the shared offline banner is removed.
+3. With `enabled`, the shared online banner (dismissible, success,
+   `onlineDismissDelay` ms) is shown once per offline banner: the first
+   instance that sees the change shows it, the others do not. No online
+   banner appears if no offline banner was shown before.
+4. The queued actions run one after another, in order. A rejected action is
+   logged with `console.error` and the next one still runs. The queue is
+   emptied before they start.
+5. `onOnline` runs.
 
-function DataFetcher() {
-  const { connection } = useFeedback();
-  const [data, setData] = useState(null);
+### Connectivity check
 
-  useEffect(() => {
-    if (connection.isOnline) {
-      fetchData().then(setData);
-    }
-  }, [connection.isOnline]);
+With `pingUrl`, the check sends `fetch(pingUrl, { method: 'HEAD', cache:
+'no-store' })` and treats `response.ok` as online; a network error counts as
+offline. Without `pingUrl`, it returns `navigator.onLine`. `navigator.onLine`
+only says that a network interface is up, so set `pingUrl` (a cheap endpoint
+on your own origin) when you need to know that your server is reachable.
 
-  if (!connection.isOnline) {
-    return <OfflineMessage />;
-  }
+### Lifecycle and SSR
 
-  return <DataDisplay data={data} />;
-}
-
-// ===== MANUAL CONNECTION CONTROL =====
-
-function DebugPanel() {
-  const { connection } = useFeedback();
-
-  return (
-    <div>
-      <p>Status: {connection.isOnline ? 'Online' : 'Offline'}</p>
-      <p>Offline for: {connection.offlineDuration}ms</p>
-      
-      <button onClick={() => connection.showOffline('Test offline')}>
-        Simulate Offline
-      </button>
-      <button onClick={() => connection.checkConnection()}>
-        Check Connection
-      </button>
-    </div>
-  );
-}
-
-// ===== OFFLINE-AWARE FORM =====
-
-function OfflineAwareForm() {
-  const { connection, toast } = useFeedback();
-  const [pendingData, setPendingData] = useState(null);
-
-  const handleSubmit = async (data) => {
-    if (!connection.isOnline) {
-      setPendingData(data);
-      connection.queueAction(async () => {
-        await submitForm(data);
-        setPendingData(null);
-      });
-      toast.info('Form çevrimdışı kaydedildi. Bağlantı sağlandığında gönderilecek.');
-      return;
-    }
-
-    await submitForm(data);
-    toast.success('Form başarıyla gönderildi!');
-  };
-
-  return (
-    <form onSubmit={handleSubmit}>
-      {/* form fields */}
-      <button type="submit">
-        {pendingData ? 'Beklemede...' : 'Gönder'}
-      </button>
-    </form>
-  );
-}
-```
-
-## Hook Implementation
-
-```typescript
-// src/hooks/useConnection.ts
-
-import { useCallback, useContext, useEffect, useState, useRef } from 'react';
-import { FeedbackContext } from '../providers/FeedbackProvider';
-
-export function useConnection(): IUseConnectionReturn {
-  const context = useContext(FeedbackContext);
-  
-  if (!context) {
-    throw new Error('useConnection must be used within FeedbackProvider');
-  }
-
-  const { manager, connectionOptions } = context;
-  
-  const [isOnline, setIsOnline] = useState(
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
-  const [isReconnecting, setIsReconnecting] = useState(false);
-  const [offlineStartTime, setOfflineStartTime] = useState<number | null>(null);
-  
-  const actionQueueRef = useRef<Array<() => Promise<void>>>([]);
-  const pingIntervalRef = useRef<NodeJS.Timer | null>(null);
-
-  // Calculate offline duration
-  const offlineDuration = offlineStartTime
-    ? Date.now() - offlineStartTime
-    : null;
-
-  // Handle online event
-  const handleOnline = useCallback(() => {
-    setIsOnline(true);
-    setIsReconnecting(false);
-    setOfflineStartTime(null);
-
-    // Show online banner
-    if (connectionOptions?.enabled) {
-      manager.add('banner', {
-        message: connectionOptions.onlineMessage || 'Bağlantı yeniden sağlandı!',
-        variant: 'success',
-        position: connectionOptions.position || 'top',
-        duration: connectionOptions.onlineDismissDelay || 3000,
-        dismissible: true,
-      });
-    }
-
-    // Process queued actions
-    processQueue();
-
-    // Callback
-    connectionOptions?.onOnline?.();
-  }, [manager, connectionOptions]);
-
-  // Handle offline event
-  const handleOffline = useCallback(() => {
-    setIsOnline(false);
-    setOfflineStartTime(Date.now());
-
-    // Show offline banner
-    if (connectionOptions?.enabled) {
-      manager.add('banner', {
-        message: connectionOptions.offlineMessage || 'İnternet bağlantınız kesildi',
-        variant: 'warning',
-        position: connectionOptions.position || 'top',
-        dismissible: false,
-        duration: 0, // Don't auto-dismiss
-      });
-    }
-
-    // Start ping interval
-    startPingInterval();
-
-    // Callback
-    connectionOptions?.onOffline?.();
-  }, [manager, connectionOptions]);
-
-  // Process queued actions
-  const processQueue = useCallback(async () => {
-    const queue = [...actionQueueRef.current];
-    actionQueueRef.current = [];
-
-    for (const action of queue) {
-      try {
-        await action();
-      } catch (error) {
-        console.error('Failed to process queued action:', error);
-      }
-    }
-  }, []);
-
-  // Start ping interval for reconnection check
-  const startPingInterval = useCallback(() => {
-    if (pingIntervalRef.current) return;
-
-    const interval = connectionOptions?.pingInterval || 5000;
-    
-    pingIntervalRef.current = setInterval(async () => {
-      if (connectionOptions?.showReconnecting) {
-        setIsReconnecting(true);
-        connectionOptions?.onReconnecting?.();
-      }
-
-      const online = await checkConnectionInternal();
-      
-      if (online) {
-        clearInterval(pingIntervalRef.current!);
-        pingIntervalRef.current = null;
-        handleOnline();
-      } else {
-        setIsReconnecting(false);
-      }
-    }, interval);
-  }, [connectionOptions, handleOnline]);
-
-  // Internal connection check
-  const checkConnectionInternal = useCallback(async (): Promise<boolean> => {
-    try {
-      const url = connectionOptions?.pingUrl || '/api/ping';
-      const response = await fetch(url, {
-        method: 'HEAD',
-        cache: 'no-store',
-      });
-      return response.ok;
-    } catch {
-      return navigator.onLine;
-    }
-  }, [connectionOptions]);
-
-  // Public connection check
-  const checkConnection = useCallback(async (): Promise<boolean> => {
-    const online = await checkConnectionInternal();
-    if (online && !isOnline) {
-      handleOnline();
-    } else if (!online && isOnline) {
-      handleOffline();
-    }
-    return online;
-  }, [checkConnectionInternal, isOnline, handleOnline, handleOffline]);
-
-  // Queue action
-  const queueAction = useCallback((action: () => Promise<void>) => {
-    actionQueueRef.current.push(action);
-  }, []);
-
-  // Manual show methods
-  const showOffline = useCallback((message?: string) => {
-    manager.add('banner', {
-      message: message || connectionOptions?.offlineMessage || 'Çevrimdışı',
-      variant: 'warning',
-      position: connectionOptions?.position || 'top',
-      dismissible: true,
-    });
-  }, [manager, connectionOptions]);
-
-  const showOnline = useCallback((message?: string) => {
-    manager.add('banner', {
-      message: message || connectionOptions?.onlineMessage || 'Çevrimiçi',
-      variant: 'success',
-      position: connectionOptions?.position || 'top',
-      duration: 3000,
-      dismissible: true,
-    });
-  }, [manager, connectionOptions]);
-
-  const showReconnecting = useCallback((message?: string) => {
-    manager.add('banner', {
-      message: message || connectionOptions?.reconnectingMessage || 'Yeniden bağlanılıyor...',
-      variant: 'info',
-      position: connectionOptions?.position || 'top',
-      dismissible: false,
-    });
-  }, [manager, connectionOptions]);
-
-  // Set up event listeners
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-      
-      if (pingIntervalRef.current) {
-        clearInterval(pingIntervalRef.current);
-      }
-    };
-  }, [handleOnline, handleOffline]);
-
-  return {
-    isOnline,
-    isReconnecting,
-    offlineDuration,
-    showOffline,
-    showOnline,
-    showReconnecting,
-    checkConnection,
-    queueAction,
-  };
-}
-```
-
-## Provider Integration
-
-```typescript
-// In FeedbackProvider
-
-<FeedbackProvider
-  connectionStatus={{
-    enabled: true,
-    // ... options
-  }}
->
-  {children}
-</FeedbackProvider>
-```
+- Listeners are added in an effect and only when `window` exists, and
+  `navigator` is read only in effects and checks, never during render, so the
+  hook is safe to render on the server and hydrates without a mismatch.
+- On mount, if `navigator.onLine` is `false`, the instance goes offline as
+  described above: the shared offline banner (once per provider, with
+  `enabled`), the ping interval, and that instance's `onOffline`.
+- On unmount the hook removes its listeners and stops its ping interval.
+  When the last instance of the provider unmounts, the shared offline banner
+  and any shared online banner still on screen are removed.
+- The shared banner state is kept per `FeedbackManager` (one per provider).
+- Options are read through a ref, so changing them between renders does not
+  re-subscribe the listeners.
+- The queue lives in memory in the hook instance. It is lost on reload and is
+  not shared between hook instances.
 
 ## Accessibility
 
-```typescript
-// Offline banner should have:
-role="alert"
-aria-live="assertive"
+The banners are standard banner items. The built-in banner uses
+`role="alert"` with `aria-live="assertive"` for `warning` and `error`
+variants and `role="status"` with `aria-live="polite"` otherwise, so the
+offline banner (warning) is announced immediately and the online banner
+(success) politely; under an adapter, the theme's `BannerComponent` decides
+the markup. The offline banner cannot be dismissed
+while the app is offline, so it stays visible to every user until the state
+changes.
 
-// Online banner:
-role="status"
-aria-live="polite"
+Do not rely on colour alone when you reflect `isOnline` in your own UI; also
+change a label or an icon.
+
+## Testing
+
+`src/hooks/useConnection.test.tsx` covers the initial state (online and
+offline), the `online` / `offline` events, offline duration, queueing,
+processing on reconnect, `clearQueue`, the queue limit, the manual banner
+methods with custom and default messages, `enabled: false`, the `onOffline`
+and `onOnline` callbacks, custom messages and position, `checkConnection`,
+failing queued actions, the error outside a provider, and listener cleanup on
+unmount. `src/hooks/useConnection.shared.test.tsx` covers several instances
+under one provider (including through `useFeedback`) showing one offline and
+one online banner per change, the unmount of some and of all instances,
+mixed `enabled` values, pings, `pingUrl` results, the default-text
+fallbacks, and mounting while offline (one banner, every `onOffline`, the
+ping, and server rendering).
+
+## Examples
+
+```tsx
+import { useConnection, useFeedback } from 'omnifeedback';
+
+function SaveButton({ save }: { save: () => Promise<void> }) {
+  const { connection, toast } = useFeedback({ connection: { pingUrl: '/api/health' } });
+  const { isOnline, queueAction } = connection;
+
+  const handleSave = async (): Promise<void> => {
+    if (!isOnline) {
+      queueAction(save);
+      toast.info('Your changes will be saved when the connection is back.');
+      return;
+    }
+    await save();
+  };
+
+  return <button onClick={() => void handleSave()}>{isOnline ? 'Save' : 'Save when online'}</button>;
+}
+
+// A second instance under the same provider: banners are shared, so it adds none
+function ConnectionDebug() {
+  const connection = useConnection();
+
+  return (
+    <div>
+      <p>Status: {connection.isOnline ? 'online' : 'offline'}</p>
+      <p>Queued actions: {connection.getQueueSize()}</p>
+      <button onClick={() => connection.showOffline('Test: offline')}>Show offline banner</button>
+      <button onClick={() => void connection.checkConnection()}>Check now</button>
+    </div>
+  );
+}
 ```
 
-## Testing Checklist
+## Limitations
 
-```typescript
-describe('useConnection', () => {
-  it('should detect online status', () => {});
-  it('should detect offline status', () => {});
-  it('should show offline banner when offline', () => {});
-  it('should show online banner when back online', () => {});
-  it('should auto-dismiss online banner', () => {});
-  it('should queue actions while offline', () => {});
-  it('should process queue when back online', () => {});
-  it('should ping for reconnection', () => {});
-  it('should call onOffline callback', () => {});
-  it('should call onOnline callback', () => {});
-  it('should track offline duration', () => {});
-});
-```
+- `offlineDuration` is computed during render and does not tick on its own.
+- Queued actions are not persisted and are not retried after a failure.
 
-## Implementation Checklist
+## Possible future work
 
-- [ ] Create `src/hooks/useConnection.ts`
-- [ ] Add connection options to FeedbackProvider
-- [ ] Implement online/offline detection
-- [ ] Implement ping mechanism
-- [ ] Implement action queue
-- [ ] Write unit tests
-- [ ] Verify accessibility
-- [ ] Test with all adapters
-- [ ] Update IMPLEMENTATION.md
-
-## Common Pitfalls
-
-### 1. False Positives
-❌ **Don't:** Trust navigator.onLine completely
-✅ **Do:** Use ping/fetch to verify actual connectivity
-
-### 2. Aggressive Pinging
-❌ **Don't:** Ping every 500ms
-✅ **Do:** Use reasonable interval (5s+)
-
-### 3. Queue Memory Leak
-❌ **Don't:** Queue unlimited actions
-✅ **Do:** Limit queue size or clear on timeout
-
-### 4. SSR Issues
-❌ **Don't:** Access navigator on server
-✅ **Do:** Check typeof window/navigator
-
-## Notes
-
-- Uses browser's online/offline events as primary detection
-- Optional ping for more reliable detection
-- Action queue persists in memory (not localStorage)
-- Consider using Service Worker for better offline support
-- Banner uses existing banner system internally
+- Connection options on `FeedbackProvider`, instead of per hook call.

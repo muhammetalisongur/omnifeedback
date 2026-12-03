@@ -1,794 +1,276 @@
 # Design: Modal System
 
+Status: implemented in v0.1.0
+
 ## Overview
-Implement a flexible modal/dialog system with focus management, accessibility, and full customization support.
 
-## Goals
-- Fully accessible modal dialogs
-- Focus trapping within modal
-- Keyboard navigation (ESC to close)
-- Backdrop click handling
-- Prevent body scroll when open
-- Support multiple sizes
-- Custom header/footer
-- Nested modals support
-- Work with all UI library adapters
+Modals are dialogs with arbitrary React content that block the page until they are
+closed. They trap focus, lock page scroll and close on Escape or a backdrop click unless
+configured otherwise.
 
-## Modal API
+| Piece | File |
+|---|---|
+| `useModal()` hook | `src/hooks/useModal.ts` |
+| `Modal` (built-in component) | `src/components/Modal/Modal.tsx` |
+| `ModalContainer` (portal, stacking, close handling) | `src/components/Modal/ModalContainer.tsx` |
+| `useFocusTrap()` | `src/hooks/useFocusTrap.ts` |
+| `useEscapeLayer()` (Escape for the topmost modal only) | `src/hooks/useEscapeLayer.ts` |
+| `useScrollLock()`, `getActiveScrollLocks()`, `resetScrollLockState()` | `src/hooks/useScrollLock.ts` |
+| Options | `IModalOptions`, `ModalSize` in `src/core/types.ts` |
+| Theme contract | `IAdapterModalProps` in `src/adapters/types.ts` |
 
-### useModal Hook Interface
+`FeedbackProvider` mounts one `ModalContainer`. `useModal()` and `useFeedback().modal`
+return the same API. For yes/no questions and text input, the dedicated confirm and
+prompt dialogs (`design/07`, `design/15`) are usually a better fit.
 
-```typescript
-// src/hooks/useModal.ts
+## API
 
-export interface IUseModalReturn {
-  /** Open modal with full options */
+### useModal
+
+```ts
+interface IUseModalReturn {
   open: (options: IModalOptions) => string;
-  
-  /** Close specific modal */
   close: (id: string) => void;
-  
-  /** Close all modals */
   closeAll: () => void;
-  
-  /** Update modal content */
   update: (id: string, options: Partial<IModalOptions>) => void;
-  
-  /** Check if any modal is open */
-  isOpen: boolean;
-  
-  /** Get current open modal IDs */
-  openModals: string[];
+  isOpen: boolean;          // at least one modal is in the store
+  openModals: string[];     // ids of the modals in the store
 }
 ```
 
-### Modal Options
+- `open(options)` applies the defaults below, adds the modal, calls `options.onOpen`
+  immediately (synchronously, before the first render) and returns the id.
+- `close(id)` removes the modal; the manager calls its `onClose`. Unknown ids and a modal
+  that is already closing are ignored.
+- `closeAll()` calls `close()` for every open modal, so each `onClose` runs once.
+- `update(id, options)` merges new options into an open modal, for example new
+  `content` or `footer`.
 
-```typescript
-// From src/core/types.ts
+`isOpen` and `openModals` include a modal that is playing its exit transition.
 
-export interface IModalOptions extends IBaseFeedbackOptions {
-  /** Modal title */
-  title?: React.ReactNode;
-  /** Modal content (required) */
-  content: React.ReactNode;
-  /** Modal size */
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-  /** Show close button in header */
-  closable?: boolean;
-  /** Close when clicking backdrop */
-  closeOnBackdropClick?: boolean;
-  /** Close when pressing ESC */
-  closeOnEscape?: boolean;
-  /** Footer content */
-  footer?: React.ReactNode;
-  /** Custom header (replaces default) */
-  header?: React.ReactNode;
-  /** Callback when closed */
-  onClose?: () => void;
-  /** Callback when opened */
-  onOpen?: () => void;
-  /** Prevent body scroll */
-  preventScroll?: boolean;
-  /** Initial focus element selector */
-  initialFocus?: string;
-  /** Return focus element on close */
-  returnFocus?: boolean;
-  /** Center modal vertically */
-  centered?: boolean;
-  /** Allow scrolling inside modal */
-  scrollBehavior?: 'inside' | 'outside';
-}
+The hook throws when used outside `FeedbackProvider`.
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
-```
+### IModalOptions
 
-## Usage Examples
+Base options (`id`, `priority`, `className`, `style`, `data`, `testId`) are described in
+`design/01-core-architecture.md`. `className` and `style` apply to the dialog panel.
+Defaults are those applied by `open()`.
 
-```typescript
-import { useFeedback } from 'omnifeedback';
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `content` | `ReactNode` | required | Body |
+| `title` | `ReactNode` | none | Heading in the default header |
+| `header` | `ReactNode` | none | Replaces the default header (title row); with `closable`, a close button is drawn in the top-right corner instead |
+| `footer` | `ReactNode` | none | Footer area; not rendered when `null` or omitted |
+| `size` | `'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | `'md'` | Panel width; `full` fills the viewport |
+| `closable` | `boolean` | `true` | Show the close button |
+| `closeOnBackdropClick` | `boolean` | `true` | Close when the backdrop (not the panel) is clicked |
+| `closeOnEscape` | `boolean` | `true` | Close on Escape |
+| `preventScroll` | `boolean` | `true` | Lock page scroll while open |
+| `initialFocus` | `string` (CSS selector) | none | Element inside the modal to focus first |
+| `returnFocus` | `boolean` | `true` | Focus the previously focused element after closing |
+| `centered` | `boolean` | `false` | Center vertically; otherwise the panel sits 4 rem from the top |
+| `scrollBehavior` | `'inside' \| 'outside'` | `'inside'` | `inside` caps the panel at 90% of the viewport height and scrolls the body; `outside` lets the panel grow and scrolls the backdrop |
+| `onOpen` | `() => void` | none | Called by `open()` |
+| `onClose` | `() => void` | none | Called once whenever the modal starts to close, whatever closes it (see Opening, closing and stacking) |
 
-function MyComponent() {
-  const { modal } = useFeedback();
+### ModalContainer (exported)
 
-  // Simple modal
-  const handleOpenSimple = () => {
+| Prop | Default | Meaning |
+|---|---|---|
+| `container` | `document.body` | Portal target |
+| `ModalComponent` | `Modal` | Replacement for the built-in component (not used when an adapter is set) |
+
+## Behaviour
+
+### Opening, closing and stacking
+
+`open()` stores the modal; it goes `entering` at once and `visible` after 200 ms. Close
+requests from the close button, the backdrop and Escape go through the container, which
+calls `manager.remove(id)`. The modal plays its exit transition and leaves the store
+150 ms later.
+
+`onClose` is called by the manager when the modal starts to leave, for every path: the
+close button, Escape, a backdrop click, `close()`, `closeAll()`, `manager.removeAll()`,
+`maxVisible` eviction, and replacement by a modal opened with the same `id`. A modal that
+is already closing is ignored, so `onClose` never runs twice.
+
+The manager allows one modal by default (`maxVisible.modal = 1`). Opening a second modal
+removes the first one, which calls its `onClose`. To stack modals, raise the limit:
+`<FeedbackProvider config={{ maxVisible: { modal: 3 } }}>`. Stacked modals are rendered in opening
+order, each in a layer wrapper with `z-index` `Z_INDEX.MODAL` (9300) + its index, so the newest is on top,
+above drawers and sheets and below popconfirms, confirm and prompt dialogs. Only
+the newest focus trap is active.
+
+Escape is handled by `useEscapeLayer` (`src/hooks/useEscapeLayer.ts`), which keeps one
+stack of open layers in the order they opened. Modals, drawers, sheets, action sheets,
+confirm and prompt dialogs and popconfirms all register in that stack, in the built-in
+components and in all six themes. On Escape only the topmost open layer reacts, so one
+key press closes one layer, whatever its type. A topmost layer with `closeOnEscape: false`
+keeps Escape from the layers below it. A modal registers while `entering` or `visible`, so
+one that is playing its exit transition passes Escape to the layer below.
+
+### Built-in Modal
+
+- Backdrop: fixed, full viewport, `bg-black/50` with a small backdrop blur. A click
+  closes the modal only when it lands on the backdrop itself.
+- Header: `header` if given; otherwise, with a `title`, a title row with an `<h2>` and
+  the close button. When `closable` is true and no title row is rendered (no `title`, or a
+  custom `header`), the close button is drawn in the top-right corner of the panel.
+- Body: `content`, scrollable when `scrollBehavior` is `inside` (except for `size: 'full'`).
+- `scrollBehavior: 'outside'`: the panel has no height cap and the backdrop scrolls
+  (`overflow-y-auto`), top-aligned so the top of tall content stays reachable. With
+  `centered`, the panel uses `my-auto`, so a short modal is still centered.
+- Footer: `footer` in a bordered area at the bottom.
+- Widths: `sm` 24 rem, `md` 28 rem, `lg` 32 rem, `xl` 36 rem (Tailwind `max-w-*`); `full`
+  takes the whole viewport without rounded corners.
+- Motion: the backdrop fades over 200 ms; the panel fades and scales from 95% while
+  moving up 1 rem. `transform` and `opacity` only.
+
+### Focus
+
+`useFocusTrap` runs while the modal is `entering` or `visible`. On the next animation
+frame it focuses, in order: the `initialFocus` match, an element with `autofocus`, the
+first focusable element, or the panel itself (given `tabindex="-1"`). Tab and Shift+Tab
+wrap inside the panel; focus that moves outside is pulled back. When the trap ends and
+`returnFocus` is true, the element that had focus before the modal opened is focused
+again. With several traps active (stacked modals, a confirm over a sheet), only the
+newest one acts.
+
+### Scroll lock
+
+`useScrollLock` fixes `<body>` in place (`position: fixed`, `overflow: hidden`, negative
+`top` for the current scroll position), pads it by the scrollbar width to avoid a layout
+shift, and restores the styles and scroll position when the last lock is released. Locks
+are counted, so nested modals and drawers release scroll only when all are closed.
+
+### Themes (adapters)
+
+With an adapter, the container renders `adapter.ModalComponent` with `content`, `size`,
+`closable`, `closeOnBackdropClick`, `closeOnEscape`, `centered`, `scrollBehavior`,
+`status`, `onRequestClose`, and, when set, `title`, `header`, `footer`, `className`,
+`style`, `testId`, `preventScroll`, `initialFocus` and `returnFocus`. All six themes use
+`useFocusTrap`, `useScrollLock` and `useEscapeLayer`, and handle backdrop clicks
+themselves. Like the built-in modal, every theme scrolls its fixed layer for
+`scrollBehavior: 'outside'`, gives its title a unique id, and draws a corner close button
+when `closable` is true without a title row.
+
+### Server rendering
+
+The container returns `null` when there are no modals or when `document` is undefined.
+
+## Accessibility
+
+- The dialog element has `role="dialog"` and `aria-modal="true"`. When the title row is
+  rendered, `aria-labelledby` points at the heading. The heading id comes from React
+  `useId()`, so stacked modals never share an id. With a custom `header`, the dialog has
+  no `aria-labelledby` (there is no rendered title to reference).
+- Focus moves into the modal when it opens, stays inside while it is open, and returns to
+  the trigger when it closes (`returnFocus`).
+- Keyboard: Tab / Shift+Tab cycle through the modal's focusable elements; Escape closes
+  the topmost modal when its `closeOnEscape` is true. Buttons are native `<button>` elements.
+- The close button has `aria-label="Close modal"` in the built-in modal (themes use
+  "Close modal" or "Close").
+- A modal without a `title` has no accessible name. Give dialogs a `title` where
+  possible.
+
+## Testing
+
+- `src/hooks/useModal.test.tsx`: defaults, `open`/`close`/`closeAll`/`update`, `onOpen` and
+  `onClose`, `isOpen` and `openModals`.
+- `src/components/Modal/Modal.test.tsx`: rendering, sizes, header/footer variants,
+  Escape, stacked modals and Escape, `scrollBehavior: 'outside'`, backdrop click, close
+  button, ARIA attributes.
+- `src/hooks/useModal.test.tsx` "onClose on every removal": once on repeated `close()`,
+  `closeAll()`, `maxVisible` eviction, replacement by the same id, removal through the
+  manager.
+- `src/adapters/modalLayering.test.tsx`: for the built-in modal and every theme, only the
+  topmost modal closes on Escape (also through the provider), outside scrolling, unique
+  title ids that resolve to their own heading, the corner close button without a title or
+  with a custom header.
+- `src/adapters/escapeLayers.test.tsx`: drawers, confirms, prompts and popconfirms share
+  the modal Escape stack, so one Escape closes only the topmost layer (built-in components
+  and every theme).
+- `src/hooks/useFocusTrap.test.tsx`, `src/hooks/useScrollLock.test.tsx`: trapping, initial
+  and returned focus, nested traps, counted scroll locks.
+- `tests/integration/provider-hooks.test.tsx`: open and close through the provider.
+- `src/components/containerParity.test.tsx`: the container passes every option to the theme.
+- `src/adapters/parity.test.tsx`: every theme renders those options.
+- `tests/e2e/modal.spec.ts`: open, Escape, backdrop click (each also when disabled), focus
+  trap, ARIA attributes, footer, closing from an action inside the modal.
+- `tests/e2e/accessibility.spec.ts`: `role`, `aria-modal`, `aria-labelledby`, close button
+  label, focus moved in on open and returned on close.
+- `tests/e2e/adapters.spec.ts`: for every theme, the modal closes on Escape and on an
+  outside click.
+
+## Examples
+
+```tsx
+import { useModal } from 'omnifeedback';
+
+declare function deleteItem(): Promise<void>;
+declare function ProfileForm(props: { onDone: () => void }): JSX.Element;
+
+function ModalExamples() {
+  const modal = useModal();
+
+  const openSimple = (): void => {
     modal.open({
-      title: 'Confirmation',
-      content: <p>Are you sure you want to continue?</p>,
+      title: 'About',
+      content: <p>Version 0.1.0</p>,
+      centered: true,
     });
   };
 
-  // Modal with form
-  const handleOpenForm = () => {
-    const modalId = modal.open({
-      title: 'Edit Profile',
+  // The id is needed inside the content, so open with an explicit id
+  const openForm = (): void => {
+    const id = 'edit-profile';
+    modal.open({
+      id,
+      title: 'Edit profile',
       size: 'lg',
-      content: <ProfileForm onSuccess={() => modal.close(modalId)} />,
-      footer: null, // Form has its own buttons
-      closeOnBackdropClick: false, // Prevent accidental close
+      closeOnBackdropClick: false,
+      initialFocus: 'input[name="name"]',
+      content: <ProfileForm onDone={() => modal.close(id)} />,
     });
   };
 
-  // Modal with footer
-  const handleOpenWithFooter = () => {
-    const modalId = modal.open({
-      title: 'Delete Item',
-      content: (
-        <p>This action cannot be undone. Are you sure?</p>
-      ),
+  const openWithFooter = (): void => {
+    const id = 'delete-item';
+    modal.open({
+      id,
+      title: 'Delete item',
+      content: <p>This cannot be undone.</p>,
       footer: (
-        <div className="flex gap-2 justify-end">
-          <button onClick={() => modal.close(modalId)}>
-            Cancel
-          </button>
-          <button 
+        <div className="flex justify-end gap-2">
+          <button onClick={() => modal.close(id)}>Cancel</button>
+          <button
             onClick={async () => {
               await deleteItem();
-              modal.close(modalId);
+              modal.close(id);
             }}
-            className="bg-red-500 text-white"
           >
             Delete
           </button>
         </div>
       ),
-    });
-  };
-
-  // Full screen modal
-  const handleOpenFullscreen = () => {
-    modal.open({
-      title: 'Image Gallery',
-      size: 'full',
-      content: <ImageGallery />,
-      closable: true,
-    });
-  };
-
-  // Nested modals
-  const handleNestedModal = () => {
-    const parentId = modal.open({
-      title: 'Parent Modal',
-      content: (
-        <div>
-          <p>This is the parent modal</p>
-          <button onClick={() => {
-            modal.open({
-              title: 'Child Modal',
-              content: <p>This is a nested modal</p>,
-            });
-          }}>
-            Open Nested Modal
-          </button>
-        </div>
-      ),
+      onClose: () => console.info('delete dialog closed'),
     });
   };
 
   return (
-    <div>
-      <button onClick={handleOpenSimple}>Simple Modal</button>
-      <button onClick={handleOpenForm}>Form Modal</button>
-      <button onClick={handleOpenWithFooter}>Confirm Modal</button>
-      <button onClick={handleOpenFullscreen}>Fullscreen Modal</button>
-      <button onClick={handleNestedModal}>Nested Modal</button>
-    </div>
+    <>
+      <button onClick={openSimple}>About</button>
+      <button onClick={openForm}>Edit profile</button>
+      <button onClick={openWithFooter}>Delete</button>
+      {modal.isOpen && <span>{modal.openModals.length} modal(s) open</span>}
+    </>
   );
 }
 ```
 
-## Hook Implementation
-
-```typescript
-// src/hooks/useModal.ts
-
-import { useCallback, useContext, useMemo } from 'react';
-import { FeedbackContext } from '../providers/FeedbackProvider';
-import { useFeedbackStore } from '../core/FeedbackStore';
-import type { IModalOptions } from '../core/types';
-
-export function useModal(): IUseModalReturn {
-  const context = useContext(FeedbackContext);
-
-  if (!context) {
-    throw new Error('useModal must be used within FeedbackProvider');
-  }
-
-  const { manager } = context;
-
-  // Get open modals from store
-  const modals = useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter(
-      (item) => item.type === 'modal' && item.status !== 'removed'
-    )
-  );
-
-  const openModals = useMemo(
-    () => modals.map((m) => m.id),
-    [modals]
-  );
-
-  const isOpen = openModals.length > 0;
-
-  const open = useCallback(
-    (options: IModalOptions): string => {
-      const id = manager.add('modal', {
-        closable: true,
-        closeOnBackdropClick: true,
-        closeOnEscape: true,
-        preventScroll: true,
-        returnFocus: true,
-        centered: false,
-        scrollBehavior: 'inside',
-        size: 'md',
-        ...options,
-      });
-
-      // Call onOpen callback
-      options.onOpen?.();
-
-      return id;
-    },
-    [manager]
-  );
-
-  const close = useCallback(
-    (id: string): void => {
-      const modal = manager.get(id);
-      if (modal) {
-        (modal.options as IModalOptions).onClose?.();
-        manager.remove(id);
-      }
-    },
-    [manager]
-  );
-
-  const closeAll = useCallback((): void => {
-    openModals.forEach((id) => close(id));
-  }, [openModals, close]);
-
-  const update = useCallback(
-    (id: string, options: Partial<IModalOptions>): void => {
-      manager.update(id, options);
-    },
-    [manager]
-  );
-
-  return {
-    open,
-    close,
-    closeAll,
-    update,
-    isOpen,
-    openModals,
-  };
-}
-```
-
-## Component Architecture
-
-### Modal Component (Headless)
-
-```typescript
-// src/components/Modal/Modal.tsx
-
-import React, {
-  memo,
-  forwardRef,
-  useEffect,
-  useRef,
-  useCallback,
-} from 'react';
-import { cn } from '../../utils/classNames';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { useScrollLock } from '../../hooks/useScrollLock';
-import type { IModalOptions, FeedbackStatus } from '../../core/types';
-
-export interface IModalProps extends IModalOptions {
-  /** Current animation status */
-  status: FeedbackStatus;
-  /** Called to close the modal */
-  onRequestClose: () => void;
-}
-
-const sizeStyles: Record<string, string> = {
-  sm: 'max-w-sm',
-  md: 'max-w-md',
-  lg: 'max-w-lg',
-  xl: 'max-w-xl',
-  full: 'max-w-full h-full m-0 rounded-none',
-};
-
-export const Modal = memo(
-  forwardRef<HTMLDivElement, IModalProps>(function Modal(props, ref) {
-    const {
-      title,
-      content,
-      size = 'md',
-      closable = true,
-      closeOnBackdropClick = true,
-      closeOnEscape = true,
-      footer,
-      header,
-      preventScroll = true,
-      initialFocus,
-      returnFocus = true,
-      centered = false,
-      scrollBehavior = 'inside',
-      status,
-      onRequestClose,
-      className,
-      style,
-      testId,
-    } = props;
-
-    const modalRef = useRef<HTMLDivElement>(null);
-    const previousFocusRef = useRef<HTMLElement | null>(null);
-
-    // Store previous focus
-    useEffect(() => {
-      if (returnFocus) {
-        previousFocusRef.current = document.activeElement as HTMLElement;
-      }
-    }, [returnFocus]);
-
-    // Focus trap
-    useFocusTrap(modalRef, {
-      enabled: status === 'visible',
-      initialFocus,
-    });
-
-    // Scroll lock
-    useScrollLock(preventScroll && status === 'visible');
-
-    // ESC key handler
-    useEffect(() => {
-      if (!closeOnEscape) return;
-
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [closeOnEscape, onRequestClose]);
-
-    // Return focus on close
-    useEffect(() => {
-      return () => {
-        if (returnFocus && previousFocusRef.current) {
-          previousFocusRef.current.focus();
-        }
-      };
-    }, [returnFocus]);
-
-    // Backdrop click handler
-    const handleBackdropClick = useCallback(
-      (e: React.MouseEvent) => {
-        if (closeOnBackdropClick && e.target === e.currentTarget) {
-          onRequestClose();
-        }
-      },
-      [closeOnBackdropClick, onRequestClose]
-    );
-
-    const isVisible = status === 'visible' || status === 'entering';
-    const isExiting = status === 'exiting';
-
-    return (
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title ? 'modal-title' : undefined}
-        data-testid={testId}
-        className={cn(
-          // Backdrop
-          'fixed inset-0 flex items-center justify-center p-4',
-          'bg-black/50 backdrop-blur-sm',
-          // Animation
-          'transition-opacity duration-200',
-          isVisible && !isExiting ? 'opacity-100' : 'opacity-0',
-          centered && 'items-center',
-        )}
-        style={{ zIndex: 10000 }}
-        onClick={handleBackdropClick}
-      >
-        {/* Modal Panel */}
-        <div
-          ref={modalRef}
-          className={cn(
-            'relative w-full bg-white rounded-lg shadow-xl',
-            'flex flex-col',
-            'transition-all duration-200',
-            isVisible && !isExiting
-              ? 'opacity-100 scale-100'
-              : 'opacity-0 scale-95',
-            sizeStyles[size],
-            scrollBehavior === 'inside' && 'max-h-[90vh]',
-            className
-          )}
-          style={style}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          {header !== undefined ? (
-            header
-          ) : (
-            title && (
-              <div className="flex items-center justify-between p-4 border-b">
-                <h2
-                  id="modal-title"
-                  className="text-lg font-semibold"
-                >
-                  {title}
-                </h2>
-                {closable && (
-                  <button
-                    type="button"
-                    onClick={onRequestClose}
-                    className="p-1 rounded hover:bg-gray-100 transition-colors"
-                    aria-label="Close modal"
-                  >
-                    <CloseIcon className="w-5 h-5" />
-                  </button>
-                )}
-              </div>
-            )
-          )}
-
-          {/* Content */}
-          <div
-            className={cn(
-              'flex-1 p-4',
-              scrollBehavior === 'inside' && 'overflow-y-auto'
-            )}
-          >
-            {content}
-          </div>
-
-          {/* Footer */}
-          {footer !== undefined && footer !== null && (
-            <div className="p-4 border-t bg-gray-50 rounded-b-lg">
-              {footer}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  })
-);
-
-Modal.displayName = 'Modal';
-```
-
-### Modal Container
-
-```typescript
-// src/components/Modal/ModalContainer.tsx
-
-import React, { memo } from 'react';
-import { createPortal } from 'react-dom';
-import { useFeedbackStore } from '../../core/FeedbackStore';
-import { useAdapter } from '../../providers/FeedbackProvider';
-import { getFeedbackManager } from '../../core/FeedbackManager';
-import { Z_INDEX } from '../../utils/constants';
-
-export const ModalContainer = memo(function ModalContainer() {
-  const adapter = useAdapter();
-  const ModalComponent = adapter.ModalComponent;
-  const manager = getFeedbackManager();
-
-  // Get modals from store
-  const modals = useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter(
-      (item) => item.type === 'modal' && item.status !== 'removed'
-    )
-  );
-
-  // Don't render if no modals
-  if (modals.length === 0) {
-    return null;
-  }
-
-  // Check for SSR
-  if (typeof document === 'undefined') {
-    return null;
-  }
-
-  return createPortal(
-    <div
-      style={{ zIndex: Z_INDEX.MODAL }}
-      className="fixed inset-0 pointer-events-none"
-    >
-      {modals.map((modal, index) => (
-        <div
-          key={modal.id}
-          className="pointer-events-auto"
-          style={{ zIndex: Z_INDEX.MODAL + index }}
-        >
-          <ModalComponent
-            {...modal.options}
-            status={modal.status}
-            onRequestClose={() => manager.remove(modal.id)}
-          />
-        </div>
-      ))}
-    </div>,
-    document.body
-  );
-});
-
-ModalContainer.displayName = 'ModalContainer';
-```
-
-## Focus Management
-
-### useFocusTrap Hook
-
-```typescript
-// src/hooks/useFocusTrap.ts
-
-import { useEffect, RefObject } from 'react';
-
-interface FocusTrapOptions {
-  enabled?: boolean;
-  initialFocus?: string;
-}
-
-const FOCUSABLE_ELEMENTS = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
-
-export function useFocusTrap(
-  containerRef: RefObject<HTMLElement>,
-  options: FocusTrapOptions = {}
-): void {
-  const { enabled = true, initialFocus } = options;
-
-  useEffect(() => {
-    if (!enabled || !containerRef.current) return;
-
-    const container = containerRef.current;
-
-    // Get all focusable elements
-    const getFocusableElements = () => {
-      return Array.from(
-        container.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENTS)
-      ).filter((el) => el.offsetParent !== null);
-    };
-
-    // Set initial focus
-    const setInitialFocus = () => {
-      const elements = getFocusableElements();
-
-      if (initialFocus) {
-        const target = container.querySelector<HTMLElement>(initialFocus);
-        if (target) {
-          target.focus();
-          return;
-        }
-      }
-
-      // Focus first focusable element
-      if (elements.length > 0) {
-        elements[0].focus();
-      } else {
-        // Focus container itself
-        container.setAttribute('tabindex', '-1');
-        container.focus();
-      }
-    };
-
-    // Handle tab key
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab') return;
-
-      const elements = getFocusableElements();
-      if (elements.length === 0) return;
-
-      const firstElement = elements[0];
-      const lastElement = elements[elements.length - 1];
-
-      // Shift + Tab
-      if (e.shiftKey) {
-        if (document.activeElement === firstElement) {
-          e.preventDefault();
-          lastElement.focus();
-        }
-      }
-      // Tab
-      else {
-        if (document.activeElement === lastElement) {
-          e.preventDefault();
-          firstElement.focus();
-        }
-      }
-    };
-
-    // Set initial focus after render
-    requestAnimationFrame(setInitialFocus);
-
-    // Add event listener
-    container.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      container.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [enabled, containerRef, initialFocus]);
-}
-```
-
-### useScrollLock Hook
-
-```typescript
-// src/hooks/useScrollLock.ts
-
-import { useEffect } from 'react';
-
-export function useScrollLock(enabled: boolean): void {
-  useEffect(() => {
-    if (!enabled) return;
-
-    // Save current scroll position and overflow
-    const scrollY = window.scrollY;
-    const originalStyle = {
-      overflow: document.body.style.overflow,
-      position: document.body.style.position,
-      top: document.body.style.top,
-      width: document.body.style.width,
-    };
-
-    // Lock scroll
-    document.body.style.overflow = 'hidden';
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
-
-    return () => {
-      // Restore original style
-      document.body.style.overflow = originalStyle.overflow;
-      document.body.style.position = originalStyle.position;
-      document.body.style.top = originalStyle.top;
-      document.body.style.width = originalStyle.width;
-
-      // Restore scroll position
-      window.scrollTo(0, scrollY);
-    };
-  }, [enabled]);
-}
-```
-
-## Accessibility Requirements
-
-### ARIA Attributes
-
-```typescript
-// Modal container must have:
-role="dialog"
-aria-modal="true"
-aria-labelledby="modal-title"  // When title exists
-aria-describedby="modal-desc"  // Optional
-
-// Close button must have:
-aria-label="Close modal"
-```
-
-### Keyboard Support
-
-| Key | Action |
-|-----|--------|
-| Tab | Move focus to next focusable element |
-| Shift + Tab | Move focus to previous focusable element |
-| Escape | Close modal (if closeOnEscape is true) |
-| Enter/Space | Activate focused button |
-
-### Focus Management
-
-1. Focus first focusable element when modal opens
-2. Trap focus within modal (Tab cycles through modal only)
-3. Return focus to trigger element when modal closes
-
-## Testing Checklist
-
-### Unit Tests
-
-```typescript
-describe('useModal', () => {
-  it('should open modal with default options', () => {});
-  it('should close specific modal', () => {});
-  it('should close all modals', () => {});
-  it('should update modal content', () => {});
-  it('should track open modals', () => {});
-  it('should call onOpen callback', () => {});
-  it('should call onClose callback', () => {});
-});
-
-describe('Modal', () => {
-  it('should render title', () => {});
-  it('should render content', () => {});
-  it('should render footer', () => {});
-  it('should render custom header', () => {});
-  it('should close on ESC', () => {});
-  it('should close on backdrop click', () => {});
-  it('should not close on content click', () => {});
-  it('should trap focus', () => {});
-  it('should return focus on close', () => {});
-  it('should prevent body scroll', () => {});
-  it('should have correct ARIA attributes', () => {});
-  it('should apply size styles', () => {});
-});
-
-describe('ModalContainer', () => {
-  it('should render in portal', () => {});
-  it('should stack nested modals', () => {});
-  it('should apply correct z-index', () => {});
-});
-```
-
-### Integration Tests
-
-```typescript
-describe('Modal Integration', () => {
-  it('should handle modal lifecycle', async () => {});
-  it('should handle nested modals', () => {});
-  it('should handle rapid open/close', () => {});
-  it('should work with all adapters', () => {});
-});
-```
-
-## Implementation Checklist
-
-- [ ] Create `src/hooks/useModal.ts`
-- [ ] Create `src/hooks/useFocusTrap.ts`
-- [ ] Create `src/hooks/useScrollLock.ts`
-- [ ] Create `src/components/Modal/Modal.tsx`
-- [ ] Create `src/components/Modal/ModalContainer.tsx`
-- [ ] Create `src/components/Modal/index.ts`
-- [ ] Add modal animations to `src/styles/animations.css`
-- [ ] Write unit tests for useModal hook
-- [ ] Write unit tests for Modal component
-- [ ] Write unit tests for focus trap
-- [ ] Write integration tests
-- [ ] Verify accessibility
-- [ ] Test with all adapters
-- [ ] Update IMPLEMENTATION.md
-
-## Common Pitfalls
-
-### 1. Focus Escape
-❌ **Don't:** Let focus escape modal via Tab
-✅ **Do:** Implement proper focus trap
-
-### 2. Scroll Bleed
-❌ **Don't:** Allow background scroll when modal open
-✅ **Do:** Use scroll lock hook
-
-### 3. Z-Index Stacking
-❌ **Don't:** Use same z-index for all modals
-✅ **Do:** Increment z-index for nested modals
-
-### 4. Missing ARIA
-❌ **Don't:** Forget role and aria-modal
-✅ **Do:** Always include proper ARIA attributes
-
-### 5. Memory Leaks
-❌ **Don't:** Forget to clean up event listeners
-✅ **Do:** Remove listeners in useEffect cleanup
-
-## Notes
-
-- Only 1 modal visible by default (configurable)
-- Nested modals supported but discouraged
-- Backdrop always present when modal open
-- Focus returns to trigger element on close
-- SSR safe - checks for `document` before portal render
+## Limitations
+
+- A second `open()` replaces the open modal unless `maxVisible.modal` is raised.
+- `onOpen` runs before the modal is rendered, not after its enter transition.
+- `isOpen` stays true until the exit transition has finished.

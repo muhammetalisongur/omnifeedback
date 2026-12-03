@@ -1,632 +1,230 @@
 # Design: Alert System
 
+Status: implemented in v0.1.0
+
 ## Overview
-Implement an inline alert/banner system for displaying important messages within the page content flow.
 
-## Goals
-- Inline alert components (not floating like toast)
-- Multiple variants (success, error, warning, info)
-- Optional dismissible alerts
-- Action buttons support
-- Auto-dismiss capability
-- Icon customization
-- Work with all UI library adapters
+Alerts are messages in the normal document flow, not floating above it. They stay until
+they are dismissed unless a duration is given, and can carry a title, an icon and action
+buttons.
 
-## Alert vs Toast
+| | Alert | Toast |
+|---|---|---|
+| Placement | In the page flow, where `AlertContainer` is rendered | Fixed, portalled, in a screen corner or edge |
+| Default lifetime | Until dismissed (`duration: 0`) | 4000 ms |
+| Actions | Any number of buttons | One action |
+| Typical use | Page- or form-level status that should stay visible | Short confirmation of something that just happened |
 
-| Feature | Alert | Toast |
-|---------|-------|-------|
-| Position | Inline (document flow) | Fixed (overlay) |
-| Use case | Page-level messages | Transient notifications |
-| Persistence | Typically persistent | Auto-dismiss |
-| Interaction | Part of page content | Floating above |
+| Piece | File |
+|---|---|
+| `useAlert()` hook | `src/hooks/useAlert.ts` |
+| `Alert` (built-in component) | `src/components/Alert/Alert.tsx` |
+| `AlertContainer` | `src/components/Alert/AlertContainer.tsx` |
+| Icons (`CheckCircleIcon`, `XCircleIcon`, `ExclamationTriangleIcon`, `InformationCircleIcon`, `XMarkIcon`) | `src/components/Alert/icons.tsx` |
+| Options | `IAlertOptions`, `IAlertAction`, `AlertActionVariant` in `src/core/types.ts` |
+| Theme contract | `IAdapterAlertProps` in `src/adapters/types.ts` |
 
-## Alert API
+`FeedbackProvider` renders an `AlertContainer` after its children (`renderAlerts`,
+default `true`). `useAlert()` and `useFeedback().alert` return the same API.
 
-### useAlert Hook Interface
+## API
 
-```typescript
-// src/hooks/useAlert.ts
+### useAlert
 
-export interface IUseAlertReturn {
-  /** Show alert with full options */
+```ts
+interface IUseAlertReturn {
   show: (options: IAlertOptions) => string;
-  
-  /** Show success alert */
   success: (message: string, options?: Partial<IAlertOptions>) => string;
-  
-  /** Show error alert */
   error: (message: string, options?: Partial<IAlertOptions>) => string;
-  
-  /** Show warning alert */
   warning: (message: string, options?: Partial<IAlertOptions>) => string;
-  
-  /** Show info alert */
   info: (message: string, options?: Partial<IAlertOptions>) => string;
-  
-  /** Dismiss specific alert */
   dismiss: (id: string) => void;
-  
-  /** Dismiss all alerts */
   dismissAll: () => void;
-  
-  /** Update alert content */
   update: (id: string, options: Partial<IAlertOptions>) => void;
-  
-  /** Get all active alerts */
-  alerts: IAlertItem[];
+  alerts: IAlertItem[];   // alerts in the store, oldest first
 }
 ```
 
-### Alert Options
+- `show(options)` applies the defaults below and returns the id. The variant shortcuts set
+  `variant`; values in `options` override it.
+- `dismiss(id)` calls `manager.dismiss(id)`: the alert's `onDismiss` runs once, then the
+  alert is removed. A second call on an alert that is already closing does nothing.
+- `dismissAll()` removes every alert without calling `onDismiss`.
+- `update(id, options)` merges options into a live alert. A new `duration` restarts
+  auto-dismiss from the update (`0` keeps the alert).
 
-```typescript
-// From src/core/types.ts
+The hook throws when used outside `FeedbackProvider`.
 
-export interface IAlertOptions extends IBaseFeedbackOptions {
-  /** Alert message (required) */
-  message: string;
-  /** Alert title */
-  title?: string;
-  /** Visual variant */
-  variant?: 'success' | 'error' | 'warning' | 'info' | 'default';
-  /** Show close button */
-  dismissible?: boolean;
-  /** Custom icon */
-  icon?: React.ReactNode;
-  /** Hide icon */
-  hideIcon?: boolean;
-  /** Auto dismiss duration (0 = never) */
-  duration?: number;
-  /** Action buttons */
-  actions?: IAlertAction[];
-  /** Callback when dismissed */
-  onDismiss?: () => void;
-  /** Border style */
-  bordered?: boolean;
-  /** Filled background */
-  filled?: boolean;
-}
+### IAlertOptions
 
-export interface IAlertAction {
-  /** Button label */
+Base options (`id`, `priority`, `className`, `style`, `data`, `testId`) are described in
+`design/01-core-architecture.md`. Defaults are those applied by `show()`.
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `message` | `string` | required | Body text |
+| `title` | `string` | none | Heading above the message |
+| `variant` | `'default' \| 'success' \| 'error' \| 'warning' \| 'info'` | `'default'` | Colors and default icon |
+| `dismissible` | `boolean` | `true` | Show the close button |
+| `icon` | `ReactNode` | variant icon | Replaces the variant icon |
+| `hideIcon` | `boolean` | `false` | Render no icon |
+| `duration` | `number` (ms) | `0` | Auto-dismiss after this time; `0` keeps the alert |
+| `actions` | `IAlertAction[]` | none | Buttons under the message, in order |
+| `onDismiss` | `() => void` | none | Called once on an explicit dismissal: the close button or `dismiss(id)` (see Dismissal) |
+| `bordered` | `boolean` | `true` | Draw a border |
+| `filled` | `boolean` | `false` | Stronger background tint |
+
+```ts
+interface IAlertAction {
   label: string;
-  /** Click handler */
   onClick: () => void;
-  /** Button style */
-  variant?: 'primary' | 'secondary' | 'link';
+  variant?: 'primary' | 'secondary' | 'link';   // built-in style: 'link' when omitted
 }
 ```
 
-## Usage Examples
+### AlertContainer (exported)
 
-```typescript
-import { useFeedback } from 'omnifeedback';
+| Prop | Default | Meaning |
+|---|---|---|
+| `gap` | `12` | Space between alerts in px |
+| `className` | none | Classes on the container |
+| `maxAlerts` | `5` | Alerts rendered (the oldest ones first) |
+| `testId` | none | `data-testid` of the container |
 
-function MyComponent() {
-  const { alert } = useFeedback();
+The container renders nothing when there are no alerts.
 
-  // Simple alerts
-  const showSuccess = () => {
-    alert.success('Your changes have been saved.');
+## Behaviour
+
+### Placement
+
+`AlertContainer` is not portalled. It renders a vertical list where it sits in the React
+tree. The container that `FeedbackProvider` mounts therefore appears after the provider's
+children, which is usually the end of the page. To show alerts in a specific place (for
+example above a form), turn the provider's container off and render your own:
+
+```tsx
+<FeedbackProvider renderAlerts={false}>
+  ...
+  <AlertContainer className="mb-4" />
+  ...
+</FeedbackProvider>
+```
+
+With `renderAlerts` left on, an extra `AlertContainer` would show every alert twice.
+All containers show the same global list of alerts; there is no per-container scoping.
+
+### Lifecycle and limits
+
+`show()` adds the alert; it goes `entering` at once and `visible` after 200 ms. With
+`duration > 0` the manager removes it after `duration + 200` ms. The built-in alert fades
+in while sliding down 0.5 rem, and reverses that when removed (200 ms).
+
+The manager keeps at most five alerts (`maxVisible.alert = 5`); adding a sixth removes the
+oldest. `AlertContainer` independently renders at most `maxAlerts`.
+
+### Dismissal
+
+Toasts, alerts and banners share one `onDismiss` rule: it is called once, and only when
+the alert is dismissed on purpose, by its close button (built-in or theme) or by
+`dismiss(id)`. Both go through `manager.dismiss(id)`. It is not called on auto-dismiss
+(`duration`), `dismissAll()`, `maxVisible` eviction, or replacement by an alert with the
+same `id`.
+
+### Built-in Alert
+
+- Layout: optional icon, then title (`<h3>`), message (`<p>`) and an action row, then the
+  close button at the end.
+- Variant colors: tinted background, border and text in gray (`default`), green, red,
+  yellow or blue; `filled` uses a stronger tint of the same color.
+- Default icons: check circle (success), x circle (error), exclamation triangle (warning),
+  information circle (info and default).
+- Actions: `primary` is a tinted pill button, `secondary` an outlined button, `link` (or
+  no variant) an underlined text button.
+
+### Themes (adapters)
+
+With an adapter, the container renders `adapter.AlertComponent` with `message`,
+`variant`, `dismissible`, `status`, `onRequestDismiss`, and, when set, `title`, `icon`,
+`hideIcon`, `actions`, `bordered`, `filled`, `className`, `style` and `testId`.
+
+## Accessibility
+
+- Each alert has `role="alert"`, so screen readers announce it when it is inserted. Use
+  alerts for information that warrants an immediate announcement; for passive status, a
+  plain element in the page is more appropriate.
+- The container is a landmark: `role="region"` with `aria-label="Alerts"`.
+- The close button is a native `<button>` with `aria-label="Dismiss"` (the Ant Design
+  theme uses "Close alert"). Action buttons are native `<button>` elements, so Tab, Enter
+  and Space work without extra handling.
+- The built-in icons are `aria-hidden`. Variant is shown by color and icon only, so state
+  it in the `title` or `message` when it matters (for example "Error: ...").
+- Alerts do not take focus.
+
+## Testing
+
+- `src/hooks/useAlert.test.tsx`: defaults, variant shortcuts, `dismiss` with `onDismiss`
+  (once, also when called twice), `dismissAll`, `update`, auto-dismiss, the `alerts`
+  list, and that auto-dismiss and `dismissAll` do not call `onDismiss`.
+- `src/components/Alert/Alert.test.tsx`: rendering, variants, icons and `hideIcon`, close
+  button, actions, `bordered` and `filled`, status transitions.
+- `src/components/containerParity.test.tsx`: the container passes every option to the theme.
+- `src/adapters/parity.test.tsx`: every theme renders those options.
+- `src/adapters/adapters.test.tsx`: alerts rendered by each theme.
+
+## Examples
+
+```tsx
+import { useAlert } from 'omnifeedback';
+
+declare function retryUpload(): Promise<void>;
+
+function AlertExamples() {
+  const alert = useAlert();
+
+  const showSaved = (): void => {
+    alert.success('Your changes have been saved.', { duration: 5000 });
   };
 
-  const showError = () => {
-    alert.error('Failed to process your request.');
-  };
-
-  // With title
-  const showWithTitle = () => {
-    alert.show({
-      title: 'Update Available',
-      message: 'A new version of the application is available.',
-      variant: 'info',
-    });
-  };
-
-  // With actions
-  const showWithActions = () => {
-    const id = alert.show({
-      title: 'Confirm Deletion',
-      message: 'Are you sure you want to delete this item?',
-      variant: 'warning',
-      dismissible: false,
+  const showError = (): void => {
+    alert.error('The file could not be uploaded.', {
+      title: 'Upload failed',
+      filled: true,
       actions: [
-        {
-          label: 'Cancel',
-          onClick: () => alert.dismiss(id),
-          variant: 'secondary',
-        },
-        {
-          label: 'Delete',
-          onClick: async () => {
-            await deleteItem();
-            alert.dismiss(id);
-          },
-          variant: 'primary',
-        },
+        { label: 'Retry', variant: 'primary', onClick: () => void retryUpload() },
+        { label: 'Details', variant: 'link', onClick: () => window.open('/help/uploads') },
       ],
     });
   };
 
-  // Auto-dismiss
-  const showAutoDismiss = () => {
-    alert.info('This message will disappear in 5 seconds.', {
-      duration: 5000,
-    });
-  };
-
-  // Custom icon
-  const showCustomIcon = () => {
+  // Alert that can only be closed through its own action
+  const showTerms = (): void => {
+    const id = 'terms-updated';
     alert.show({
-      message: 'Custom notification',
-      icon: <BellIcon className="w-5 h-5" />,
+      id,
+      variant: 'info',
+      title: 'Terms updated',
+      message: 'Please review the new terms of service.',
+      dismissible: false,
+      actions: [{ label: 'I have read them', onClick: () => alert.dismiss(id) }],
+      onDismiss: () => console.info('terms acknowledged'),
     });
   };
 
-  // Render alerts in a specific location
   return (
-    <div>
-      {/* Alerts render here */}
-      <AlertContainer />
-      
-      <div className="space-x-2">
-        <button onClick={showSuccess}>Success</button>
-        <button onClick={showError}>Error</button>
-        <button onClick={showWithTitle}>With Title</button>
-        <button onClick={showWithActions}>With Actions</button>
-      </div>
-    </div>
+    <>
+      <button onClick={showSaved}>Save</button>
+      <button onClick={showError}>Upload</button>
+      <button onClick={showTerms}>Terms</button>
+      <p>{alert.alerts.length} alert(s) shown</p>
+    </>
   );
 }
 ```
 
-## Hook Implementation
-
-```typescript
-// src/hooks/useAlert.ts
-
-import { useCallback, useContext, useMemo } from 'react';
-import { FeedbackContext } from '../providers/FeedbackProvider';
-import { useFeedbackStore } from '../core/FeedbackStore';
-import type { IAlertOptions, FeedbackVariant, IFeedbackItem } from '../core/types';
-
-export function useAlert(): IUseAlertReturn {
-  const context = useContext(FeedbackContext);
-
-  if (!context) {
-    throw new Error('useAlert must be used within FeedbackProvider');
-  }
-
-  const { manager } = context;
-
-  // Get alerts from store
-  const alerts = useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter(
-      (item) => item.type === 'alert' && item.status !== 'removed'
-    )
-  ) as IFeedbackItem<'alert'>[];
-
-  const show = useCallback(
-    (options: IAlertOptions): string => {
-      return manager.add('alert', {
-        dismissible: true,
-        duration: 0,
-        bordered: true,
-        filled: false,
-        hideIcon: false,
-        ...options,
-      });
-    },
-    [manager]
-  );
-
-  const createVariantAlert = useCallback(
-    (variant: FeedbackVariant) =>
-      (message: string, options?: Partial<IAlertOptions>): string => {
-        return show({ message, variant, ...options });
-      },
-    [show]
-  );
-
-  const success = useCallback(
-    (message: string, options?: Partial<IAlertOptions>) =>
-      show({ message, variant: 'success', ...options }),
-    [show]
-  );
-
-  const error = useCallback(
-    (message: string, options?: Partial<IAlertOptions>) =>
-      show({ message, variant: 'error', ...options }),
-    [show]
-  );
-
-  const warning = useCallback(
-    (message: string, options?: Partial<IAlertOptions>) =>
-      show({ message, variant: 'warning', ...options }),
-    [show]
-  );
-
-  const info = useCallback(
-    (message: string, options?: Partial<IAlertOptions>) =>
-      show({ message, variant: 'info', ...options }),
-    [show]
-  );
-
-  const dismiss = useCallback(
-    (id: string): void => {
-      const alert = manager.get(id);
-      if (alert) {
-        (alert.options as IAlertOptions).onDismiss?.();
-        manager.remove(id);
-      }
-    },
-    [manager]
-  );
-
-  const dismissAll = useCallback((): void => {
-    manager.removeAll('alert');
-  }, [manager]);
-
-  const update = useCallback(
-    (id: string, options: Partial<IAlertOptions>): void => {
-      manager.update(id, options);
-    },
-    [manager]
-  );
-
-  return {
-    show,
-    success,
-    error,
-    warning,
-    info,
-    dismiss,
-    dismissAll,
-    update,
-    alerts,
-  };
-}
-```
-
-## Component Architecture
-
-### Alert Component (Headless)
-
-```typescript
-// src/components/Alert/Alert.tsx
-
-import React, { memo, forwardRef, useState, useEffect, useCallback } from 'react';
-import { cn } from '../../utils/classNames';
-import type { IAlertOptions, FeedbackStatus } from '../../core/types';
-
-export interface IAlertProps extends IAlertOptions {
-  /** Current animation status */
-  status: FeedbackStatus;
-  /** Callback when dismiss clicked */
-  onRequestDismiss: () => void;
-}
-
-const variantStyles = {
-  default: {
-    base: 'bg-gray-50 border-gray-200 text-gray-800',
-    filled: 'bg-gray-100 text-gray-800',
-    icon: 'text-gray-500',
-  },
-  success: {
-    base: 'bg-green-50 border-green-200 text-green-800',
-    filled: 'bg-green-100 text-green-800',
-    icon: 'text-green-500',
-  },
-  error: {
-    base: 'bg-red-50 border-red-200 text-red-800',
-    filled: 'bg-red-100 text-red-800',
-    icon: 'text-red-500',
-  },
-  warning: {
-    base: 'bg-yellow-50 border-yellow-200 text-yellow-800',
-    filled: 'bg-yellow-100 text-yellow-800',
-    icon: 'text-yellow-500',
-  },
-  info: {
-    base: 'bg-blue-50 border-blue-200 text-blue-800',
-    filled: 'bg-blue-100 text-blue-800',
-    icon: 'text-blue-500',
-  },
-};
-
-const defaultIcons: Record<string, React.ReactNode> = {
-  success: <CheckCircleIcon className="w-5 h-5" />,
-  error: <XCircleIcon className="w-5 h-5" />,
-  warning: <ExclamationTriangleIcon className="w-5 h-5" />,
-  info: <InfoCircleIcon className="w-5 h-5" />,
-  default: <InfoCircleIcon className="w-5 h-5" />,
-};
-
-export const Alert = memo(
-  forwardRef<HTMLDivElement, IAlertProps>(function Alert(props, ref) {
-    const {
-      message,
-      title,
-      variant = 'default',
-      dismissible = true,
-      icon,
-      hideIcon = false,
-      actions,
-      bordered = true,
-      filled = false,
-      status,
-      onRequestDismiss,
-      className,
-      style,
-      testId,
-    } = props;
-
-    const [isVisible, setIsVisible] = useState(false);
-
-    // Handle enter animation
-    useEffect(() => {
-      if (status === 'entering' || status === 'visible') {
-        const raf = requestAnimationFrame(() => {
-          setIsVisible(true);
-        });
-        return () => cancelAnimationFrame(raf);
-      }
-    }, [status]);
-
-    // Handle exit animation
-    useEffect(() => {
-      if (status === 'exiting') {
-        setIsVisible(false);
-      }
-    }, [status]);
-
-    const styles = variantStyles[variant];
-    const displayIcon = hideIcon ? null : (icon ?? defaultIcons[variant]);
-
-    return (
-      <div
-        ref={ref}
-        role="alert"
-        data-testid={testId}
-        className={cn(
-          'relative rounded-lg p-4',
-          bordered && 'border',
-          filled ? styles.filled : styles.base,
-          // Animation
-          'transition-all duration-200 ease-out',
-          isVisible
-            ? 'opacity-100 translate-y-0'
-            : 'opacity-0 -translate-y-2',
-          className
-        )}
-        style={style}
-      >
-        <div className="flex">
-          {/* Icon */}
-          {displayIcon && (
-            <div className={cn('flex-shrink-0', styles.icon)}>
-              {displayIcon}
-            </div>
-          )}
-
-          {/* Content */}
-          <div className={cn('flex-1', displayIcon && 'ml-3')}>
-            {/* Title */}
-            {title && (
-              <h3 className="text-sm font-semibold mb-1">{title}</h3>
-            )}
-
-            {/* Message */}
-            <p className="text-sm">{message}</p>
-
-            {/* Actions */}
-            {actions && actions.length > 0 && (
-              <div className="mt-3 flex gap-2">
-                {actions.map((action, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={action.onClick}
-                    className={cn(
-                      'text-sm font-medium',
-                      action.variant === 'primary' &&
-                        'px-3 py-1.5 rounded bg-current/10 hover:bg-current/20',
-                      action.variant === 'secondary' &&
-                        'px-3 py-1.5 rounded border hover:bg-current/5',
-                      action.variant === 'link' &&
-                        'underline hover:no-underline'
-                    )}
-                  >
-                    {action.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Dismiss Button */}
-          {dismissible && (
-            <button
-              type="button"
-              onClick={onRequestDismiss}
-              className="flex-shrink-0 ml-4 p-1 rounded hover:bg-current/10 transition-colors"
-              aria-label="Dismiss"
-            >
-              <XIcon className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  })
-);
-
-Alert.displayName = 'Alert';
-```
-
-### Alert Container
-
-```typescript
-// src/components/Alert/AlertContainer.tsx
-
-import React, { memo } from 'react';
-import { useFeedbackStore } from '../../core/FeedbackStore';
-import { useAdapter } from '../../providers/FeedbackProvider';
-import { getFeedbackManager } from '../../core/FeedbackManager';
-import { cn } from '../../utils/classNames';
-
-export interface IAlertContainerProps {
-  /** Gap between alerts */
-  gap?: number;
-  /** Custom className */
-  className?: string;
-  /** Max alerts to show */
-  maxAlerts?: number;
-}
-
-export const AlertContainer = memo(function AlertContainer({
-  gap = 12,
-  className,
-  maxAlerts = 5,
-}: IAlertContainerProps) {
-  const adapter = useAdapter();
-  const AlertComponent = adapter.AlertComponent;
-  const manager = getFeedbackManager();
-
-  // Get alerts from store
-  const alerts = useFeedbackStore((state) =>
-    Array.from(state.items.values())
-      .filter((item) => item.type === 'alert' && item.status !== 'removed')
-      .slice(0, maxAlerts)
-  );
-
-  // Don't render if no alerts
-  if (alerts.length === 0) {
-    return null;
-  }
-
-  return (
-    <div
-      className={cn('flex flex-col', className)}
-      style={{ gap: `${gap}px` }}
-      role="region"
-      aria-label="Alerts"
-    >
-      {alerts.map((alert) => (
-        <AlertComponent
-          key={alert.id}
-          {...alert.options}
-          status={alert.status}
-          onRequestDismiss={() => manager.remove(alert.id)}
-        />
-      ))}
-    </div>
-  );
-});
-
-AlertContainer.displayName = 'AlertContainer';
-```
-
-## Accessibility Requirements
-
-### ARIA Attributes
-
-```typescript
-// Alert must have:
-role="alert"
-
-// Container should have:
-role="region"
-aria-label="Alerts"
-
-// Dismiss button must have:
-aria-label="Dismiss"
-```
-
-### Keyboard Support
-
-- Dismiss button should be focusable
-- Enter/Space should trigger dismiss
-- Tab should navigate between action buttons
-
-## Testing Checklist
-
-### Unit Tests
-
-```typescript
-describe('useAlert', () => {
-  it('should show alert with default options', () => {});
-  it('should show success variant', () => {});
-  it('should show error variant', () => {});
-  it('should show warning variant', () => {});
-  it('should show info variant', () => {});
-  it('should dismiss specific alert', () => {});
-  it('should dismiss all alerts', () => {});
-  it('should update alert content', () => {});
-  it('should auto-dismiss after duration', () => {});
-  it('should call onDismiss callback', () => {});
-  it('should return active alerts', () => {});
-});
-
-describe('Alert', () => {
-  it('should render message', () => {});
-  it('should render title', () => {});
-  it('should render icon', () => {});
-  it('should hide icon when hideIcon is true', () => {});
-  it('should render custom icon', () => {});
-  it('should render action buttons', () => {});
-  it('should call action onClick', () => {});
-  it('should show dismiss button when dismissible', () => {});
-  it('should apply variant styles', () => {});
-  it('should apply bordered style', () => {});
-  it('should apply filled style', () => {});
-  it('should have correct ARIA attributes', () => {});
-});
-
-describe('AlertContainer', () => {
-  it('should render alerts', () => {});
-  it('should apply gap between alerts', () => {});
-  it('should limit alerts to maxAlerts', () => {});
-});
-```
-
-## Implementation Checklist
-
-- [ ] Create `src/hooks/useAlert.ts`
-- [ ] Create `src/components/Alert/Alert.tsx`
-- [ ] Create `src/components/Alert/AlertContainer.tsx`
-- [ ] Create `src/components/Alert/index.ts`
-- [ ] Create `src/components/Alert/icons.tsx`
-- [ ] Write unit tests for useAlert hook
-- [ ] Write unit tests for Alert component
-- [ ] Write unit tests for AlertContainer
-- [ ] Verify accessibility
-- [ ] Test with all adapters
-- [ ] Update IMPLEMENTATION.md
-
-## Common Pitfalls
-
-### 1. Alert vs Toast Confusion
-❌ **Don't:** Use alerts for transient notifications
-✅ **Do:** Use alerts for persistent, inline messages
-
-### 2. Too Many Alerts
-❌ **Don't:** Show unlimited alerts
-✅ **Do:** Limit to maxAlerts (default 5)
-
-### 3. Missing Role
-❌ **Don't:** Forget role="alert"
-✅ **Do:** Always include proper ARIA role
-
-### 4. Action Button Focus
-❌ **Don't:** Make action buttons unfocusable
-✅ **Do:** Ensure all buttons are keyboard accessible
-
-## Notes
-
-- Alerts are inline, not overlay (unlike toasts)
-- Auto-dismiss is optional (default: off)
-- Maximum 5 alerts visible by default
-- AlertContainer renders where placed in component tree
-- Use toast for transient notifications instead
+## Limitations
+
+- All `AlertContainer` instances render the same global list; alerts cannot be targeted
+  at one container.
+- Items added with `manager.add('alert', ...)` instead of the hook skip the hook's
+  defaults: they auto-dismiss after `defaultDuration` (4000 ms), and a theme receives
+  `variant: 'info'` and `dismissible: false` when those options are missing.

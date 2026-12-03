@@ -1,843 +1,149 @@
-# Design: MUI (Material UI) Adapter
+# Design: MUI (Material Design) Theme Adapter
+
+Status: implemented in v0.1.0
 
 ## Overview
 
-The MUI adapter implements all 16 feedback components using Material Design
-styling principles. Unlike a traditional MUI integration that wraps
-`@mui/material` components, this adapter **recreates Material Design visual
-patterns** using Tailwind CSS utilities. This means the adapter has **zero
-runtime dependency** on `@mui/material` while maintaining faithful visual
-fidelity to Material Design 3 specifications.
+`muiAdapter` is a theme preset modelled on Material Design as implemented by
+MUI: white "Paper" surfaces with elevation shadows, small (4px) radius,
+uppercase button labels, text / outlined / contained button variants, standard
+and filled alerts, an outlined text field, a 50% black backdrop and MUI's
+z-index layers (drawer 1200, modal 1300, snackbar 1400, tooltip 1500).
 
-The adapter provides Paper-like elevation (shadows), standard MUI color palette
-mappings, 225ms transition durations with MUI timing functions, z-index layering
-(1200-1500), and dark mode support via the `dark:` Tailwind prefix.
+What it is not: it does not import, wrap or require `@mui/material`, Emotion or
+any other library, and it does not need a `ThemeProvider`. The components are
+plain React elements styled with Tailwind classes that ship in
+`omnifeedback/styles.css`. Nothing needs to be installed besides `omnifeedback`,
+`react` and `react-dom`.
 
-**Key files:**
+The adapter implements the full `IFeedbackAdapter` contract
+(`src/adapters/types.ts`, described in `22-adapter-headless.md`) and supports
+every option the built-in components support.
 
-| File | Purpose |
-|------|---------|
-| `src/adapters/mui/index.ts` | Adapter entry, component mapping, utilities |
-| `src/adapters/mui/Mui*.tsx` | 16 individual component implementations |
-| `src/adapters/types.ts` | `IFeedbackAdapter` interface and all prop types |
-
----
-
-## Goals
-
-- Provide Material Design styled feedback components
-- Implement all 16 slots of the `IFeedbackAdapter` interface
-- Zero external dependency on `@mui/material` (Tailwind CSS only)
-- Follow MUI design tokens: elevation, color palette, typography, spacing
-- Support dark mode via Tailwind `dark:` prefix and `isDarkMode()` utility
-- Match MUI transition timing (225ms enter, 195ms exit, cubic-bezier curves)
-- Inject custom keyframe animations via `injectStyles()`
-- Provide proper ARIA semantics and keyboard accessibility
-
----
-
-## Dependencies
-
-The MUI adapter is self-contained. It does **not** require `@mui/material` as a
-peer dependency. All styling is done with Tailwind CSS.
-
-```json
-{
-  "dependencies": {
-    "tailwindcss": "^3.0.0"
-  }
-}
-```
-
-Internal dependencies (from omnifeedback core):
-
-- `cn()` utility for class merging
-- `useFocusTrap` hook for focus management
-- `useScrollLock` hook for scroll prevention
-- `useDrag` hook for sheet drag gestures
-- `FeedbackStatus` type for animation lifecycle
-
----
-
-## Adapter Structure
-
-### Entry Point (`src/adapters/mui/index.ts`)
-
-```typescript
-import type { IFeedbackAdapter } from '../types';
-
-export const MUI_ADAPTER_VERSION = '1.0.0';
-
-export const muiAdapter: IFeedbackAdapter = {
-  name: 'mui',
-  version: MUI_ADAPTER_VERSION,
-
-  // Notification Components
-  ToastComponent: MuiToast,
-  ToastContainerComponent: MuiToastContainer,
-  BannerComponent: MuiBanner,
-
-  // Dialog Components
-  ModalComponent: MuiModal,
-  ConfirmComponent: MuiConfirm,
-  PromptComponent: MuiPrompt,
-  DrawerComponent: MuiDrawer,
-  PopconfirmComponent: MuiPopconfirm,
-
-  // Sheet Components
-  SheetComponent: MuiSheet,
-  ActionSheetComponent: MuiActionSheet,
-
-  // Feedback Components
-  AlertComponent: MuiAlert,
-  LoadingComponent: MuiLoading,
-  ProgressComponent: MuiProgress,
-  SkeletonComponent: MuiSkeleton,
-  ResultComponent: MuiResult,
-
-  // Status Components
-  ConnectionComponent: MuiConnection,
-
-  // Utility Functions
-  isDarkMode,
-  injectStyles,
-
-  // Animation configuration
-  animations: {
-    enter: 'mui-transition-entering',
-    exit: 'mui-transition-leaving',
-    duration: 225,
-  },
-};
-```
-
-### Component Mapping Table
-
-| Adapter Slot | Component | Props Interface | Description |
-|-------------|-----------|----------------|-------------|
-| `ToastComponent` | `MuiToast` | `IAdapterToastProps` | Paper-like toast with border-left variant |
-| `ToastContainerComponent` | `MuiToastContainer` | `IAdapterToastContainerProps` | Fixed position stacker with 24px padding |
-| `BannerComponent` | `MuiBanner` | `IAdapterBannerProps` | Full-width sticky banner notification |
-| `ModalComponent` | `MuiModal` | `IAdapterModalProps` | Dialog with elevation and focus trap |
-| `ConfirmComponent` | `MuiConfirm` | `IAdapterConfirmProps` | AlertDialog with confirm/cancel buttons |
-| `PromptComponent` | `MuiPrompt` | `IAdapterPromptProps` | Dialog with TextField input |
-| `DrawerComponent` | `MuiDrawer` | `IAdapterDrawerProps` | Side panel with 4 anchor positions |
-| `PopconfirmComponent` | `MuiPopconfirm` | `IAdapterPopconfirmProps` | Positioned popover confirmation |
-| `SheetComponent` | `MuiSheet` | `IAdapterSheetProps` | Bottom sheet with snap points |
-| `ActionSheetComponent` | `MuiActionSheet` | `IAdapterActionSheetProps` | Action list bottom sheet |
-| `AlertComponent` | `MuiAlert` | `IAdapterAlertProps` | Inline alert with standard severity colors |
-| `LoadingComponent` | `MuiLoading` | `IAdapterLoadingProps` | Circular progress spinner |
-| `ProgressComponent` | `MuiProgress` | `IAdapterProgressProps` | Linear progress bar |
-| `SkeletonComponent` | `MuiSkeleton` | `IAdapterSkeletonProps` | Skeleton loader with wave animation |
-| `ResultComponent` | `MuiResult` | `IAdapterResultProps` | Result/status page |
-| `ConnectionComponent` | `MuiConnection` | `IAdapterConnectionProps` | Online/offline indicator |
-
----
-
-## Installation and Usage
-
-### Basic Setup
+## Installation and usage
 
 ```tsx
-import { FeedbackProvider } from 'omnifeedback';
+import type { ReactNode } from 'react';
+import { FeedbackProvider, useToast } from 'omnifeedback';
 import { muiAdapter } from 'omnifeedback/adapters/mui';
+import 'omnifeedback/styles.css';
 
-function App() {
-  return (
-    <FeedbackProvider adapter={muiAdapter}>
-      <MyApplication />
-    </FeedbackProvider>
-  );
+export function AppProviders({ children }: { children: ReactNode }) {
+  return <FeedbackProvider adapter={muiAdapter}>{children}</FeedbackProvider>;
+}
+
+export function SaveButton() {
+  const toast = useToast();
+  return <button onClick={() => toast.success('Saved', { theme: 'colored' })}>Save</button>;
 }
 ```
 
-### Direct Component Import
-
-Individual components can be imported for custom compositions:
-
-```tsx
-import { MuiToast, MuiModal, MuiAlert } from 'omnifeedback/adapters/mui';
-```
-
----
-
-## Utility Functions
-
-### `isDarkMode()`
-
-Detects whether dark mode is active by checking:
-
-1. If `document.documentElement` has the `dark` class (Tailwind convention).
-2. If `window.matchMedia('(prefers-color-scheme: dark)')` matches.
-
-Returns `false` during SSR (when `window` is undefined).
-
-```typescript
-function isDarkMode(): boolean {
-  if (typeof window === 'undefined') return false;
-  const htmlElement = document.documentElement;
-  if (htmlElement.classList.contains('dark')) return true;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
-```
-
-### `injectStyles()`
-
-Injects custom CSS keyframe animations required by the adapter. Called once
-during adapter initialization. Creates a `<style>` element with
-`id="mui-adapter-styles"` and appends it to `document.head`.
-
-**Injected animations:**
-
-| Animation | Class | Usage |
-|-----------|-------|-------|
-| `mui-indeterminate` | `.animate-mui-indeterminate` | Indeterminate progress bar |
-| `mui-wave` | `.animate-wave::before` | Skeleton wave animation |
-
-**Injected utility classes:**
-
-| Class | Purpose |
-|-------|---------|
-| `.mui-focus-visible` | Focus ring with `#1976d2` outline |
-| `.mui-ripple` | Ripple effect positioning |
-| `.mui-transition-standard` | 225ms standard transition |
-| `.mui-transition-entering` | 225ms enter transition |
-| `.mui-transition-leaving` | 195ms exit transition |
-
----
-
-## MUI Design Tokens
-
-### Z-Index Layering
-
-Following Material Design z-index conventions:
-
-| Layer | Z-Index | Components |
-|-------|---------|------------|
-| Drawer / Sheet | `1200` | `MuiDrawer`, `MuiSheet`, `MuiActionSheet` |
-| Modal / Dialog | `1300` | `MuiModal`, `MuiConfirm`, `MuiPrompt` |
-| Toast / Banner | `1400` | `MuiToastContainer`, `MuiBanner`, `MuiConnection` |
-| Popconfirm | `1500` | `MuiPopconfirm` |
-
-### Transition Timing
-
-| Transition | Duration | Timing Function |
-|-----------|----------|-----------------|
-| Standard | 225ms | `cubic-bezier(0.4, 0, 0.2, 1)` |
-| Enter | 225ms | `cubic-bezier(0.0, 0, 0.2, 1)` |
-| Exit | 195ms | `cubic-bezier(0.4, 0, 1, 1)` |
-
-Most components use the Tailwind class `duration-225` for transitions.
-
-### Color Palette
-
-All components use Tailwind's default color scale mapped to MUI semantic roles:
-
-| MUI Role | Tailwind Color | Usage |
-|----------|---------------|-------|
-| Primary | `blue-600` / `blue-400` (dark) | Buttons, links, active states |
-| Secondary | `purple-600` / `purple-400` (dark) | Loading variant |
-| Error | `red-600` / `red-500` | Destructive actions, error states |
-| Warning | `orange-500` / `orange-600` | Warning alerts and progress |
-| Success | `green-500` / `green-600` | Success alerts and progress |
-| Info | `blue-500` / `blue-600` | Info alerts |
-
-### Elevation (Shadows)
-
-| Level | Tailwind Class | Usage |
-|-------|---------------|-------|
-| Low | `shadow` | Cards, alerts |
-| Medium | `shadow-md` | Toast notifications |
-| High | `shadow-xl` | Sheets, popconfirm |
-| Highest | `shadow-2xl` | Modals, drawers, dialogs |
-
----
-
-## Component Details
-
-### MuiToast
-
-Paper-like toast notification with left border variant indicator.
-
-**Styling:**
-- White background with `border-l-4` colored by variant
-- Shadow-md elevation
-- 225ms slide-in transition (`translate-x-4` to `translate-x-0`)
-- MUI IconButton style close button (rounded-full, hover bg)
-- Action button with uppercase text and tracking-wide
-
-**Variant styles:**
-
-| Variant | Border Color |
-|---------|-------------|
-| `default` | `border-l-gray-500` |
-| `success` | `border-l-green-500` |
-| `error` | `border-l-red-500` |
-| `warning` | `border-l-orange-500` |
-| `info` | `border-l-blue-500` |
-
-**ARIA:** `role="alert"`, `aria-live="assertive"` (error) or `"polite"`, `aria-atomic="true"`
-
-### MuiToastContainer
-
-Fixed position container for stacking toasts.
-
-**Styling:**
-- Fixed positioning with 24px padding (`p-6`)
-- Flex column layout with configurable gap
-- Bottom positions use `flex-col-reverse` for natural stacking
-- `pointer-events-none` on container, `pointer-events-auto` on toasts
-- z-index: `1400`
-
-**Positions:** `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right`
-
-### MuiBanner
-
-Full-width sticky banner notification in MUI app bar style.
-
-**Styling:**
-- Fixed full-width with `z-[1400]`
-- Solid background colors (not outlined) for each variant
-- Slide-in from top (`-translate-y-full` to `translate-y-0`) or bottom
-- MUI text button style for action (uppercase, tracking-wide, `hover:bg-white/10`)
-- Max-width container (`max-w-screen-xl mx-auto`)
-
-**Positions:** `top`, `bottom`
-
-### MuiModal
-
-Material Design dialog with Paper elevation and focus trap.
-
-**Styling:**
-- Fixed overlay with `bg-black/50` backdrop
-- White Paper surface with `shadow-2xl` and rounded corners
-- Scale transition (`scale-95` to `scale-100`) with opacity
-- MUI DialogTitle header with close IconButton
-- MUI DialogContent with padding and scroll behavior
-- MUI DialogActions footer area
-- z-index: `1300`
-
-**Size variants:**
-
-| Size | Tailwind Class |
-|------|---------------|
-| `sm` | `max-w-sm` |
-| `md` | `max-w-lg` |
-| `lg` | `max-w-2xl` |
-| `xl` | `max-w-4xl` |
-| `full` | `max-w-full h-full m-0 rounded-none` |
-
-**Hooks:** `useFocusTrap`, `useScrollLock`, ESC key handler
-
-### MuiConfirm
-
-Confirmation dialog styled as MUI AlertDialog.
-
-**Styling:**
-- Same backdrop and Paper as MuiModal
-- `role="alertdialog"` with `aria-describedby` for message
-- Auto-focus on confirm button
-- MUI Button text variant for cancel (blue text, hover bg)
-- MUI Button contained variant for confirm (blue or red bg, shadow)
-- Loading state shows "Loading..." text
-- z-index: `1300`
-
-**Confirm variants:** `primary` (blue-600) and `danger` (red-600)
-
-### MuiPrompt
-
-Dialog with Material Design TextField (outlined variant).
-
-**Styling:**
-- Same backdrop and Paper as MuiModal
-- MUI TextField outlined: `border-2`, blue focus ring, red on error
-- Supports `text`, `textarea`, `email`, `number`, `password`, `tel`, `url` types
-- Error helper text below input (`text-xs text-red-600`)
-- Enter key submits (except textarea)
-- Auto-focus on input after 100ms delay
-- z-index: `1300`
-
-**Hooks:** `useFocusTrap`, `useScrollLock`, ESC key handler
-
-### MuiDrawer
-
-Side panel with MUI Drawer Paper styling and 4 anchor positions.
-
-**Styling:**
-- Fixed overlay with `bg-black/50` backdrop
-- Paper surface with `shadow-2xl`
-- Transform-based slide animation per placement
-- Default header with title and close IconButton
-- Custom header/footer support
-- z-index: `1200`
-
-**Placement and transform:**
-
-| Placement | Hidden | Visible |
-|-----------|--------|---------|
-| `left` | `-translate-x-full` | `translate-x-0` |
-| `right` | `translate-x-full` | `translate-x-0` |
-| `top` | `-translate-y-full` | `translate-y-0` |
-| `bottom` | `translate-y-full` | `translate-y-0` |
-
-**Size styles (horizontal):** `sm: w-64`, `md: w-80`, `lg: w-96`, `xl: w-[400px]`, `full: w-screen`
-**Size styles (vertical):** `sm: h-48`, `md: h-64`, `lg: h-96`, `xl: h-[400px]`, `full: h-screen`
-
-**Hooks:** `useFocusTrap`, `useScrollLock`, ESC key handler
-
-### MuiPopconfirm
-
-Positioned popover confirmation dialog.
-
-**Styling:**
-- No backdrop overlay (positioned near trigger element)
-- Paper surface with `shadow-xl`, `rounded-lg`
-- Scale transition (`scale-95` to `scale-100`)
-- Dynamic positioning via `calculatePosition()` function
-- Viewport boundary clamping (8px padding from edges)
-- MUI-style compact buttons (uppercase, tracking-wide)
-- z-index: `1500`
-
-**Placements:** 12 positions - `top`, `top-start`, `top-end`, `bottom`, `bottom-start`, `bottom-end`, `left`, `left-start`, `left-end`, `right`, `right-start`, `right-end`
-
-### MuiSheet
-
-Material Design bottom sheet with snap points and drag support.
-
-**Styling:**
-- Fixed overlay with `bg-black/50` backdrop
-- Paper surface with `rounded-t-2xl shadow-2xl`
-- Drag handle: 8px wide, 1px tall, gray rounded pill
-- Height-based snap (percentage of viewport)
-- 225ms slide-up transition
-- z-index: `1200`
-
-**Key behaviors:**
-- Drag-to-dismiss via `useDrag` hook
-- ESC key close
-- Backdrop click close
-- Snap to lower point or dismiss on downward drag
-- Snap to higher point on upward drag
-
-**Hooks:** `useFocusTrap`, `useScrollLock`, `useDrag`
-
-### MuiActionSheet
-
-Material Design action list bottom sheet.
-
-**Styling:**
-- Fixed overlay with `bg-black/50` backdrop
-- Separate Paper surfaces for action list and cancel button
-- MUI List item styling with left-aligned text and icons
-- Hover/active states: `hover:bg-gray-100`, `active:bg-gray-200`
-- Destructive items in `text-red-600`
-- Cancel button as separate `rounded-xl` Paper element
-- 225ms slide-up transition
-- z-index: `1200`
-
-**Hooks:** `useFocusTrap`, `useScrollLock`, ESC key handler
-
-### MuiAlert
-
-Inline alert with MUI Alert standard severity colors.
-
-**Styling:**
-- Outlined variant with colored border and tinted background
-- Default SVG icons per variant (filled icon style)
-- Slide-in animation (`-translate-y-2` to `translate-y-0`)
-- Dismiss button as circular IconButton
-- Action buttons with variant styling (primary, secondary, danger, link)
-
-**Variant backgrounds:**
-
-| Variant | Background | Border |
-|---------|-----------|--------|
-| `default` | `bg-gray-100` | `border-gray-300` |
-| `success` | `bg-green-50` | `border-green-300` |
-| `error` | `bg-red-50` | `border-red-300` |
-| `warning` | `bg-orange-50` | `border-orange-300` |
-| `info` | `bg-blue-50` | `border-blue-300` |
-
-### MuiLoading
-
-Circular progress spinner with multiple spinner types.
-
-**Styling:**
-- Inline-flex column layout with gap
-- SVG-based CircularProgress with `animate-spin`
-- Screen-reader-only label (`sr-only`)
-- Fullscreen mode with fixed backdrop and configurable opacity
-- z-index: `1300` (fullscreen only)
-
-**Spinner types:**
-
-| Type | Component | Description |
-|------|-----------|-------------|
-| `default` | `CircularProgress` | SVG dual-circle with dasharray |
-| `dots` | `DotsProgress` | 3 bouncing dots |
-| `bars` | `BarsProgress` | 5 pulsing vertical bars |
-| `ring` | `CircleSpinner` | CSS border-based spinner |
-| `pulse` | `CircularProgress` | Same as default |
-
-**Size styles:** `sm: w-5 h-5`, `md: w-10 h-10`, `lg: w-14 h-14`
-**Variants:** `primary` (blue), `secondary` (purple), `white`
-
-### MuiProgress
-
-Linear progress bar with determinate and indeterminate modes.
-
-**Styling:**
-- Full-width rounded track with tinted background
-- Colored fill bar with smooth width transition
-- Indeterminate mode uses `mui-indeterminate` keyframe animation
-- Label and percentage display above bar
-- 225ms opacity transition for show/hide
-
-**Size styles:** `sm: h-1`, `md: h-1.5`, `lg: h-2`
-
-**Variant colors:**
-
-| Variant | Bar Color | Track Color |
-|---------|-----------|-------------|
-| `default` | `bg-blue-600` | `bg-blue-200` |
-| `success` | `bg-green-600` | `bg-green-200` |
-| `warning` | `bg-orange-500` | `bg-orange-200` |
-| `error` | `bg-red-600` | `bg-red-200` |
-
-**ARIA:** `role="progressbar"`, `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-label`
-
-### MuiSkeleton
-
-Skeleton placeholder loader with wave animation.
-
-**Styling:**
-- Gray base color (`bg-gray-300 dark:bg-gray-700`)
-- Wave animation via pseudo-element with gradient overlay
-- Pulse animation via Tailwind `animate-pulse`
-
-**Shapes:**
-
-| Shape | Default Size | Description |
-|-------|-------------|-------------|
-| `text` | Full width, 16px height per line | Multi-line text placeholder |
-| `circle` | 40x40px | Avatar/icon circle |
-| `rectangle` | Full width, 100px height | Image/card rectangle |
-| `avatar` | Combined | Circle + two text lines |
-| `button` | 100x36px | Button placeholder |
-| `card` | Full width | Image + title + text composite |
-
-**Animation types:** `pulse`, `wave`, `none`
-
-### MuiResult
-
-Result/status page with MUI-style icons and layout.
-
-**Styling:**
-- Centered flex column with generous padding (`py-16 px-6`)
-- Large SVG icons (80x80px) colored per status
-- HTTP status codes (`404`, `403`, `500`) as large text
-- MUI Button styling for actions (uppercase, shadow, tracking-wide)
-
-**Status icons:**
-
-| Status | Icon |
-|--------|------|
-| `success` | Green checkmark circle |
-| `error` | Red exclamation circle |
-| `info` | Blue info circle |
-| `warning` | Orange warning triangle |
-| `404` | Large "404" text |
-| `403` | Large "403" text |
-| `500` | Large "500" text |
-
-### MuiConnection
-
-Online/offline status indicator styled as MUI Snackbar/Chip.
-
-**Styling:**
-- Fixed bottom-center positioning with `z-[1400]`
-- Pill-shaped indicator with shadow-lg
-- Green background when online, dark gray when offline
-- WiFi icon (online) and no-WiFi icon (offline)
-- Auto-dismiss online message after 3 seconds
-- Pulsing status dot
-
----
-
-## Animation System
-
-### Status Lifecycle
-
-All adapter components receive a `status` prop with the following lifecycle:
-
-```
-pending -> entering -> visible -> exiting -> removed
-```
-
-Components check `isVisible = status === 'visible' || status === 'entering'`
-and `isExiting = status === 'exiting'` to control CSS transitions.
-
-### Common Pattern
-
-```typescript
-const isVisible = status === 'visible' || status === 'entering';
-const isExiting = status === 'exiting';
-
-// Container: opacity transition
-className={cn(
-  'transition-opacity duration-225',
-  isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
-)}
-
-// Content: transform + opacity transition
-className={cn(
-  'transition-all duration-225 ease-out',
-  isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-)}
-```
-
-### Injected Keyframes
-
-```css
-/* Indeterminate progress bar */
-@keyframes mui-indeterminate {
-  0%   { left: -35%; right: 100%; }
-  60%  { left: 100%; right: -90%; }
-  100% { left: 100%; right: -90%; }
-}
-
-/* Skeleton wave animation */
-@keyframes mui-wave {
-  0%   { transform: translateX(-100%); }
-  50%  { transform: translateX(100%); }
-  100% { transform: translateX(100%); }
-}
-```
-
----
-
-## Shared Patterns
-
-### Component Template
-
-Every MUI adapter component follows a consistent pattern:
-
-1. **`memo` + `forwardRef`** wrapper for performance and ref forwarding
-2. **Props destructuring** with defaults matching MUI conventions
-3. **`isVisible` / `isExiting`** derived from `status` prop
-4. **ARIA attributes** appropriate to the component role
-5. **Tailwind CSS** classes with `cn()` for conditional merging
-6. **`data-testid`** prop for testing
-7. **`displayName`** set for React DevTools
-
-### Dialog Pattern (Modal, Confirm, Prompt)
-
-```
-Root (fixed inset-0, backdrop, z-1300)
-└── Paper (max-w-*, shadow-2xl, scale transition)
-    ├── Header (DialogTitle, close IconButton)
-    ├── Content (DialogContent, overflow)
-    └── Footer (DialogActions, flex justify-end)
-```
-
-Common hooks: `useFocusTrap`, `useScrollLock`, ESC key listener.
-
-### Sheet Pattern (Sheet, ActionSheet)
-
-```
-Root (fixed inset-0, z-1200)
-├── Backdrop (bg-black/50, opacity transition)
-└── Panel (bottom-0, translate-y transition)
-    ├── Handle (optional drag handle)
-    ├── Title (optional)
-    └── Content
-```
-
-Common hooks: `useFocusTrap`, `useScrollLock`, `useDrag` (Sheet only).
-
-### Button Styling
-
-Two main button styles are used across MUI adapter components:
-
-**Text Button (cancel actions):**
-```
-px-4 py-2 min-w-[64px] rounded
-text-sm font-medium uppercase tracking-wide
-text-blue-600 dark:text-blue-400
-hover:bg-blue-50 dark:hover:bg-blue-900/20
-```
-
-**Contained Button (confirm actions):**
-```
-px-4 py-2 min-w-[64px] rounded
-text-sm font-medium uppercase tracking-wide
-bg-blue-600 text-white hover:bg-blue-700
-shadow hover:shadow-md
-```
-
----
-
-## Module Exports
-
-From `src/adapters/mui/index.ts`:
-
-```typescript
-// Adapter object
-export { muiAdapter } from './index';
-export { MUI_ADAPTER_VERSION } from './index';
-
-// Individual components
-export { MuiToast } from './MuiToast';
-export { MuiToastContainer } from './MuiToastContainer';
-export { MuiModal } from './MuiModal';
-export { MuiLoading } from './MuiLoading';
-export { MuiAlert } from './MuiAlert';
-export { MuiProgress } from './MuiProgress';
-export { MuiConfirm } from './MuiConfirm';
-export { MuiBanner } from './MuiBanner';
-export { MuiDrawer } from './MuiDrawer';
-export { MuiPopconfirm } from './MuiPopconfirm';
-export { MuiSkeleton } from './MuiSkeleton';
-export { MuiResult } from './MuiResult';
-export { MuiPrompt } from './MuiPrompt';
-export { MuiSheet } from './MuiSheet';
-export { MuiActionSheet } from './MuiActionSheet';
-export { MuiConnection } from './MuiConnection';
-```
-
----
+Entry point: `omnifeedback/adapters/mui` (ESM and CJS). It exports `muiAdapter`,
+`MUI_ADAPTER_VERSION` and the 16 components (`MuiToast`, `MuiToastContainer`,
+`MuiModal`, `MuiLoading`, `MuiAlert`, `MuiProgress`, `MuiConfirm`, `MuiBanner`,
+`MuiDrawer`, `MuiPopconfirm`, `MuiSkeleton`, `MuiResult`, `MuiPrompt`,
+`MuiSheet`, `MuiActionSheet`, `MuiConnection`).
+
+## Styling and customisation
+
+Import `omnifeedback/styles.css`, or compile the classes with your own Tailwind
+v3 build through `omnifeedback/tailwind-preset` (add
+`./node_modules/omnifeedback/dist/**/*.js` to `content`). See
+`17-adapter-shadcn.md` for the two options in detail.
+
+**Colors** are fixed Tailwind palette classes close to MUI's default palette:
+primary `blue-*`, secondary `purple-*`, success `green-*`, warning
+`orange-*`, error `red-*`, info `sky-*`/`blue-*`. There are no CSS variables to
+retune, and a MUI `createTheme` palette does not reach these components. A
+different palette means a custom adapter (see `22-adapter-headless.md`), or
+`className` / `style` per call.
+
+`injectStyles()`, called once by `FeedbackProvider`, adds the indeterminate
+progress and skeleton wave keyframes, Material easing helper classes and a
+`#1976d2` focus outline.
+
+**Dark mode.** Surfaces have `dark:` variants (`gray-800` paper, darker tints).
+In the shipped stylesheet `dark:` applies inside a `.dark` ancestor, or when the
+OS prefers dark unless a `.light` ancestor opts out. A MUI theme with
+`palette.mode: 'dark'` has no effect by itself; also toggle `dark` on `<html>`.
+
+## Components
+
+| Component | Look |
+|-----------|------|
+| Toast | Snackbar / Paper: `rounded shadow-md p-4`. Without `theme`: white (`gray-800` in dark) paper with a colored icon. `light` / `dark`: fixed white or `gray-800`. `colored`: MUI filled (`<color>-600`, warning `orange-500`, white text). Uppercase text action, round close button. Icon only when passed; while `loading`, a small `CircularProgress`. |
+| ToastContainer | Fixed column, 24px from the edge, z-index 1400. See Limitations. |
+| Modal | Dialog: `rounded shadow-2xl`, title and right-aligned actions without dividers, corner close button when there is no title row, backdrop `bg-black/50`, z-index 1300. |
+| Loading | CircularProgress-style SVG spinner, plus `dots`, `bars`, `ring`, `pulse`; `secondary` is purple. Uppercase text cancel button. |
+| Alert | MUI standard Alert (`<color>-50` background, colored icon); `filled` is MUI's filled Alert (solid `<color>-600`, white text). `bordered` draws a full 1px border, not a left accent. 24px Material icons. |
+| Progress | LinearProgress: thin bar on a tinted track of the same color. CircularProgress via `ProgressRing`. Stripes supported. |
+| Confirm | Dialog with uppercase text cancel and contained confirm (shadow on hover); the confirm button shows a spinner while loading. |
+| Prompt | Outlined TextField: 2px border that turns blue on focus, small label above the field, uppercase buttons. |
+| Banner | AppBar-like solid `<color>-600` bar (default `gray-800`) with `shadow-md`; contained, outlined or text actions. |
+| Drawer | `shadow-2xl` panel at z-index 1200. |
+| Popconfirm | `rounded-lg shadow-xl` paper without border, shadowed arrow, orange warning icon, uppercase buttons, z-index 1500. |
+| Skeleton | `gray-300` / `gray-700` blocks; `pulse` or `wave`. |
+| Result | Filled Material status icons, uppercase contained buttons. Supports `size` and per-action `loading`, `disabled` and `icon`. |
+| Sheet | `rounded-t-2xl shadow-2xl` bottom sheet, at most 90% of the viewport with scrolling content; title accepts any React node. |
+| ActionSheet | `rounded-xl` list with left-aligned icon and label, separate cancel button. |
+| Connection | Snackbar-style card, green online, `gray-800` offline, Material wifi icon. |
+
+## Theme-specific behaviour and defaults
+
+- Overlays (Modal, Confirm, Prompt, Drawer, Sheet, ActionSheet): `bg-black/50`,
+  MUI's backdrop. A drawer's `overlayOpacity` sets `rgba(0, 0, 0, <opacity>)`;
+  `overlay: false` removes the backdrop.
+- Loading overlay: `rgba(0, 0, 0, backdropOpacity)` (hook default 0.5) at
+  z-index 1300, blurred by `blurAmount` (default `4px`) when `blur` is set.
+- Toast `showLeftBorder` adds a 4px accent in the variant color and is off
+  unless set. The countdown bar is the shared `ToastProgressBar`
+  (`bg-white/70` on `colored`).
+- Popconfirm: default `offset` 8px, flips to the opposite side when the
+  requested side overflows the viewport, clamps to an 8px margin, repositions on
+  scroll and resize, cancels on a pointer-down outside unless
+  `closeOnClickOutside: false`.
+- Unset visual options are not sent, so MUI defaults apply; Alert and Banner
+  receive the hook defaults (`bordered: true`, `filled: false`; `sticky`,
+  `fullWidth`, `centered`: `true`).
+- Behaviour shared by all themes lives in the containers: toast timer, pause on
+  hover and focus loss, countdown, toast stacking, drawer `push`, prompt
+  validation, connection banners.
 
 ## Accessibility
 
-All MUI adapter components implement proper ARIA attributes:
+- Modal, Drawer, Prompt, Sheet and ActionSheet: `role="dialog"`,
+  `aria-modal="true"`. Confirm and Popconfirm: `role="alertdialog"`; Confirm
+  sets `aria-busy` while loading.
+- Focus trap (`useFocusTrap`) and scroll lock (`useScrollLock`, off with
+  `preventScroll: false`) on Modal, Drawer, Confirm, Prompt, Sheet and
+  ActionSheet. Modal and Drawer honour `initialFocus` and `returnFocus`.
+- Escape closes only the topmost open overlay (a shared layer stack), so one
+  key press closes one layer; Modal and Drawer only when `closeOnEscape`.
+- Popconfirm traps focus while open and returns it to the trigger.
+- Title, description and error ids come from `useId`, so several dialogs can
+  be open at once. Sheet is labelled by its title; ActionSheet by its title
+  and description.
+- Banner: `role="alert"` for `warning` and `error`, `role="status"` otherwise.
+- Toast: `role="alert"` with `aria-live`. Alert: `role="alert"`. Loading:
+  `role="status"`, `aria-busy`. Progress: `role="progressbar"`.
+- MUI's ripple effect is not reproduced; buttons use hover and focus states.
 
-| Component | Role | Additional ARIA |
-|-----------|------|----------------|
-| `MuiToast` | `alert` | `aria-live`, `aria-atomic` |
-| `MuiToastContainer` | - | `aria-live="polite"`, `aria-label` |
-| `MuiBanner` | `banner` | `aria-live="polite"` |
-| `MuiModal` | `dialog` | `aria-modal`, `aria-labelledby` |
-| `MuiConfirm` | `alertdialog` | `aria-modal`, `aria-labelledby`, `aria-describedby` |
-| `MuiPrompt` | `dialog` | `aria-modal`, `aria-labelledby`, `aria-invalid` |
-| `MuiDrawer` | `dialog` | `aria-modal`, `aria-labelledby` |
-| `MuiPopconfirm` | `alertdialog` | `aria-modal`, `aria-labelledby`, `aria-describedby` |
-| `MuiSheet` | `dialog` | `aria-modal`, `aria-labelledby` |
-| `MuiActionSheet` | `dialog` | `aria-modal`, `aria-labelledby` |
-| `MuiAlert` | `alert` | - |
-| `MuiLoading` | `status` | `aria-live="polite"`, `aria-busy` |
-| `MuiProgress` | `progressbar` | `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, `aria-label` |
-| `MuiSkeleton` | - | `aria-hidden="true"` |
-| `MuiResult` | `status` | - |
-| `MuiConnection` | `status` | `aria-live="polite"` |
+## Testing
 
----
+Covered by the suites that run over all six themes: `src/adapters/adapters.test.tsx`
+(contract and behaviour), `src/adapters/parity.test.tsx` and
+`src/adapters/resultSheetParity.test.tsx` (every option changes output or
+behaviour), `src/components/containerParity.test.tsx` (containers pass every
+option; toast timing and drawer push), and Playwright in Chromium with
+`?adapter=mui` (`tests/e2e/adapters.spec.ts`, `tests/e2e/parity.spec.ts`).
 
-## Testing Checklist
+## Limitations
 
-### Adapter Integration
-
-- [ ] `muiAdapter` satisfies `IFeedbackAdapter` type
-- [ ] All 16 component slots are populated
-- [ ] `muiAdapter.name` is `'mui'`
-- [ ] `muiAdapter.version` matches `MUI_ADAPTER_VERSION`
-- [ ] `isDarkMode()` returns boolean
-- [ ] `isDarkMode()` returns `false` during SSR
-- [ ] `injectStyles()` creates style element in document head
-- [ ] `injectStyles()` is idempotent (only creates one style element)
-
-### Individual Components
-
-- [ ] Each component renders with `data-testid` prop
-- [ ] Each component responds to `status` prop transitions
-- [ ] Each component applies dark mode classes correctly
-- [ ] Dialogs (Modal, Confirm, Prompt) trap focus
-- [ ] Dialogs lock scroll when open
-- [ ] Dialogs close on ESC key
-- [ ] Sheets animate from bottom
-- [ ] Toast transitions use slide animation
-- [ ] Progress bar shows correct percentage width
-- [ ] Skeleton renders all 6 shape variants
-- [ ] Connection indicator auto-hides after reconnection
-
-### Visual Regression
-
-- [ ] Toast matches MUI Snackbar with left border
-- [ ] Modal matches MUI Dialog with elevation
-- [ ] Button text is uppercase with letter spacing
-- [ ] Colors match MUI default palette
-- [ ] Transitions use 225ms duration
-- [ ] Dark mode inverts colors correctly
-
----
-
-## Implementation Checklist
-
-- [x] Create `src/adapters/mui/index.ts` with adapter object and utilities
-- [x] Create `src/adapters/mui/MuiToast.tsx`
-- [x] Create `src/adapters/mui/MuiToastContainer.tsx`
-- [x] Create `src/adapters/mui/MuiBanner.tsx`
-- [x] Create `src/adapters/mui/MuiModal.tsx`
-- [x] Create `src/adapters/mui/MuiConfirm.tsx`
-- [x] Create `src/adapters/mui/MuiPrompt.tsx`
-- [x] Create `src/adapters/mui/MuiDrawer.tsx`
-- [x] Create `src/adapters/mui/MuiPopconfirm.tsx`
-- [x] Create `src/adapters/mui/MuiSheet.tsx`
-- [x] Create `src/adapters/mui/MuiActionSheet.tsx`
-- [x] Create `src/adapters/mui/MuiAlert.tsx`
-- [x] Create `src/adapters/mui/MuiLoading.tsx`
-- [x] Create `src/adapters/mui/MuiProgress.tsx`
-- [x] Create `src/adapters/mui/MuiSkeleton.tsx`
-- [x] Create `src/adapters/mui/MuiResult.tsx`
-- [x] Create `src/adapters/mui/MuiConnection.tsx`
-- [x] Implement `isDarkMode()` utility
-- [x] Implement `injectStyles()` with keyframe animations
-- [ ] Write unit tests for each component
-- [ ] Write integration test with FeedbackProvider
-- [ ] Test dark mode styling
-- [ ] Visual regression testing
-- [ ] Update IMPLEMENTATION.md
-
----
-
-## Common Pitfalls
-
-1. **No `@mui/material` dependency**: This adapter does not wrap actual MUI
-   components. It recreates the visual design using Tailwind CSS. Do not import
-   from `@mui/material`.
-
-2. **`injectStyles()` must be called**: The adapter includes an `injectStyles`
-   method that must be called during initialization to inject keyframe
-   animations. Without it, indeterminate progress and skeleton wave animations
-   will not work.
-
-3. **Duration class `duration-225`**: Tailwind does not include `duration-225`
-   by default. This must be configured in `tailwind.config.js` or the styles
-   will fall back to no transition.
-
-4. **Z-index conflicts**: MUI adapter uses z-index values 1200-1500. Ensure your
-   application does not use conflicting z-index values in this range.
-
-5. **Dark mode detection**: The `isDarkMode()` function checks for the `dark`
-   class on `document.documentElement`. This follows the Tailwind dark mode
-   convention (`darkMode: 'class'`). It will not work with `darkMode: 'media'`
-   unless the system preference matches.
-
-6. **SSR safety**: All components guard against SSR by checking `typeof window`
-   and `typeof document` before accessing browser APIs.
-
----
-
-## Notes
-
-- All components use `memo` and `forwardRef` for optimal React performance.
-- The adapter is designed to be tree-shakeable: unused components are not
-  bundled if only the adapter object is imported.
-- Button styling follows MUI conventions: uppercase text, `tracking-wide`
-  letter spacing, `min-w-[64px]`, and `text-sm font-medium`.
-- The adapter version (`MUI_ADAPTER_VERSION`) is exported separately for
-  programmatic version checking.
-- For a `@mui/material`-based adapter that wraps actual MUI components, a
-  separate `mui-native` adapter could be created in the future.
-- The shadcn adapter (`design/17-adapter-shadcn.md`) follows the same
-  architectural pattern and can be used as a reference for creating additional
-  adapters.
+- Colors are fixed palette classes; a MUI theme does not recolor them.
+- No ripple, no floating label on the prompt input.
+- Confirm and Prompt always cancel on a backdrop click.
+- `MuiToastContainer` and `MuiConnection` are exported for standalone
+  use but are not part of the adapter contract, and the provider never
+  renders them: OmniFeedback positions and stacks toasts itself, and
+  `useConnection` reports through `MuiBanner`. Render them directly when
+  you want a theme-styled toast stack or a connection indicator of your own.
