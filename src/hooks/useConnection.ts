@@ -6,6 +6,7 @@
 
 import { useCallback, useContext, useEffect, useState, useRef } from 'react';
 import { FeedbackContext } from '../providers/FeedbackProvider';
+import type { FeedbackManager } from '../core/FeedbackManager';
 import type { IConnectionOptions } from '../core/types';
 
 /**
@@ -55,8 +56,69 @@ const DEFAULT_OPTIONS: IConnectionOptions = {
 };
 
 /**
+ * Automatic connection banners shared by every hook instance of one manager.
+ * `useFeedback()` runs `useConnection()` too, so many instances can be mounted
+ * at once; they all hear the same `online` / `offline` events and must show a
+ * single banner per change.
+ */
+interface ISharedConnectionBanners {
+  /** Hook instances mounted for this manager */
+  instances: number;
+  /** Offline banner shown by an instance, if any */
+  offlineBannerId: string | null;
+  /** Online banner shown by an instance, if any */
+  onlineBannerId: string | null;
+  /** An offline banner was shown and its online banner is still owed */
+  awaitingOnline: boolean;
+}
+
+const sharedBanners = new WeakMap<FeedbackManager, ISharedConnectionBanners>();
+
+/**
+ * Get (or create) the shared banner state for a manager
+ */
+function getSharedBanners(manager: FeedbackManager): ISharedConnectionBanners {
+  let shared = sharedBanners.get(manager);
+  if (!shared) {
+    shared = { instances: 0, offlineBannerId: null, onlineBannerId: null, awaitingOnline: false };
+    sharedBanners.set(manager, shared);
+  }
+  return shared;
+}
+
+/**
+ * Whether a banner id still points at a banner that is on screen
+ */
+function isBannerActive(manager: FeedbackManager, id: string | null): boolean {
+  if (!id) {
+    return false;
+  }
+  const item = manager.get(id);
+  return item !== undefined && item.status !== 'exiting' && item.status !== 'removed';
+}
+
+/**
+ * Remove the shared banner stored under `key`, if any
+ */
+function removeSharedBanner(
+  manager: FeedbackManager,
+  shared: ISharedConnectionBanners,
+  key: 'offlineBannerId' | 'onlineBannerId'
+): void {
+  const id = shared[key];
+  if (id) {
+    manager.remove(id);
+    shared[key] = null;
+  }
+}
+
+/**
  * useConnection hook
  * Monitors network connectivity and provides offline handling
+ *
+ * Every instance tracks the state and runs its own callbacks and queue, but
+ * the automatic offline and online banners are shared per provider: however
+ * many instances are mounted, one connection change shows one banner.
  *
  * @param options - Optional connection options (merged with provider options)
  * @returns Connection management methods
@@ -102,21 +164,15 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
   mergedOptionsRef.current = { ...DEFAULT_OPTIONS, ...options };
 
   // State
-  const [isOnline, setIsOnline] = useState<boolean>(() => {
-    // SSR-safe initial value
-    if (typeof navigator !== 'undefined') {
-      return navigator.onLine;
-    }
-    return true;
-  });
+  // Starts online on the server and on the client alike (no hydration
+  // mismatch); the mount effect reads navigator.onLine and switches to offline.
+  const [isOnline, setIsOnline] = useState<boolean>(true);
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [offlineStartTime, setOfflineStartTime] = useState<number | null>(null);
 
   // Refs for cleanup and state persistence
   const actionQueueRef = useRef<QueuedAction[]>([]);
   const pingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const offlineBannerIdRef = useRef<string | null>(null);
-  const reconnectingBannerIdRef = useRef<string | null>(null);
   const isOnlineRef = useRef(isOnline);
 
   // Keep ref in sync with state for use in effects without re-subscribing
@@ -136,26 +192,6 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
       pingIntervalRef.current = null;
     }
   }, []);
-
-  /**
-   * Remove offline banner
-   */
-  const removeOfflineBanner = useCallback(() => {
-    if (offlineBannerIdRef.current) {
-      manager.remove(offlineBannerIdRef.current);
-      offlineBannerIdRef.current = null;
-    }
-  }, [manager]);
-
-  /**
-   * Remove reconnecting banner
-   */
-  const removeReconnectingBanner = useCallback(() => {
-    if (reconnectingBannerIdRef.current) {
-      manager.remove(reconnectingBannerIdRef.current);
-      reconnectingBannerIdRef.current = null;
-    }
-  }, [manager]);
 
   /**
    * Process queued actions
@@ -200,14 +236,17 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
     setIsReconnecting(false);
     setOfflineStartTime(null);
 
-    // Clear intervals and banners
     clearPingInterval();
-    removeOfflineBanner();
-    removeReconnectingBanner();
 
-    // Show online banner if enabled
-    if (mergedOptionsRef.current.enabled) {
-      manager.add('banner', {
+    // Banners are shared: the first instance to see the change swaps them
+    const shared = getSharedBanners(manager);
+    removeSharedBanner(manager, shared, 'offlineBannerId');
+
+    // Show the online banner once per offline banner, if enabled
+    if (mergedOptionsRef.current.enabled && shared.awaitingOnline) {
+      shared.awaitingOnline = false;
+      removeSharedBanner(manager, shared, 'onlineBannerId');
+      shared.onlineBannerId = manager.add('banner', {
         message: mergedOptionsRef.current.onlineMessage ?? 'Connection restored!',
         variant: 'success',
         position: mergedOptionsRef.current.position ?? 'top',
@@ -221,13 +260,7 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
 
     // Callback
     mergedOptionsRef.current.onOnline?.();
-  }, [
-    manager,
-    clearPingInterval,
-    removeOfflineBanner,
-    removeReconnectingBanner,
-    processQueue,
-  ]);
+  }, [manager, clearPingInterval, processQueue]);
 
   /**
    * Start ping interval for reconnection check
@@ -238,8 +271,8 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
     const interval = mergedOptionsRef.current.pingInterval ?? 5000;
 
     pingIntervalRef.current = setInterval(() => {
-      // Show reconnecting state if enabled
-      if (mergedOptionsRef.current.showReconnecting && !reconnectingBannerIdRef.current) {
+      // Reconnecting state (no banner; see showReconnecting() for one)
+      if (mergedOptionsRef.current.showReconnecting) {
         setIsReconnecting(true);
         mergedOptionsRef.current.onReconnecting?.();
       }
@@ -261,16 +294,18 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
     setIsOnline(false);
     setOfflineStartTime(Date.now());
 
-    // Show offline banner if enabled
-    if (mergedOptionsRef.current.enabled) {
-      const bannerId = manager.add('banner', {
+    // Show the shared offline banner if enabled and no instance shows it yet
+    const shared = getSharedBanners(manager);
+    if (mergedOptionsRef.current.enabled && !isBannerActive(manager, shared.offlineBannerId)) {
+      removeSharedBanner(manager, shared, 'onlineBannerId');
+      shared.offlineBannerId = manager.add('banner', {
         message: mergedOptionsRef.current.offlineMessage ?? 'You are offline.',
         variant: 'warning',
         position: mergedOptionsRef.current.position ?? 'top',
         dismissible: false,
         duration: 0, // Don't auto-dismiss
       });
-      offlineBannerIdRef.current = bannerId;
+      shared.awaitingOnline = true;
     }
 
     // Start ping interval
@@ -386,11 +421,15 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
       handleOffline();
     };
 
+    const shared = getSharedBanners(manager);
+    shared.instances += 1;
+
     window.addEventListener('online', onlineHandler);
     window.addEventListener('offline', offlineHandler);
 
-    // Check initial state
-    if (!navigator.onLine && isOnlineRef.current) {
+    // Already offline at mount: behave like an offline event (shared banner
+    // once per manager, ping, this instance's onOffline)
+    if (!navigator.onLine) {
       handleOffline();
     }
 
@@ -398,11 +437,16 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
       window.removeEventListener('online', onlineHandler);
       window.removeEventListener('offline', offlineHandler);
       clearPingInterval();
-      removeOfflineBanner();
-      removeReconnectingBanner();
+
+      // The last instance takes the automatic banners with it
+      shared.instances -= 1;
+      if (shared.instances <= 0) {
+        removeSharedBanner(manager, shared, 'offlineBannerId');
+        removeSharedBanner(manager, shared, 'onlineBannerId');
+        sharedBanners.delete(manager);
+      }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handleOnline, handleOffline, clearPingInterval, removeOfflineBanner, removeReconnectingBanner]);
+  }, [manager, handleOnline, handleOffline, clearPingInterval]);
 
   return {
     isOnline,

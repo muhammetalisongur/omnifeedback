@@ -143,7 +143,8 @@ export function useToast(): IUseToastReturn {
         variant: 'default',
         duration: 0,
         dismissible: false,
-        icon: undefined, // Will use loading icon
+        // Spinner instead of the variant icon until the toast is updated
+        loading: true,
         ...options,
       }),
     [show]
@@ -154,7 +155,8 @@ export function useToast(): IUseToastReturn {
    */
   const dismiss = useCallback(
     (id: string): void => {
-      manager.remove(id);
+      // Explicit dismissal: calls the toast's onDismiss once
+      manager.dismiss(id);
     },
     [manager]
   );
@@ -190,33 +192,51 @@ export function useToast(): IUseToastReturn {
         variant: 'default',
         duration: 0,
         dismissible: false,
+        loading: true,
         ...options.options,
       });
 
+      /**
+       * Turn the loading toast into the result in place: the spinner goes,
+       * the variant icon comes, and auto-dismiss starts from now (the
+       * caller's duration, else the default). If the loading toast is
+       * already gone, show the result as a new toast.
+       */
+      const settle = (variant: 'success' | 'error', message: string): void => {
+        const result: IToastOptions = {
+          dismissible: true,
+          ...options.options,
+          message,
+          variant,
+          loading: false,
+          duration: options.options?.duration ?? manager.getConfig().defaultDuration,
+        };
+        const current = manager.get(loadingId);
+        if (current && current.status !== 'exiting' && current.status !== 'removed') {
+          manager.update(loadingId, result);
+        } else {
+          show(result);
+        }
+      };
+
       try {
         const result = await promiseToResolve;
-        dismiss(loadingId);
-
         const successMessage =
           typeof options.success === 'function'
             ? options.success(result)
             : options.success;
-
-        success(successMessage, options.options);
+        settle('success', successMessage);
         return result;
       } catch (err) {
-        dismiss(loadingId);
-
         const errorMessage =
           typeof options.error === 'function'
             ? options.error(err as Error)
             : options.error;
-
-        error(errorMessage, options.options);
+        settle('error', errorMessage);
         throw err;
       }
     },
-    [show, dismiss, success, error]
+    [show, manager]
   );
 
   return {

@@ -4,7 +4,8 @@
 
 import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
-import type { IAdapterResultProps, ResultStatus } from '../types';
+import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
+import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
 
 /**
  * Default icons
@@ -80,6 +81,15 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
 };
 
 /**
+ * Spacing and title size per result size
+ */
+const sizeClasses: Record<AdapterResultSize, { container: string; title: string }> = {
+  sm: { container: 'py-8 px-4', title: 'text-lg' },
+  md: { container: 'py-12 px-4', title: 'text-xl' },
+  lg: { container: 'py-16 px-6', title: 'text-2xl' },
+};
+
+/**
  * ShadcnResult component
  */
 export const ShadcnResult = memo(
@@ -95,6 +105,7 @@ export const ShadcnResult = memo(
       className,
       style,
       testId,
+      size = 'md',
     } = props;
 
     const isVisible = status === 'visible' || status === 'entering';
@@ -105,8 +116,10 @@ export const ShadcnResult = memo(
         ref={ref}
         role="status"
         data-testid={testId}
+        data-result-size={size}
         className={cn(
-          'flex flex-col items-center justify-center py-12 px-4 text-center',
+          'flex flex-col items-center justify-center text-center',
+          sizeClasses[size].container,
           'transition-opacity duration-200',
           isVisible ? 'opacity-100' : 'opacity-0',
           className
@@ -115,7 +128,7 @@ export const ShadcnResult = memo(
       >
         {displayIcon && <div className="mb-6">{displayIcon}</div>}
 
-        <h2 className="text-xl font-semibold mb-2">{title}</h2>
+        <h2 className={cn('font-semibold mb-2', sizeClasses[size].title)}>{title}</h2>
 
         {subtitle && (
           <p className="text-muted-foreground max-w-md mb-6">{subtitle}</p>
@@ -130,8 +143,9 @@ export const ShadcnResult = memo(
                 key={index}
                 type="button"
                 onClick={action.onClick}
+                {...resultActionState(action)}
                 className={cn(
-                  'inline-flex items-center justify-center rounded-md text-sm font-medium',
+                  'inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium',
                   'ring-offset-background transition-colors',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                   'disabled:pointer-events-none disabled:opacity-50',
@@ -142,13 +156,13 @@ export const ShadcnResult = memo(
                     'bg-secondary text-secondary-foreground hover:bg-secondary/80',
                   action.variant === 'danger' &&
                     'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-                  action.variant === 'link' &&
+                  (action.variant === 'link' || action.variant === 'ghost') &&
                     'text-primary underline-offset-4 hover:underline',
                   !action.variant &&
                     'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 )}
               >
-                {action.label}
+                <ResultActionContent action={action} />
               </button>
             ))}
           </div>

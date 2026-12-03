@@ -10,11 +10,14 @@ import {
   useEffect,
   useRef,
   useCallback,
+  useId,
 } from 'react';
 import type React from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { calculatePosition, getArrowStyles } from '../../utils/positioning';
 import type { FeedbackStatus, PopconfirmPlacement } from '../../core/types';
+import { Z_INDEX } from '../../utils/constants';
 
 /**
  * Popconfirm component props
@@ -150,7 +153,14 @@ export const Popconfirm = memo(
       testId,
     } = props;
 
+    // Unique per instance, so the popover is labelled with or without a testId
+    const baseId = useId();
+    const titleId = `${baseId}-title`;
+    const messageId = `${baseId}-message`;
+
     const popconfirmRef = useRef<HTMLDivElement>(null);
+    const confirmButtonRef = useRef<HTMLButtonElement>(null);
+    const isOpen = status === 'entering' || status === 'visible';
     const [position, setPosition] = useState({ top: 0, left: 0 });
     const [actualPlacement, setActualPlacement] = useState(placement);
     const [isVisible, setIsVisible] = useState(false);
@@ -222,6 +232,31 @@ export const Popconfirm = memo(
     }, [status]);
 
     /**
+     * Focus the confirm button while open (as the themes do) and hand focus
+     * back to the trigger on close, unless the user already moved it elsewhere
+     */
+    useEffect(() => {
+      if (!isOpen) {return undefined;}
+
+      // The popover node of this open phase: on unmount React clears the ref
+      // before this cleanup runs, so read it now
+      const popover = popconfirmRef.current;
+      const raf = requestAnimationFrame(() => {
+        confirmButtonRef.current?.focus({ preventScroll: true });
+      });
+
+      return () => {
+        cancelAnimationFrame(raf);
+        const active = document.activeElement;
+        const focusWasInside =
+          !active || active === document.body || (popover?.contains(active) ?? false);
+        if (focusWasInside) {
+          getTargetElement()?.focus({ preventScroll: true });
+        }
+      };
+    }, [isOpen, getTargetElement]);
+
+    /**
      * Click outside handler
      */
     useEffect(() => {
@@ -246,17 +281,8 @@ export const Popconfirm = memo(
     /**
      * ESC key handler
      */
-    useEffect(() => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isOpen, true, onCancel);
 
     // Get arrow styles based on actual placement
     const arrowStyles = getArrowStyles(actualPlacement);
@@ -283,13 +309,13 @@ export const Popconfirm = memo(
         }}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby={title && testId ? `${testId}-title` : undefined}
-        aria-describedby={testId ? `${testId}-message` : undefined}
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={messageId}
         data-testid={testId}
         data-status={status}
         data-placement={actualPlacement}
         className={cn(
-          'fixed z-[10000] bg-white dark:bg-gray-800 rounded-lg shadow-lg',
+          'fixed bg-white dark:bg-gray-800 rounded-lg shadow-lg',
           'border border-gray-200 dark:border-gray-700',
           'p-4 min-w-[200px] max-w-[300px]',
           'transition-all duration-150',
@@ -297,6 +323,7 @@ export const Popconfirm = memo(
           className
         )}
         style={{
+          zIndex: Z_INDEX.POPCONFIRM,
           top: position.top,
           left: position.left,
           ...style,
@@ -332,7 +359,7 @@ export const Popconfirm = memo(
             {/* Title */}
             {title && (
               <h3
-                id={testId ? `${testId}-title` : undefined}
+                id={titleId}
                 className="font-semibold text-sm text-gray-900 dark:text-gray-100 mb-1"
                 data-testid={testId ? `${testId}-title-text` : undefined}
               >
@@ -342,7 +369,7 @@ export const Popconfirm = memo(
 
             {/* Message */}
             <p
-              id={testId ? `${testId}-message` : undefined}
+              id={messageId}
               className="text-sm text-gray-600 dark:text-gray-400 mb-3"
               data-testid={testId ? `${testId}-message-text` : undefined}
             >
@@ -370,6 +397,7 @@ export const Popconfirm = memo(
               </button>
 
               <button
+                ref={confirmButtonRef}
                 type="button"
                 onClick={onConfirm}
                 className={cn(

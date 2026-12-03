@@ -4,7 +4,7 @@
  */
 
 import { memo, useCallback } from 'react';
-import { createFeedbackPortal } from '../../utils/portal';
+import { createFeedbackPortal, FeedbackLayer } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { FeedbackManager } from '../../core/FeedbackManager';
 import { useAdapter } from '../../hooks/useAdapter';
@@ -12,23 +12,22 @@ import { Drawer } from './Drawer';
 import type { IDrawerProps } from './Drawer';
 import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterDrawerProps } from '../../adapters/types';
+import { pickDefined } from '../../utils/pickDefined';
+import { AdapterDrawerFrame } from './AdapterDrawerFrame';
+import { Z_INDEX } from '../../utils/constants';
 
 /**
  * Build drawer props from feedback item
  * Handles exactOptionalPropertyTypes compliance
  */
-const buildDrawerProps = (drawer: IFeedbackItem<'drawer'>, index: number): IDrawerProps => {
+const buildDrawerProps = (drawer: IFeedbackItem<'drawer'>): IDrawerProps => {
   const options = drawer.options;
 
   return {
     content: options.content,
     status: drawer.status,
-    onRequestClose: () => {
-      const manager = FeedbackManager.getInstance();
-      // Call onClose callback if provided
-      options.onClose?.();
-      manager.remove(drawer.id);
-    },
+    // The manager calls onClose once when the drawer starts leaving
+    onRequestClose: () => FeedbackManager.getInstance().remove(drawer.id),
     testId: options.testId ?? `drawer-${drawer.id}`,
     // Optional props - only include if defined
     ...(options.title !== undefined && { title: options.title }),
@@ -42,13 +41,10 @@ const buildDrawerProps = (drawer: IFeedbackItem<'drawer'>, index: number): IDraw
     ...(options.closable !== undefined && { closable: options.closable }),
     ...(options.footer !== undefined && { footer: options.footer }),
     ...(options.preventScroll !== undefined && { preventScroll: options.preventScroll }),
+    ...pickDefined(options, ['initialFocus', 'returnFocus']),
     ...(options.push !== undefined && { push: options.push }),
     ...(options.className !== undefined && { className: options.className }),
-    // Increment z-index for nested drawers
-    style: {
-      ...options.style,
-      zIndex: 9990 + index,
-    },
+    ...(options.style !== undefined && { style: options.style }),
   };
 };
 
@@ -85,9 +81,8 @@ export const DrawerContainer = memo(function DrawerContainer() {
     <>
       {drawers.map((drawer, index) => {
         if (adapter) {
-          const AdapterDrawer = adapter.DrawerComponent;
           const opts = drawer.options;
-          const coreProps = buildDrawerProps(drawer, index);
+          const coreProps = buildDrawerProps(drawer);
           const adapterProps: IAdapterDrawerProps = {
             content: opts.content,
             placement: opts.position ?? 'right',
@@ -100,12 +95,25 @@ export const DrawerContainer = memo(function DrawerContainer() {
             ...(opts.title !== undefined && { title: opts.title }),
             ...(opts.footer !== undefined && { footer: opts.footer }),
             ...(opts.className !== undefined && { className: opts.className }),
-            style: { ...opts.style, zIndex: 9990 + index },
+            ...(opts.style !== undefined && { style: opts.style }),
             ...(opts.testId !== undefined && { testId: opts.testId }),
+            ...pickDefined(opts, ['customSize', 'overlay', 'overlayOpacity', 'preventScroll', 'initialFocus', 'returnFocus']),
           };
-          return <AdapterDrawer key={drawer.id} {...adapterProps} />;
+          return (
+            <FeedbackLayer key={drawer.id} layer="drawer" zIndex={Z_INDEX.DRAWER + index}>
+              <AdapterDrawerFrame
+                component={adapter.DrawerComponent}
+                adapterProps={adapterProps}
+                push={opts.push ?? false}
+              />
+            </FeedbackLayer>
+          );
         }
-        return <Drawer key={drawer.id} {...buildDrawerProps(drawer, index)} />;
+        return (
+          <FeedbackLayer key={drawer.id} layer="drawer" zIndex={Z_INDEX.DRAWER + index}>
+            <Drawer {...buildDrawerProps(drawer)} />
+          </FeedbackLayer>
+        );
       })}
     </>,
     document.body

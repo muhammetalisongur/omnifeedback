@@ -127,7 +127,7 @@ describe('Integration: Toast Lifecycle', () => {
     it('should track full lifecycle: pending -> entering -> visible -> exiting -> removed', () => {
       const config = manager.getConfig();
       const duration = 2000;
-      const statusChanges: Array<{ from: FeedbackStatus; to: FeedbackStatus }> = [];
+      const statusChanges: { from: FeedbackStatus; to: FeedbackStatus }[] = [];
 
       manager.on('feedback:statusChanged', (payload) => {
         statusChanges.push({ from: payload.from, to: payload.to });

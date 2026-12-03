@@ -225,27 +225,26 @@ export function useBanner(): IUseBannerReturn {
   const hide = useCallback(
     (id: string): void => {
       const banner = manager.get(id);
-      if (banner) {
-        const options = banner.options as IBannerOptions;
-
-        // Remember dismiss if specified
-        if (options.rememberDismiss && isLocalStorageAvailable()) {
-          try {
-            localStorage.setItem(
-              STORAGE_PREFIX + options.rememberDismiss,
-              'true'
-            );
-          } catch {
-            // Ignore errors
-          }
-        }
-
-        // Call onDismiss callback
-        options.onDismiss?.();
-
-        // Remove from manager
-        manager.remove(id);
+      // Only a live banner: a second hide() must not call onDismiss again
+      if (!banner || banner.status === 'exiting' || banner.status === 'removed') {
+        return;
       }
+      const options = banner.options as IBannerOptions;
+
+      // Remember the dismissal (user or hide(id) only, never auto-dismiss)
+      if (options.rememberDismiss && isLocalStorageAvailable()) {
+        try {
+          localStorage.setItem(
+            STORAGE_PREFIX + options.rememberDismiss,
+            'true'
+          );
+        } catch {
+          // Ignore errors
+        }
+      }
+
+      // Calls onDismiss once, then removes the banner
+      manager.dismiss(id);
     },
     [manager]
   );

@@ -5,7 +5,8 @@
 
 import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
-import type { IAdapterResultProps, ResultStatus } from '../types';
+import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
+import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
 
 /**
  * Default icons for result statuses
@@ -89,6 +90,15 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
 };
 
 /**
+ * Spacing and title size per result size
+ */
+const sizeClasses: Record<AdapterResultSize, { container: string; title: string }> = {
+  sm: { container: 'py-8 px-4', title: 'text-lg' },
+  md: { container: 'py-12 px-4', title: 'text-xl' },
+  lg: { container: 'py-16 px-6', title: 'text-2xl' },
+};
+
+/**
  * MantineResult component
  * Renders a result/status page
  */
@@ -105,6 +115,7 @@ export const MantineResult = memo(
       className,
       style,
       testId,
+      size = 'md',
     } = props;
 
     const isVisible = status === 'visible' || status === 'entering';
@@ -115,8 +126,10 @@ export const MantineResult = memo(
         ref={ref}
         role="status"
         data-testid={testId}
+        data-result-size={size}
         className={cn(
-          'flex flex-col items-center justify-center py-12 px-4 text-center',
+          'flex flex-col items-center justify-center text-center',
+          sizeClasses[size].container,
           'transition-opacity duration-200',
           isVisible ? 'opacity-100' : 'opacity-0',
           className
@@ -127,7 +140,7 @@ export const MantineResult = memo(
         {displayIcon && <div className="mb-6">{displayIcon}</div>}
 
         {/* Title */}
-        <h2 className="text-xl font-semibold text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] mb-2 font-[var(--mantine-font-family)]">
+        <h2 className={cn('font-semibold text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] mb-2 font-[var(--mantine-font-family)]', sizeClasses[size].title)}>
           {title}
         </h2>
 
@@ -149,7 +162,10 @@ export const MantineResult = memo(
                 key={index}
                 type="button"
                 onClick={action.onClick}
+                {...resultActionState(action)}
                 className={cn(
+                  'inline-flex items-center justify-center gap-2',
+                  'disabled:opacity-50 disabled:cursor-not-allowed',
                   'px-4 py-2 rounded-md font-medium transition-colors font-[var(--mantine-font-family)]',
                   action.variant === 'primary' &&
                     'bg-[var(--mantine-color-blue-6)] text-white hover:bg-[var(--mantine-color-blue-7)]',
@@ -157,13 +173,13 @@ export const MantineResult = memo(
                     'bg-[var(--mantine-color-gray-1)] dark:bg-[var(--mantine-color-dark-5)] text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)] hover:bg-[var(--mantine-color-gray-2)] dark:hover:bg-[var(--mantine-color-dark-4)]',
                   action.variant === 'danger' &&
                     'bg-[var(--mantine-color-red-6)] text-white hover:bg-[var(--mantine-color-red-7)]',
-                  action.variant === 'link' &&
+                  (action.variant === 'link' || action.variant === 'ghost') &&
                     'text-[var(--mantine-color-blue-6)] dark:text-[var(--mantine-color-blue-4)] hover:underline',
                   !action.variant &&
                     'bg-[var(--mantine-color-gray-1)] dark:bg-[var(--mantine-color-dark-5)] text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)] hover:bg-[var(--mantine-color-gray-2)] dark:hover:bg-[var(--mantine-color-dark-4)]'
                 )}
               >
-                {action.label}
+                <ResultActionContent action={action} />
               </button>
             ))}
           </div>

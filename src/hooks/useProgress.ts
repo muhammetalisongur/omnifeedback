@@ -36,6 +36,18 @@ export interface IUseProgressReturn {
 }
 
 /**
+ * Delay before a completed progress is removed (ms)
+ */
+const COMPLETE_REMOVE_DELAY = 500;
+
+/**
+ * Whether a progress already reached its max (onComplete has fired)
+ */
+function isComplete(options: IProgressOptions): boolean {
+  return options.value >= (options.max ?? 100);
+}
+
+/**
  * Default options for progress indicators
  */
 const DEFAULT_OPTIONS: Partial<IProgressOptions> = {
@@ -113,15 +125,16 @@ export function useProgress(): IUseProgressReturn {
       if (indicator) {
         const currentOptions = indicator.options as IProgressOptions;
         const max = options?.max ?? currentOptions.max ?? 100;
+        const wasComplete = isComplete(currentOptions);
 
         manager.update(id, {
           value,
           ...options,
         });
 
-        // Check if complete
-        if (value >= max && currentOptions.onComplete) {
-          currentOptions.onComplete();
+        // onComplete fires once, when the value first reaches max
+        if (!wasComplete && value >= max) {
+          currentOptions.onComplete?.();
         }
       }
     },
@@ -135,17 +148,19 @@ export function useProgress(): IUseProgressReturn {
       if (indicator) {
         const options = indicator.options as IProgressOptions;
         const max = options.max ?? 100;
+        const wasComplete = isComplete(options);
 
         // Set to max value
         manager.update(id, { value: max, indeterminate: false });
 
-        // Call onComplete callback
-        options.onComplete?.();
+        // onComplete fires once: not again if update() already reached max
+        if (!wasComplete) {
+          options.onComplete?.();
+        }
 
-        // Remove after a short delay
-        setTimeout(() => {
-          manager.remove(id);
-        }, 500);
+        // Remove after a short delay. The manager owns the timer: it is
+        // cleared on remove(), on unmount, and when the id is reused.
+        manager.removeAfter(id, COMPLETE_REMOVE_DELAY);
       }
     },
     [manager]

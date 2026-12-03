@@ -1,15 +1,14 @@
 /**
  * Mantine adapter exports
- * Provides integration with Mantine UI components and design system
- *
- * This adapter uses Mantine CSS variables for consistent theming.
+ * A Mantine-styled theme built with Tailwind classes that read Mantine v7 CSS
+ * variables. It does not use or require @mantine/core; a real Mantine theme on
+ * the page overrides the default variables injected here.
  */
 
 import type { IFeedbackAdapter } from '../types';
 
 // Component imports
 import { MantineToast } from './MantineToast';
-import { MantineToastContainer } from './MantineToastContainer';
 import { MantineModal } from './MantineModal';
 import { MantineLoading } from './MantineLoading';
 import { MantineAlert } from './MantineAlert';
@@ -23,7 +22,6 @@ import { MantineResult } from './MantineResult';
 import { MantinePrompt } from './MantinePrompt';
 import { MantineSheet } from './MantineSheet';
 import { MantineActionSheet } from './MantineActionSheet';
-import { MantineConnection } from './MantineConnection';
 
 /**
  * Mantine adapter version
@@ -32,7 +30,7 @@ export const MANTINE_ADAPTER_VERSION = '1.0.0';
 
 /**
  * Mantine adapter implementation
- * Uses Mantine CSS variables for theming
+ * Mantine look via Mantine CSS variables; no Mantine components involved
  */
 export const mantineAdapter: IFeedbackAdapter = {
   name: 'mantine',
@@ -40,7 +38,6 @@ export const mantineAdapter: IFeedbackAdapter = {
 
   // Notification Components
   ToastComponent: MantineToast,
-  ToastContainerComponent: MantineToastContainer,
   BannerComponent: MantineBanner,
 
   // Dialog Components
@@ -62,17 +59,8 @@ export const mantineAdapter: IFeedbackAdapter = {
   ResultComponent: MantineResult,
 
   // Status Components
-  ConnectionComponent: MantineConnection,
 
   // Utility Functions
-  isDarkMode: () => {
-    if (typeof document === 'undefined') {return false;}
-    return (
-      document.documentElement.getAttribute('data-mantine-color-scheme') === 'dark' ||
-      document.documentElement.classList.contains('dark') ||
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    );
-  },
 
   injectStyles: () => {
     if (typeof document === 'undefined') {return;}
@@ -83,22 +71,10 @@ export const mantineAdapter: IFeedbackAdapter = {
     const style = document.createElement('style');
     style.id = styleId;
     style.textContent = `
-      /* Indeterminate progress animation */
-      @keyframes indeterminate {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(200%); }
-      }
-
-      /* Shimmer animation for skeletons */
-      @keyframes shimmer {
-        0% { background-position: -200% 0; }
-        100% { background-position: 200% 0; }
-      }
-
-      .animate-indeterminate {
-        animation: indeterminate 1.5s ease-in-out infinite;
-      }
-
+      /*
+       * Highlight band for the skeleton wave. The shimmer keyframes and the
+       * indeterminate bar animation come from the shipped stylesheet.
+       */
       .animate-shimmer {
         background: linear-gradient(
           90deg,
@@ -206,14 +182,7 @@ export const mantineAdapter: IFeedbackAdapter = {
     document.head.appendChild(style);
 
   },
-
-  animations: {
-    enter: 'animate-slide-in-right',
-    exit: 'animate-slide-out-right',
-    duration: 200,
-  },
 };
-
 
 // Re-export individual components for customization
 export { MantineToast } from './MantineToast';

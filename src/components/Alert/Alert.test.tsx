@@ -151,7 +151,7 @@ describe('Alert', () => {
       render(<Alert {...defaultProps} actions={actions} testId="alert" />);
 
       const button = screen.getByTestId('alert-action-0');
-      expect(button).toHaveClass('bg-current/10');
+      expect(button).toHaveClass('bg-[color-mix(in_srgb,currentColor_10%,transparent)]');
     });
 
     it('should apply secondary variant style to action', () => {

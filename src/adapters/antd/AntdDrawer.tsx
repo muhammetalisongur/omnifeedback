@@ -1,10 +1,11 @@
 /**
  * AntdDrawer - Ant Design adapter drawer component
- * Implements Ant Design Drawer with proper styling and behavior
+ * Tailwind drawer styled after the Ant Design Drawer
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
+import { memo, forwardRef, useId, useRef, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterDrawerProps } from '../types';
@@ -69,32 +70,28 @@ export const AntdDrawer = memo(
       footer,
       status,
       onRequestClose,
+      customSize,
+      overlay = true,
+      overlayOpacity,
+      preventScroll = true,
+      initialFocus,
+      returnFocus,
       className,
       style,
       testId,
     } = props;
 
     const drawerRef = useRef<HTMLDivElement>(null);
+    const titleId = useId();
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
     const isHorizontal = placement === 'left' || placement === 'right';
 
-    useFocusTrap(drawerRef, { enabled: isVisible });
-    useScrollLock(isVisible);
+    useFocusTrap(drawerRef, { enabled: isVisible, initialFocus, returnFocus });
+    useScrollLock(preventScroll && isVisible);
 
-    useEffect((): (() => void) | undefined => {
-      if (!closeOnEscape) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [closeOnEscape, onRequestClose]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     const handleBackdropClick = useCallback(
       (e: React.MouseEvent): void => {
@@ -106,48 +103,62 @@ export const AntdDrawer = memo(
     );
 
     const sizeStyles = isHorizontal ? sizeStylesHorizontal : sizeStylesVertical;
+    const open = isVisible && !isExiting;
+    const customLength = typeof customSize === 'number' ? `${String(customSize)}px` : customSize;
+    const panelStyle: React.CSSProperties | undefined =
+      customLength === undefined
+        ? undefined
+        : isHorizontal
+          ? { width: customLength, maxWidth: '100vw' }
+          : { height: customLength, maxHeight: '100vh' };
 
     return (
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'antd-drawer-title' : undefined}
+        aria-labelledby={title && header === undefined ? titleId : undefined}
         data-testid={testId}
         className={cn(
           'of-antd-drawer-wrapper',
           'fixed inset-0 z-[1000]',
-          'bg-black/45',
+          overlay ? overlayOpacity === undefined && 'bg-black/45 dark:bg-black/65' : 'pointer-events-none',
           'transition-opacity duration-300',
-          isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          open ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
-        style={style}
+        style={{
+          ...(overlay &&
+            overlayOpacity !== undefined && {
+              backgroundColor: `rgba(0, 0, 0, ${String(overlayOpacity)})`,
+            }),
+          ...style,
+        }}
         onClick={handleBackdropClick}
       >
         <div
           ref={drawerRef}
           className={cn(
             'of-antd-drawer',
-            'fixed bg-white',
+            'fixed bg-white dark:bg-[#1f1f1f]',
             'shadow-xl flex flex-col',
             'transition-transform duration-300 ease-out',
             placementStyles[placement],
-            sizeStyles[size],
-            isVisible && !isExiting
-              ? transformStyles[placement].visible
-              : transformStyles[placement].hidden,
+            customLength === undefined && sizeStyles[size],
+            !overlay && open && 'pointer-events-auto',
+            open ? transformStyles[placement].visible : transformStyles[placement].hidden,
             className
           )}
+          style={panelStyle}
           onClick={(e: React.MouseEvent): void => { e.stopPropagation(); }}
         >
           {/* Header */}
           {header !== undefined
             ? header
             : title && (
-                <div className="of-antd-drawer-header flex items-center justify-between px-6 py-4 border-b border-gray-200">
+                <div className="of-antd-drawer-header flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-[#303030]">
                   <h2
-                    id="antd-drawer-title"
-                    className="of-antd-drawer-title text-base font-semibold text-gray-900"
+                    id={titleId}
+                    className="of-antd-drawer-title text-base font-semibold text-gray-900 dark:text-white/85"
                   >
                     {title}
                   </h2>
@@ -155,7 +166,7 @@ export const AntdDrawer = memo(
                     <button
                       type="button"
                       onClick={onRequestClose}
-                      className="of-antd-drawer-close p-1 -mr-1 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                      className="of-antd-drawer-close p-1 -mr-1 text-gray-400 hover:text-gray-600 dark:text-white/45 dark:hover:text-white/85 rounded transition-colors"
                       aria-label="Close drawer"
                     >
                       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -167,13 +178,13 @@ export const AntdDrawer = memo(
               )}
 
           {/* Content */}
-          <div className="of-antd-drawer-body flex-1 overflow-y-auto px-6 py-4">
+          <div className="of-antd-drawer-body flex-1 overflow-y-auto px-6 py-4 dark:text-white/85">
             {content}
           </div>
 
           {/* Footer */}
           {footer !== undefined && footer !== null && (
-            <div className="of-antd-drawer-footer px-6 py-4 border-t border-gray-200 bg-gray-50">
+            <div className="of-antd-drawer-footer px-6 py-4 border-t border-gray-200 bg-gray-50 dark:border-[#303030] dark:bg-[#141414]">
               {footer}
             </div>
           )}

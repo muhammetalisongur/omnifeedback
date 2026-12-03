@@ -2,8 +2,9 @@
  * ShadcnPrompt - shadcn/ui adapter prompt dialog component
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useRef, useState, useCallback, useId } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
@@ -25,6 +26,13 @@ export const ShadcnPrompt = memo(
       error,
       onConfirm,
       onCancel,
+      label,
+      icon,
+      rows = 4,
+      autoFocus = true,
+      selectOnFocus = false,
+      maxLength,
+      required,
       status,
       className,
       style,
@@ -37,26 +45,36 @@ export const ShadcnPrompt = memo(
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
-    useFocusTrap(dialogRef, { enabled: isVisible });
+    const inputId = useId();
+    const titleId = useId();
+    const errorId = useId();
+
+    // Without autoFocus the trap starts on the title, not on the input
+    useFocusTrap(dialogRef, {
+      enabled: isVisible,
+      initialFocus: autoFocus ? '[data-prompt-input]' : '[data-prompt-title]',
+    });
     useScrollLock(isVisible);
 
-    useEffect((): void => {
-      if (isVisible) {
-        setTimeout((): void => { inputRef.current?.focus(); }, 100);
+    useEffect((): (() => void) | undefined => {
+      if (!isVisible || !autoFocus) {
+        return undefined;
       }
-    }, [isVisible]);
-
-    useEffect((): (() => void) => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
+      const timer = setTimeout((): void => {
+        const input = inputRef.current;
+        if (!input) {
+          return;
         }
-      };
+        input.focus();
+        if (selectOnFocus && input.value) {
+          input.select();
+        }
+      }, 0);
+      return (): void => clearTimeout(timer);
+    }, [isVisible, autoFocus, selectOnFocus]);
 
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => document.removeEventListener('keydown', handleKeyDown);
-    }, [onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
       setLoading(true);
@@ -91,7 +109,7 @@ export const ShadcnPrompt = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="prompt-title"
+        aria-labelledby={titleId}
         data-testid={testId}
         data-state={isVisible && !isExiting ? 'open' : 'closed'}
         className={cn(
@@ -129,7 +147,13 @@ export const ShadcnPrompt = memo(
           >
             {/* Title */}
             <div className="flex flex-col space-y-1.5 text-center sm:text-left">
-              <h2 id="prompt-title" className="text-lg font-semibold leading-none tracking-tight">
+              <h2
+                id={titleId}
+                tabIndex={-1}
+                data-prompt-title=""
+                className="flex items-center justify-center gap-2 text-lg font-semibold leading-none tracking-tight outline-none sm:justify-start"
+              >
+                {icon && <span className="flex-shrink-0">{icon}</span>}
                 {title}
               </h2>
               {message && <p className="text-sm text-muted-foreground">{message}</p>}
@@ -137,16 +161,25 @@ export const ShadcnPrompt = memo(
 
             {/* Input */}
             <div className="grid gap-2">
+              {label && (
+                <label htmlFor={inputId} className="text-sm font-medium leading-none">
+                  {label}
+                </label>
+              )}
               {inputType === 'textarea' ? (
                 <textarea
                   ref={inputRef as React.RefObject<HTMLTextAreaElement>}
                   value={value}
                   onChange={(e) => onValueChange(e.target.value)}
+                  id={inputId}
+                  data-prompt-input=""
                   placeholder={placeholder}
-                  rows={4}
+                  rows={rows}
+                  maxLength={maxLength}
+                  required={required}
                   className={cn(inputClassName, 'min-h-[80px] py-2')}
                   aria-invalid={!!error}
-                  aria-describedby={error ? 'prompt-error' : undefined}
+                  aria-describedby={error ? errorId : undefined}
                 />
               ) : (
                 <input
@@ -155,15 +188,19 @@ export const ShadcnPrompt = memo(
                   value={value}
                   onChange={(e) => onValueChange(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  id={inputId}
+                  data-prompt-input=""
                   placeholder={placeholder}
+                  maxLength={maxLength}
+                  required={required}
                   className={inputClassName}
                   aria-invalid={!!error}
-                  aria-describedby={error ? 'prompt-error' : undefined}
+                  aria-describedby={error ? errorId : undefined}
                 />
               )}
 
               {error && (
-                <p id="prompt-error" className="text-sm text-destructive">
+                <p id={errorId} className="text-sm text-destructive">
                   {error}
                 </p>
               )}
@@ -189,7 +226,9 @@ export const ShadcnPrompt = memo(
 
               <button
                 type="button"
-                onClick={(): void => { void handleConfirm(); }}
+                onClick={(): void => {
+                  void handleConfirm();
+                }}
                 disabled={loading}
                 className={cn(
                   'inline-flex h-10 items-center justify-center rounded-md px-4 py-2',

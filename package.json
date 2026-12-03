@@ -156,8 +156,8 @@
     "test:coverage": "vitest run --coverage",
     "test:ui": "vitest --ui",
     "test:e2e": "playwright test",
-    "lint": "eslint src --ext .ts,.tsx",
-    "lint:fix": "eslint src --ext .ts,.tsx --fix",
+    "lint": "eslint src tests --ext .ts,.tsx",
+    "lint:fix": "eslint src tests --ext .ts,.tsx --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
@@ -225,36 +225,36 @@
       "name": "FeedbackProvider + useToast",
       "path": "dist/index.js",
       "import": "{ FeedbackProvider, useToast }",
-      "limit": "23 KB"
+      "limit": "28 KB"
     },
     {
       "name": "everything (index)",
       "path": "dist/index.js",
-      "limit": "30 KB"
+      "limit": "37 KB"
     },
     {
       "path": "dist/adapters/headless/index.js",
-      "limit": "11 KB"
+      "limit": "17 KB"
     },
     {
       "path": "dist/adapters/shadcn/index.js",
-      "limit": "11 KB"
+      "limit": "17 KB"
     },
     {
       "path": "dist/adapters/mantine/index.js",
-      "limit": "11 KB"
+      "limit": "17 KB"
     },
     {
       "path": "dist/adapters/chakra/index.js",
-      "limit": "11 KB"
+      "limit": "17 KB"
     },
     {
       "path": "dist/adapters/mui/index.js",
-      "limit": "11 KB"
+      "limit": "17 KB"
     },
     {
       "path": "dist/adapters/antd/index.js",
-      "limit": "11 KB"
+      "limit": "17 KB"
     }
   ],
   "engines": {

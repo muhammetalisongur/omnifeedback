@@ -1,6 +1,6 @@
 /**
  * AntdAlert - Ant Design adapter alert component
- * Implements Ant Design Alert with proper styling and variants
+ * Tailwind alert styled after the Ant Design Alert
  */
 
 import { memo, forwardRef, useState, useEffect } from 'react';
@@ -12,15 +12,26 @@ import type { IAdapterAlertProps } from '../types';
  */
 const variantStyles = {
   default:
-    'of-antd-alert-default bg-gray-50 border-gray-300 text-gray-800',
+    'of-antd-alert-default bg-gray-50 border-gray-300 text-gray-800 dark:bg-[#1f1f1f] dark:border-[#424242] dark:text-white/85',
   success:
-    'of-antd-alert-success bg-green-50 border-green-200 text-green-800',
+    'of-antd-alert-success bg-green-50 border-green-200 text-green-800 dark:bg-[#162312] dark:border-[#274916] dark:text-[#d9f7be]',
   error:
-    'of-antd-alert-error bg-red-50 border-red-200 text-red-800',
+    'of-antd-alert-error bg-red-50 border-red-200 text-red-800 dark:bg-[#2c1618] dark:border-[#5b2526] dark:text-[#ffccc7]',
   warning:
-    'of-antd-alert-warning bg-yellow-50 border-yellow-200 text-yellow-800',
+    'of-antd-alert-warning bg-yellow-50 border-yellow-200 text-yellow-800 dark:bg-[#2b2111] dark:border-[#594214] dark:text-[#fff1b8]',
   info:
-    'of-antd-alert-info bg-blue-50 border-blue-200 text-blue-800',
+    'of-antd-alert-info bg-blue-50 border-blue-200 text-blue-800 dark:bg-[#111a2c] dark:border-[#15325b] dark:text-[#d6e4ff]',
+};
+
+/**
+ * Filled: a stronger tint of the variant color
+ */
+const filledStyles = {
+  default: 'bg-gray-200 border-gray-400 dark:bg-[#303030] dark:border-[#595959]',
+  success: 'bg-green-100 border-green-400 dark:bg-[#1d3712] dark:border-[#306317]',
+  error: 'bg-red-100 border-red-400 dark:bg-[#431418] dark:border-[#791a1f]',
+  warning: 'bg-yellow-100 border-yellow-400 dark:bg-[#443111] dark:border-[#7c5914]',
+  info: 'bg-blue-100 border-blue-400 dark:bg-[#112545] dark:border-[#15417e]',
 };
 
 /**
@@ -46,7 +57,6 @@ const defaultIcons = {
   ),
   error: (
     <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
       <path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z" />
     </svg>
   ),
@@ -78,6 +88,8 @@ export const AntdAlert = memo(
       actions,
       status,
       onRequestDismiss,
+      bordered,
+      filled,
       className,
       style,
       testId,
@@ -109,6 +121,8 @@ export const AntdAlert = memo(
           'transition-all duration-200',
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2',
           variantStyles[variant],
+          filled === true && filledStyles[variant],
+          bordered === false && 'border-transparent',
           className
         )}
         style={style}
@@ -136,14 +150,14 @@ export const AntdAlert = memo(
                     className={cn(
                       'of-antd-alert-action text-sm font-medium px-3 py-1 rounded transition-colors',
                       action.variant === 'primary' &&
-                        'bg-blue-500 text-white hover:bg-blue-600',
+                        'bg-blue-500 text-white hover:bg-blue-600 dark:bg-[#1668dc] dark:hover:bg-[#3c89e8]',
                       action.variant === 'secondary' &&
-                        'border border-gray-300 text-gray-700 hover:bg-gray-50',
+                        'border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-[#424242] dark:text-white/85 dark:hover:bg-white/5',
                       action.variant === 'link' &&
-                        'text-blue-600 hover:text-blue-700 underline',
+                        'text-blue-600 hover:text-blue-700 underline dark:text-[#3c89e8] dark:hover:text-[#65a9f3]',
                       action.variant === 'danger' &&
-                        'text-red-600 hover:text-red-700',
-                      !action.variant && 'text-blue-600 hover:text-blue-700'
+                        'text-red-600 hover:text-red-700 dark:text-[#e84749] dark:hover:text-[#f37370]',
+                      !action.variant && 'text-blue-600 hover:text-blue-700 dark:text-[#3c89e8] dark:hover:text-[#65a9f3]'
                     )}
                   >
                     {action.label}
@@ -157,7 +171,7 @@ export const AntdAlert = memo(
             <button
               type="button"
               onClick={onRequestDismiss}
-              className="of-antd-alert-close flex-shrink-0 ml-4 p-1 text-gray-400 hover:text-gray-600 rounded transition-colors"
+              className="of-antd-alert-close flex-shrink-0 ml-4 p-1 text-gray-400 hover:text-gray-600 dark:text-white/45 dark:hover:text-white/85 rounded transition-colors"
               aria-label="Close alert"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">

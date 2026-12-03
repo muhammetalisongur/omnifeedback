@@ -11,12 +11,15 @@ import {
   useRef,
   useCallback,
   useState,
+  useId,
 } from 'react';
 import { cn } from '../../utils/cn';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import type { IModalOptions, FeedbackStatus, ModalSize } from '../../core/types';
 import { CloseIcon } from '../Toast/icons';
+import { Z_INDEX } from '../../utils/constants';
 
 /**
  * Modal component props
@@ -86,6 +89,9 @@ export const Modal = memo(
     } = props;
 
     const modalPanelRef = useRef<HTMLDivElement>(null);
+    // Unique per modal, so two open modals never share a title id
+    const titleId = useId();
+    const hasTitleRow = header === undefined && Boolean(title);
     const [isVisible, setIsVisible] = useState(false);
 
     // Handle enter animation
@@ -119,23 +125,12 @@ export const Modal = memo(
     );
 
     // ESC key handler - also during the enter animation, so a quick Escape
-    // right after opening is not lost
-    useEffect(() => {
-      if (!closeOnEscape || (status !== 'entering' && status !== 'visible')) {
-        return undefined;
-      }
-
-      const handleKeyDown = (event: KeyboardEvent): void => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [closeOnEscape, onRequestClose, status]);
+    // right after opening is not lost. Only the topmost open modal reacts.
+    useEscapeLayer(
+      status === 'entering' || status === 'visible',
+      closeOnEscape,
+      onRequestClose
+    );
 
     // Handle animation end
     const handleTransitionEnd = useCallback(
@@ -171,20 +166,23 @@ export const Modal = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'modal-title' : undefined}
+        aria-labelledby={hasTitleRow ? titleId : undefined}
         data-testid={testId}
         data-status={status}
         className={cn(
           // Backdrop
           'fixed inset-0 flex p-4',
-          centered ? 'items-center' : 'items-start pt-16',
+          centered && scrollBehavior !== 'outside' ? 'items-center' : 'items-start',
+          !centered && 'pt-16',
+          // Outside scrolling: the backdrop scrolls, so tall content stays reachable
+          scrollBehavior === 'outside' && 'overflow-y-auto',
           'justify-center',
           'bg-black/50 backdrop-blur-sm',
           // Animation
           'transition-opacity duration-200 ease-out',
           isShowing ? 'opacity-100' : 'opacity-0'
         )}
-        style={{ zIndex: 10000 }}
+        style={{ zIndex: Z_INDEX.MODAL }}
         onClick={handleBackdropClick}
         onTransitionEnd={handleTransitionEnd}
       >
@@ -204,6 +202,8 @@ export const Modal = memo(
             sizeStyles[size],
             // Scroll behavior
             scrollBehavior === 'inside' && size !== 'full' && 'max-h-[90vh]',
+            // Centered while short, top-aligned once taller than the viewport
+            scrollBehavior === 'outside' && centered && 'my-auto',
             className
           )}
           style={style}
@@ -215,7 +215,7 @@ export const Modal = memo(
           ) : title ? (
             <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
               <h2
-                id="modal-title"
+                id={titleId}
                 className="text-lg font-semibold text-gray-900 dark:text-gray-100"
               >
                 {title}
@@ -231,9 +231,12 @@ export const Modal = memo(
                 </button>
               )}
             </div>
-          ) : closable ? (
-            // No title but closable - show close button in corner
-            <div className="absolute top-2 right-2">
+          ) : null}
+
+          {/* Close button when there is no title row to hold it
+              (no title, or a custom header) */}
+          {closable && !hasTitleRow && (
+            <div className="absolute top-2 right-2 z-10">
               <button
                 type="button"
                 onClick={handleCloseClick}
@@ -243,7 +246,7 @@ export const Modal = memo(
                 <CloseIcon className="w-5 h-5 text-gray-500 dark:text-gray-400" />
               </button>
             </div>
-          ) : null}
+          )}
 
           {/* Content */}
           <div

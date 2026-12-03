@@ -10,13 +10,17 @@ import {
   useRef,
   useEffect,
   useCallback,
+  useId,
   type FormEvent,
   type ChangeEvent,
   type KeyboardEvent,
 } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { validatePromptValue } from './validation';
 import type { IPromptOptions, FeedbackStatus, PromptInputType } from '../../core/types';
+import { Z_INDEX } from '../../utils/constants';
 
 /**
  * Props for the Prompt component
@@ -68,6 +72,13 @@ export const Prompt = memo(
       testId,
     } = props;
 
+    // Unique per instance (also when two prompts share a testId), so ARIA ids
+    // and the label's `for` always point inside this dialog
+    const baseId = useId();
+    const titleId = `${baseId}-title`;
+    const inputId = `${baseId}-input`;
+    const errorId = `${baseId}-error`;
+
     // State
     const [value, setValue] = useState(defaultValue);
     const [error, setError] = useState<string | null>(null);
@@ -75,10 +86,19 @@ export const Prompt = memo(
 
     // Refs
     const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+    const panelRef = useRef<HTMLFormElement>(null);
 
     // Visibility states
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
+
+    // Keep Tab inside the dialog while it shows. With autoFocus the input
+    // gets the first focus; without it the panel itself does, so the input
+    // is not focused against the caller's wish.
+    useFocusTrap(panelRef, {
+      enabled: isVisible,
+      initialFocus: autoFocus ? '[data-prompt-input]' : '[data-prompt-panel]',
+    });
 
     /**
      * Auto-focus input when visible
@@ -100,16 +120,8 @@ export const Prompt = memo(
     /**
      * Handle ESC key to cancel
      */
-    useEffect(() => {
-      const handleKeyDown = (e: globalThis.KeyboardEvent): void => {
-        if (e.key === 'Escape' && isVisible && onCancel) {
-          onCancel();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [isVisible, onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, onCancel !== undefined, () => onCancel?.());
 
     /**
      * Validate input value
@@ -209,7 +221,7 @@ export const Prompt = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={testId ? `${testId}-title` : 'prompt-title'}
+        aria-labelledby={titleId}
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
@@ -217,15 +229,18 @@ export const Prompt = memo(
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
-        style={{ zIndex: 10000 }}
+        style={{ zIndex: Z_INDEX.PROMPT }}
         onClick={handleBackdropClick}
       >
         <form
+          ref={panelRef}
+          tabIndex={-1}
+          data-prompt-panel=""
           onSubmit={(e: FormEvent): void => { void handleSubmit(e); }}
           data-testid={testId ? `${testId}-form` : undefined}
           className={cn(
             'relative w-full max-w-md bg-white dark:bg-gray-800',
-            'rounded-lg shadow-xl p-6',
+            'rounded-lg shadow-xl p-6 outline-none',
             'transition-all duration-200',
             isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
             className
@@ -244,7 +259,7 @@ export const Prompt = memo(
 
           {/* Title */}
           <h2
-            id={testId ? `${testId}-title` : 'prompt-title'}
+            id={titleId}
             className="text-lg font-semibold text-center text-gray-900 dark:text-gray-100 mb-2"
             data-testid={testId ? `${testId}-title` : undefined}
           >
@@ -265,7 +280,7 @@ export const Prompt = memo(
           <div className="mb-4">
             {label && (
               <label
-                htmlFor={testId ? `${testId}-input` : 'prompt-input'}
+                htmlFor={inputId}
                 className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
               >
                 {label}
@@ -276,23 +291,25 @@ export const Prompt = memo(
             {inputType === 'textarea' ? (
               <textarea
                 ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-                id={testId ? `${testId}-input` : 'prompt-input'}
+                id={inputId}
                 value={value}
                 onChange={handleChange}
                 placeholder={placeholder}
                 rows={rows}
+                data-prompt-input=""
                 maxLength={maxLength}
                 disabled={isSubmitting}
                 aria-invalid={!!error}
-                aria-describedby={error ? (testId ? `${testId}-error` : 'prompt-error') : undefined}
+                aria-describedby={error ? errorId : undefined}
                 data-testid={testId ? `${testId}-input` : undefined}
                 className={inputClasses}
               />
             ) : (
               <input
                 ref={inputRef as React.RefObject<HTMLInputElement>}
-                id={testId ? `${testId}-input` : 'prompt-input'}
+                id={inputId}
                 type={getHtmlInputType(inputType)}
+                data-prompt-input=""
                 value={value}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
@@ -300,7 +317,7 @@ export const Prompt = memo(
                 maxLength={maxLength}
                 disabled={isSubmitting}
                 aria-invalid={!!error}
-                aria-describedby={error ? (testId ? `${testId}-error` : 'prompt-error') : undefined}
+                aria-describedby={error ? errorId : undefined}
                 data-testid={testId ? `${testId}-input` : undefined}
                 className={inputClasses}
               />
@@ -319,7 +336,7 @@ export const Prompt = memo(
             {/* Error message */}
             {error && (
               <p
-                id={testId ? `${testId}-error` : 'prompt-error'}
+                id={errorId}
                 role="alert"
                 className="text-sm text-red-500 mt-1"
                 data-testid={testId ? `${testId}-error` : undefined}

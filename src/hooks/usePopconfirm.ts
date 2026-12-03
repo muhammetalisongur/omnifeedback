@@ -106,6 +106,8 @@ const DEFAULT_OPTIONS: Partial<IPopconfirmOptions> = {
 export function usePopconfirm(): IUsePopconfirmReturn {
   const context = useContext(FeedbackContext);
   const currentIdRef = useRef<string | null>(null);
+  // Settles the promise of the popconfirm this hook currently shows
+  const settleRef = useRef<((value: boolean) => void) | null>(null);
 
   if (!context) {
     throw new Error('usePopconfirm must be used within FeedbackProvider');
@@ -130,30 +132,52 @@ export function usePopconfirm(): IUsePopconfirmReturn {
   const show = useCallback(
     (options: IPopconfirmShowOptions): Promise<boolean> => {
       return new Promise((resolve) => {
-        // Close any existing popconfirm immediately (no animation)
-        // Use store directly for instant removal when replacing
+        let resolved = false;
+
+        const safeResolve = (value: boolean): void => {
+          if (resolved) {return;}
+          resolved = true;
+          if (settleRef.current === safeResolve) {settleRef.current = null;}
+          unsubscribe();
+          resolve(value);
+        };
+
+        // Replace the previous popconfirm of this hook instantly (no exit
+        // animation, so the new one shows at once) and settle its promise
         if (currentIdRef.current) {
+          const settlePrevious = settleRef.current;
           useFeedbackStore.getState().remove(currentIdRef.current);
           currentIdRef.current = null;
+          settlePrevious?.(false);
         }
 
         const mergedOptions: IPopconfirmOptions = {
           ...DEFAULT_OPTIONS,
           ...options,
           onConfirm: () => {
+            safeResolve(true);
             manager.remove(id);
-            currentIdRef.current = null;
-            resolve(true);
+            if (currentIdRef.current === id) {currentIdRef.current = null;}
           },
           onCancel: () => {
+            safeResolve(false);
             manager.remove(id);
-            currentIdRef.current = null;
-            resolve(false);
+            if (currentIdRef.current === id) {currentIdRef.current = null;}
           },
         };
 
         const id = manager.add('popconfirm', mergedOptions);
         currentIdRef.current = id;
+        settleRef.current = safeResolve;
+
+        // Settle with false when removed any other way (maxVisible eviction,
+        // removeAll) so the promise never hangs
+        const unsubscribe = manager.on('feedback:removed', (removedItem) => {
+          if (removedItem.id === id) {
+            if (currentIdRef.current === id) {currentIdRef.current = null;}
+            safeResolve(false);
+          }
+        });
       });
     },
     [manager]

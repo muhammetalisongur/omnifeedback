@@ -2,8 +2,9 @@
  * ShadcnSheet - shadcn/ui adapter bottom sheet component
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback, useState } from 'react';
+import { memo, forwardRef, useId, useEffect, useRef, useCallback, useState } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useDrag } from '../../hooks/useDrag';
@@ -23,6 +24,9 @@ export const ShadcnSheet = memo(
       showHandle = true,
       currentSnapIndex,
       onSnapChange,
+      closeOnEscape = true,
+      dismissThreshold,
+      dismissVelocity,
       onRequestClose,
       status,
       className,
@@ -31,6 +35,10 @@ export const ShadcnSheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+
+    // Unique per instance, so two open sheets never share an id
+
+    const titleId = useId();
     const [snapIndex, setSnapIndex] = useState(defaultSnapPoint);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
@@ -47,8 +55,10 @@ export const ShadcnSheet = memo(
     const { dragHandlers, dragState, reset: resetDrag } = useDrag({
       axis: 'y',
       onDragEnd: (offset: number, velocity: number): void => {
-        const threshold = 50;
-        const velocityThreshold = 0.5;
+        // Caller thresholds when set (percent of the viewport, px/ms)
+        const threshold =
+          dismissThreshold !== undefined ? (window.innerHeight * dismissThreshold) / 100 : 50;
+        const velocityThreshold = dismissVelocity ?? 0.5;
 
         if (offset > threshold || velocity > velocityThreshold) {
           const lowerSnapIndex = snapIndex - 1;
@@ -70,19 +80,8 @@ export const ShadcnSheet = memo(
       },
     });
 
-    useEffect((): (() => void) | undefined => {
-      if (!isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => document.removeEventListener('keydown', handleKeyDown);
-    }, [isVisible, onRequestClose]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     const handleBackdropClick = useCallback((): void => {
       if (closeOnBackdropClick) {
@@ -97,7 +96,7 @@ export const ShadcnSheet = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'sheet-title' : undefined}
+        aria-labelledby={title ? titleId : undefined}
         data-testid={testId}
         data-state={isVisible && !isExiting ? 'open' : 'closed'}
         className={cn(
@@ -145,7 +144,7 @@ export const ShadcnSheet = memo(
           {/* Title */}
           {title && (
             <div className="flex flex-col space-y-2 px-4 pt-4 text-center sm:text-left">
-              <h2 id="sheet-title" className="text-lg font-semibold">
+              <h2 id={titleId} className="text-lg font-semibold">
                 {title}
               </h2>
             </div>

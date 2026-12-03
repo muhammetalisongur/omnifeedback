@@ -611,4 +611,126 @@ describe('useBanner', () => {
       expect(options?.title).toBe('Scheduled Maintenance');
     });
   });
+
+  describe('duration (auto-dismiss)', () => {
+    it('removes a banner after its duration', () => {
+      const { result } = renderHook(() => useBanner(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.info('Saved', { duration: 3000 });
+      });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(useFeedbackStore.getState().get(id)?.status).toBe('visible');
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(useFeedbackStore.getState().get(id)).toBeUndefined();
+    });
+
+    it('keeps a banner without a duration', () => {
+      const { result } = renderHook(() => useBanner(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.info('Stays');
+      });
+      act(() => {
+        vi.advanceTimersByTime(60000);
+      });
+      expect(useFeedbackStore.getState().get(id)?.status).toBe('visible');
+    });
+
+    it('clears the timer when the banner is dismissed manually', () => {
+      const clearSpy = vi.spyOn(globalThis, 'clearTimeout');
+      const { result } = renderHook(() => useBanner(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.info('Saved', { duration: 3000 });
+      });
+      clearSpy.mockClear();
+      act(() => {
+        result.current.hide(id);
+      });
+      expect(clearSpy).toHaveBeenCalled();
+      clearSpy.mockRestore();
+
+      act(() => {
+        vi.advanceTimersByTime(10000);
+      });
+      expect(useFeedbackStore.getState().get(id)).toBeUndefined();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('clears the timer when the provider unmounts', () => {
+      const { result, unmount } = renderHook(() => useBanner(), { wrapper: createWrapper() });
+
+      act(() => {
+        result.current.info('Saved', { duration: 3000 });
+      });
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      unmount();
+      FeedbackManager.resetInstance();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  describe('onDismiss rule (explicit dismissal only)', () => {
+    it('auto-dismiss neither calls onDismiss nor remembers the dismissal', () => {
+      const onDismiss = vi.fn();
+      const { result } = renderHook(() => useBanner(), { wrapper: createWrapper() });
+
+      act(() => {
+        result.current.info('Timed', { duration: 1000, onDismiss, rememberDismiss: 'timed' });
+      });
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(onDismiss).not.toHaveBeenCalled();
+      expect(result.current.isDismissed('timed')).toBe(false);
+    });
+
+    it('hideAll() and replacement do not call onDismiss', () => {
+      const replaced = vi.fn();
+      const cleared = vi.fn();
+      const { result } = renderHook(() => useBanner(), { wrapper: createWrapper() });
+
+      act(() => {
+        result.current.info('first', { onDismiss: replaced });
+      });
+      act(() => {
+        // maxVisible.banner is 1: this evicts the first banner
+        result.current.info('second', { onDismiss: cleared });
+      });
+      act(() => {
+        result.current.hideAll();
+        vi.runAllTimers();
+      });
+
+      expect(replaced).not.toHaveBeenCalled();
+      expect(cleared).not.toHaveBeenCalled();
+    });
+
+    it('calls onDismiss once when hide(id) runs twice', () => {
+      const onDismiss = vi.fn();
+      const { result } = renderHook(() => useBanner(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.info('x', { onDismiss, rememberDismiss: 'twice' });
+      });
+      act(() => {
+        result.current.hide(id);
+        result.current.hide(id);
+      });
+
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(result.current.isDismissed('twice')).toBe(true);
+    });
+  });
 });

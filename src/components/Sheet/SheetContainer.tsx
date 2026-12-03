@@ -4,13 +4,15 @@
  */
 
 import { memo, useCallback } from 'react';
-import { createFeedbackPortal } from '../../utils/portal';
+import { createFeedbackPortal, FeedbackLayer } from '../../utils/portal';
+import { Z_INDEX } from '../../utils/constants';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useFeedbackContext } from '../../providers/FeedbackContext';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Sheet } from './Sheet';
 import type { ISheetOptions } from '../../core/types';
-import type { IAdapterSheetProps } from '../../adapters/types';
+import { pickDefined } from '../../utils/pickDefined';
+import type { IAdapterSheetProps, IAdapterActionSheetProps } from '../../adapters/types';
 
 /**
  * SheetContainer component
@@ -36,11 +38,11 @@ export const SheetContainer = memo(function SheetContainer() {
   );
 
   /**
-   * Handle sheet close request
+   * Handle sheet close request. The manager calls the item's onClose once
+   * when the sheet starts leaving.
    */
   const handleClose = useCallback(
-    (id: string, onClose?: () => void) => {
-      onClose?.();
+    (id: string) => {
       manager.remove(id);
     },
     [manager]
@@ -53,8 +55,35 @@ export const SheetContainer = memo(function SheetContainer() {
 
   return createFeedbackPortal(
     <>
-      {sheets.map((item) => {
+      {sheets.map((item, index) => {
         const options = item.options as ISheetOptions;
+        // Action sheets from useSheet().showActions use the theme's own
+        // action sheet; Cancel, Escape and the backdrop go through onClose
+        if (adapter && options.actionSheet) {
+          const AdapterActionSheet = adapter.ActionSheetComponent;
+          const sheet = options.actionSheet;
+          const actionSheetProps: IAdapterActionSheetProps = {
+            actions: sheet.actions,
+            showCancel: sheet.showCancel,
+            cancelText: sheet.cancelText,
+            status: item.status,
+            onSelect: (key) => {
+              if (key === null) {
+                handleClose(item.id);
+              } else {
+                sheet.onSelect(key);
+              }
+            },
+            ...pickDefined(sheet, ['title', 'description']),
+            ...pickDefined(options, ['className', 'style', 'testId']),
+          };
+          return (
+            <FeedbackLayer key={item.id} layer="sheet" zIndex={Z_INDEX.SHEET + index}>
+              <AdapterActionSheet {...actionSheetProps} />
+            </FeedbackLayer>
+          );
+        }
+
         if (adapter) {
           const AdapterSheet = adapter.SheetComponent;
           const adapterProps: IAdapterSheetProps = {
@@ -65,30 +94,38 @@ export const SheetContainer = memo(function SheetContainer() {
             showHandle: options.showHandle ?? true,
             currentSnapIndex: options.defaultSnapPoint ?? 0,
             status: item.status,
-            onRequestClose: () => handleClose(item.id, options.onClose),
-            ...(options.title !== undefined && { title: String(options.title) }),
+            onRequestClose: () => handleClose(item.id),
+            ...(options.title !== undefined && { title: options.title }),
             ...(options.className !== undefined && { className: options.className }),
             ...(options.style !== undefined && { style: options.style }),
             ...(options.testId !== undefined && { testId: options.testId }),
+            ...pickDefined(options, ['closeOnEscape', 'dismissThreshold', 'dismissVelocity']),
+            ...(options.onSnapPointChange !== undefined && { onSnapChange: options.onSnapPointChange }),
           };
-          return <AdapterSheet key={item.id} {...adapterProps} />;
+          return (
+            <FeedbackLayer key={item.id} layer="sheet" zIndex={Z_INDEX.SHEET + index}>
+              <AdapterSheet {...adapterProps} />
+            </FeedbackLayer>
+          );
         }
 
         return (
-          <Sheet
-            key={item.id}
-            content={options.content}
-            status={item.status}
-            onRequestClose={() => handleClose(item.id, options.onClose)}
-            testId={options.testId ?? `sheet-${item.id}`}
-            {...(options.title !== undefined && { title: options.title })}
-            {...(options.snapPoints !== undefined && { snapPoints: options.snapPoints })}
-            {...(options.defaultSnapPoint !== undefined && { defaultSnapPoint: options.defaultSnapPoint })}
-            {...(options.closeOnBackdropClick !== undefined && { closeOnBackdropClick: options.closeOnBackdropClick })}
-            {...(options.showHandle !== undefined && { showHandle: options.showHandle })}
-            {...(options.className !== undefined && { className: options.className })}
-            {...(options.style !== undefined && { style: options.style })}
-          />
+          <FeedbackLayer key={item.id} layer="sheet" zIndex={Z_INDEX.SHEET + index}>
+            <Sheet
+              content={options.content}
+              status={item.status}
+              onRequestClose={() => handleClose(item.id)}
+              testId={options.testId ?? `sheet-${item.id}`}
+              {...(options.title !== undefined && { title: options.title })}
+              {...(options.snapPoints !== undefined && { snapPoints: options.snapPoints })}
+              {...(options.defaultSnapPoint !== undefined && { defaultSnapPoint: options.defaultSnapPoint })}
+              {...(options.closeOnBackdropClick !== undefined && { closeOnBackdropClick: options.closeOnBackdropClick })}
+              {...(options.showHandle !== undefined && { showHandle: options.showHandle })}
+              {...(options.className !== undefined && { className: options.className })}
+              {...(options.style !== undefined && { style: options.style })}
+              {...pickDefined(options, ['closeOnEscape', 'dismissThreshold', 'dismissVelocity', 'onSnapPointChange'])}
+            />
+          </FeedbackLayer>
         );
       })}
     </>,

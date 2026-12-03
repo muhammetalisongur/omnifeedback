@@ -1,6 +1,7 @@
 /**
- * MUI (Material-UI) adapter exports
- * Provides integration with Material Design styled components
+ * MUI theme exports
+ * Material Design look built with Tailwind classes; it does not use or
+ * require the @mui packages.
  */
 
 import type { IFeedbackAdapter } from '../types';
@@ -27,21 +28,8 @@ import { MuiConnection } from './MuiConnection';
 export const MUI_ADAPTER_VERSION = '1.0.0';
 
 /**
- * Detect if dark mode is active
- * Checks for dark class on html element or prefers-color-scheme
- */
-function isDarkMode(): boolean {
-  if (typeof window === 'undefined') {return false;}
-
-  const htmlElement = document.documentElement;
-  if (htmlElement.classList.contains('dark')) {return true;}
-
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
-}
-
-/**
- * Inject required styles for MUI adapter
- * Adds custom animations and keyframes
+ * Inject the CSS the MUI theme needs beyond Tailwind: the indeterminate
+ * progress and skeleton wave keyframes
  */
 function injectStyles(): void {
   if (typeof document === 'undefined') {return;}
@@ -90,42 +78,14 @@ function injectStyles(): void {
     .animate-wave::before {
       animation: mui-wave 1.6s linear 0.5s infinite;
     }
-
-    /* MUI-style focus visible */
-    .mui-focus-visible:focus-visible {
-      outline: 2px solid #1976d2;
-      outline-offset: 2px;
-    }
-
-    /* MUI-style ripple placeholder */
-    .mui-ripple {
-      position: relative;
-      overflow: hidden;
-    }
-
-    /* Smooth transitions matching MUI defaults */
-    .mui-transition-standard {
-      transition-duration: 225ms;
-      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .mui-transition-entering {
-      transition-duration: 225ms;
-      transition-timing-function: cubic-bezier(0.0, 0, 0.2, 1);
-    }
-
-    .mui-transition-leaving {
-      transition-duration: 195ms;
-      transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
-    }
   `;
 
   document.head.appendChild(styleSheet);
 }
 
 /**
- * Material UI adapter implementation
- * Provides Material Design styled feedback components
+ * MUI theme adapter
+ * Material Design styled feedback components
  */
 export const muiAdapter: IFeedbackAdapter = {
   name: 'mui',
@@ -133,7 +93,6 @@ export const muiAdapter: IFeedbackAdapter = {
 
   // Notification Components
   ToastComponent: MuiToast,
-  ToastContainerComponent: MuiToastContainer,
   BannerComponent: MuiBanner,
 
   // Dialog Components
@@ -155,18 +114,9 @@ export const muiAdapter: IFeedbackAdapter = {
   ResultComponent: MuiResult,
 
   // Status Components
-  ConnectionComponent: MuiConnection,
 
   // Utility Functions
-  isDarkMode,
   injectStyles,
-
-  // Animation configuration (MUI standard durations)
-  animations: {
-    enter: 'mui-transition-entering',
-    exit: 'mui-transition-leaving',
-    duration: 225,
-  },
 };
 
 // Re-export individual components for direct import

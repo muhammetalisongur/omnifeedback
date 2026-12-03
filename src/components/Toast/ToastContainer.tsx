@@ -11,6 +11,7 @@ import { useAdapter } from '../../hooks/useAdapter';
 import { cn } from '../../utils/cn';
 import { Z_INDEX, TOAST_DEFAULTS, MAX_VISIBLE } from '../../utils/constants';
 import { Toast } from './Toast';
+import { AdapterToastFrame } from './AdapterToastFrame';
 import type { ToastPosition, IFeedbackItem } from '../../core/types';
 import type { IAdapterToastProps } from '../../adapters/types';
 
@@ -116,6 +117,19 @@ export const ToastContainer = memo(function ToastContainer({
     manager.remove(id);
   }, []);
 
+  // Close button of a theme toast: onDismiss once, then removal
+  const handleUserDismiss = useCallback((id: string): void => {
+    FeedbackManager.getInstance().dismiss(id);
+  }, []);
+
+  // Same default the manager uses to schedule dismissal, so a progress bar
+  // and the actual dismissal always agree
+  const resolveDuration = useCallback(
+    (duration: number | undefined): number =>
+      duration ?? FeedbackManager.getInstance().getConfig().defaultDuration,
+    []
+  );
+
   // Don't render if no toasts
   if (toasts.length === 0) {
     return null;
@@ -159,6 +173,7 @@ export const ToastContainer = memo(function ToastContainer({
               className
             )}
             style={{ zIndex: Z_INDEX.TOAST }}
+            data-of-layer="toast"
             onMouseEnter={shouldTrackHover ? () => setHoveredPosition(pos as ToastPosition) : undefined}
             onMouseLeave={shouldTrackHover ? () => setHoveredPosition(null) : undefined}
           >
@@ -209,27 +224,40 @@ export const ToastContainer = memo(function ToastContainer({
                   }}
                 >
                   {adapter ? (() => {
-                    const AdapterToast = adapter.ToastComponent;
                     const adapterProps: IAdapterToastProps = {
                       message: toast.options.message,
                       variant: toast.options.variant ?? 'default',
                       dismissible: toast.options.dismissible ?? true,
                       status: toast.status,
-                      onDismiss: () => handleDismissRequest(toast.id),
+                      // The theme's close button: same as the built-in one,
+                      // calls the toast's onDismiss once, then removes it
+                      onDismiss: () => handleUserDismiss(toast.id),
                       onRemove: () => handleRemove(toast.id),
                       ...(toast.options.title !== undefined && { title: toast.options.title }),
                       ...(toast.options.icon !== undefined && { icon: toast.options.icon }),
+                      ...(toast.options.loading !== undefined && { loading: toast.options.loading }),
                       ...(toast.options.action !== undefined && { action: toast.options.action }),
-                      ...(toast.options.position !== undefined && { position: toast.options.position }),
+                      // The group's position, so the theme slides in from the right edge
+                      position: toast.options.position ?? (pos as ToastPosition),
                       ...(toast.options.animation !== undefined && { animation: toast.options.animation }),
                       ...(toast.options.className !== undefined && { className: toast.options.className }),
                       ...(toast.options.style !== undefined && { style: toast.options.style }),
                       ...(toast.options.testId !== undefined && { testId: toast.options.testId }),
                     };
-                    return <AdapterToast {...adapterProps} />;
+                    return (
+                      <AdapterToastFrame
+                        component={adapter.ToastComponent}
+                        adapterProps={adapterProps}
+                        options={toast.options}
+                        duration={resolveDuration(toast.options.duration)}
+                        status={toast.status}
+                        onDismissRequest={() => handleDismissRequest(toast.id)}
+                      />
+                    );
                   })() : (
                     <ToastComponent
                       {...toast.options}
+                      duration={resolveDuration(toast.options.duration)}
                       status={toast.status}
                       onRemove={() => handleRemove(toast.id)}
                       onDismissRequest={() => handleDismissRequest(toast.id)}

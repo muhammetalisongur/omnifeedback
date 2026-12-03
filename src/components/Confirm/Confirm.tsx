@@ -10,12 +10,16 @@ import {
   useEffect,
   useRef,
   useCallback,
+  useId,
 } from 'react';
 import type React from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { Spinner } from '../Loading/Spinner';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { ExclamationTriangleIcon } from './icons';
 import type { FeedbackStatus } from '../../core/types';
+import { Z_INDEX } from '../../utils/constants';
 
 /**
  * Confirm component props
@@ -103,19 +107,21 @@ export const Confirm = memo(
       testId,
     } = props;
 
+    // Unique per instance, so two open dialogs never share ARIA ids
+    const baseId = useId();
+    const titleId = `${baseId}-title`;
+    const messageId = `${baseId}-message`;
+
     const [isLoading, setIsLoading] = useState(false);
     const [isVisible, setIsVisible] = useState(false);
-    const confirmButtonRef = useRef<HTMLButtonElement>(null);
-    const previousFocusRef = useRef<HTMLElement | null>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
 
-    // Store previous focus element
-    useEffect(() => {
-      previousFocusRef.current = document.activeElement as HTMLElement;
-      return () => {
-        // Restore focus on unmount
-        previousFocusRef.current?.focus();
-      };
-    }, []);
+    // Trap Tab inside the dialog, start on the confirm button (as the themes
+    // do) and return focus to the opener when it closes
+    useFocusTrap(dialogRef, {
+      enabled: status === 'entering' || status === 'visible',
+      initialFocus: '[data-confirm-initial-focus]',
+    });
 
     // Handle enter animation
     useEffect(() => {
@@ -135,25 +141,8 @@ export const Confirm = memo(
       }
     }, [status]);
 
-    // Focus confirm button on visible
-    useEffect(() => {
-      if (status === 'visible' && confirmButtonRef.current) {
-        confirmButtonRef.current.focus();
-      }
-    }, [status]);
-
-    // Handle ESC key
-    useEffect(() => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape' && !isLoading) {
-          e.preventDefault();
-          onCancel?.();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [onCancel, isLoading]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(status === 'entering' || status === 'visible', !isLoading, () => onCancel?.());
 
     // Handle confirm with loading state
     const handleConfirm = useCallback((): void => {
@@ -198,8 +187,8 @@ export const Confirm = memo(
         ref={ref}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby={title ? 'confirm-title' : undefined}
-        aria-describedby="confirm-message"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={messageId}
         data-testid={testId}
         data-status={status}
         className={cn(
@@ -207,7 +196,7 @@ export const Confirm = memo(
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0'
         )}
-        style={{ zIndex: 10000, ...style }}
+        style={{ zIndex: Z_INDEX.CONFIRM, ...style }}
         onClick={handleBackdropClick}
       >
         {/* Backdrop */}
@@ -222,6 +211,7 @@ export const Confirm = memo(
 
         {/* Dialog */}
         <div
+          ref={dialogRef}
           className={cn(
             'relative w-full max-w-md bg-white rounded-lg shadow-xl p-6',
             'transition-all duration-200',
@@ -246,7 +236,7 @@ export const Confirm = memo(
           {/* Title */}
           {title && (
             <h2
-              id="confirm-title"
+              id={titleId}
               className="text-lg font-semibold text-center text-gray-900 mb-2"
               data-testid={testId ? `${testId}-title` : undefined}
             >
@@ -256,7 +246,7 @@ export const Confirm = memo(
 
           {/* Message */}
           <p
-            id="confirm-message"
+            id={messageId}
             className="text-sm text-gray-600 text-center mb-6"
             data-testid={testId ? `${testId}-message` : undefined}
           >
@@ -287,8 +277,8 @@ export const Confirm = memo(
 
             {/* Confirm Button */}
             <button
-              ref={confirmButtonRef}
               type="button"
+              data-confirm-initial-focus=""
               onClick={handleConfirm}
               disabled={showLoading}
               className={cn(

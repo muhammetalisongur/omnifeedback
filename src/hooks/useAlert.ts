@@ -151,12 +151,8 @@ export function useAlert(): IUseAlertReturn {
   // Dismiss specific alert
   const dismiss = useCallback(
     (id: string): void => {
-      const alert = manager.get(id);
-      if (alert) {
-        const options = alert.options as IAlertOptions;
-        options.onDismiss?.();
-        manager.remove(id);
-      }
+      // Explicit dismissal: onDismiss once, then removal
+      manager.dismiss(id);
     },
     [manager]
   );

@@ -11,6 +11,7 @@ import { cn } from '../../utils/cn';
 import type { IProgressOptions } from '../../core/types';
 import type { IAdapterProgressProps } from '../../adapters/types';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
+import { pickDefined } from '../../utils/pickDefined';
 
 /**
  * ProgressContainer props
@@ -106,6 +107,7 @@ export const ProgressContainer = memo(function ProgressContainer({
             ...(options.className !== undefined && { className: options.className }),
             ...(options.style !== undefined && { style: options.style }),
             ...(options.testId !== undefined && { testId: options.testId }),
+            ...pickDefined(options, ['type', 'animated', 'striped', 'color']),
           };
           return <AdapterProgress key={indicator.id} {...adapterProps} />;
         }

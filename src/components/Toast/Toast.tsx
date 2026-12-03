@@ -22,6 +22,7 @@ import {
   CloseIcon,
   LoadingIcon,
 } from './icons';
+import { resolveToastTheme } from './resolveToastTheme';
 
 /**
  * Toast component props
@@ -82,16 +83,11 @@ const themeStyles: Record<'light' | 'dark' | 'colored', Record<FeedbackVariant |
 
 /**
  * Get variant styles based on theme
- * Auto theme checks Tailwind's dark class on document root, syncing with the app's theme toggle
+ * 'auto' resolves like the stylesheet's dark mode: <html> class, then the
+ * system preference (shared with the theme toasts)
  */
 function getVariantStyles(theme: ToastTheme, variant: FeedbackVariant | 'default' | 'loading'): string {
-  const resolvedTheme = theme === 'auto'
-    ? (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-      ? 'dark'
-      : 'light')
-    : theme;
-
-  return themeStyles[resolvedTheme][variant];
+  return themeStyles[resolveToastTheme(theme)][variant];
 }
 
 /**
@@ -241,6 +237,7 @@ export const Toast = memo(
       duration = 4000,
       dismissible = true,
       icon,
+      loading = false,
       action,
       status,
       onDismiss,
@@ -405,8 +402,17 @@ export const Toast = memo(
       onDismissRequestRef.current?.();
     }, [onDismiss]);
 
-    // Get display icon
-    const displayIcon = icon ?? getDefaultIcon(variant);
+    // Get display icon: an explicit icon, else the spinner while loading,
+    // else the variant icon
+    const displayIcon =
+      icon ??
+      (loading ? (
+        <span data-of-toast-spinner="" className="inline-flex">
+          {getDefaultIcon('loading')}
+        </span>
+      ) : (
+        getDefaultIcon(variant)
+      ));
 
     // Progress bar element (opacity-0 at 0% to avoid sub-pixel corner artifacts)
     const ProgressBar =
@@ -441,6 +447,7 @@ export const Toast = memo(
         role="alert"
         aria-live={variant === 'error' ? 'assertive' : 'polite'}
         aria-atomic="true"
+        aria-busy={loading || undefined}
         data-testid={testId}
         data-status={status}
         onTransitionEnd={handleTransitionEnd}

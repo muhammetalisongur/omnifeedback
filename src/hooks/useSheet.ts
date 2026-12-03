@@ -14,6 +14,9 @@ import {
 } from '../components/Sheet/ActionSheetContent';
 import type { IActionItem } from '../components/Sheet/ActionSheetContent';
 
+/** Highest snap point (percent of the screen) an action sheet asks for */
+const MAX_ACTION_SHEET_SNAP = 90;
+
 /**
  * Options for showing a sheet
  */
@@ -223,11 +226,12 @@ export function useSheet(): IUseSheetReturn {
         const safeResolve = (value: string | null): void => {
           if (resolved) {return;}
           resolved = true;
-          unsubscribeRef.current();
+          unsubscribeRef.current?.();
           resolve(value);
         };
 
-        const unsubscribeRef = { current: (): void => { /* noop until assigned */ } };
+        // Set once the removal listener is registered
+        const unsubscribeRef: { current: (() => void) | null } = { current: null };
 
         const handleSelect = (key: string): void => {
           safeResolve(key);
@@ -251,11 +255,21 @@ export function useSheet(): IUseSheetReturn {
 
         idRef.current = manager.add('sheet', {
           content,
-          snapPoints: [30 + actions.length * 8],
+          // Grows with the list, capped so the sheet never runs off-screen
+          snapPoints: [Math.min(MAX_ACTION_SHEET_SNAP, 30 + actions.length * 8)],
           defaultSnapPoint: 0,
           closeOnBackdropClick: true,
           showHandle: true,
           onClose: handleCancel,
+          // A theme renders this with its ActionSheetComponent instead of content
+          actionSheet: {
+            actions,
+            showCancel: showCancel ?? true,
+            cancelText: cancelText ?? 'Cancel',
+            onSelect: handleSelect,
+            ...(title !== undefined && { title }),
+            ...(description !== undefined && { description }),
+          },
           ...rest,
         } as ISheetOptions);
 
@@ -286,11 +300,12 @@ export function useSheet(): IUseSheetReturn {
         const safeResolve = (value: boolean): void => {
           if (resolved) {return;}
           resolved = true;
-          unsubscribeRef.current();
+          unsubscribeRef.current?.();
           resolve(value);
         };
 
-        const unsubscribeRef = { current: (): void => { /* noop until assigned */ } };
+        // Set once the removal listener is registered
+        const unsubscribeRef: { current: (() => void) | null } = { current: null };
 
         const handleConfirm = (): void => {
           safeResolve(true);

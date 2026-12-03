@@ -1,11 +1,14 @@
 /**
  * AntdLoading - Ant Design adapter loading component
- * Implements Ant Design spin indicator with multiple variants
+ * Tailwind spinners styled after the Ant Design Spin indicator
  */
 
-import { memo, forwardRef } from 'react';
+import { memo, forwardRef, type CSSProperties } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterLoadingProps, SpinnerType } from '../types';
+
+/** CSS variable carrying the fullscreen backdrop opacity */
+const BACKDROP_ALPHA_VAR = '--of-antd-backdrop-alpha';
 
 /**
  * Size styles for spinner following Ant Design sizes
@@ -29,8 +32,8 @@ const textSizeStyles = {
  * Variant styles for spinner color following Ant Design theme
  */
 const variantStyles = {
-  primary: 'text-blue-500',
-  secondary: 'text-gray-500',
+  primary: 'text-blue-500 dark:text-[#1668dc]',
+  secondary: 'text-gray-500 dark:text-white/45',
   white: 'text-white',
 };
 
@@ -44,7 +47,7 @@ function AntdSpinner({ className }: { className?: string }): JSX.Element {
       viewBox="0 0 1024 1024"
       fill="currentColor"
     >
-      <path d="M988 548c-19.9 0-36-16.1-36-36 0-59.4-11.6-117-34.6-171.3a440.45 440.45 0 00-94.3-139.9 437.71 437.71 0 00-139.9-94.3C629 83.6 571.4 72 512 72c-19.9 0-36-16.1-36-36s16.1-36 36-36c69.1 0 136.2 13.5 199.3 40.3C772.3 66 827 103 googl8 165.3c36.8 51.1 65.1 109.3 84 173.6 19.3 65.8 29.1 134.9 29.1 206.1 0 19.9-16.1 36-36 36z" />
+      <path d="M988 548c-19.9 0-36-16.1-36-36 0-59.4-11.6-117-34.6-171.3a440.45 440.45 0 00-94.3-139.9 437.71 437.71 0 00-139.9-94.3C629 83.6 571.4 72 512 72c-19.9 0-36-16.1-36-36s16.1-36 36-36c69.1 0 136.2 13.5 199.3 40.3C772.3 66 827 103 874 150c47 47 84 101.7 109.7 162.7 26.7 63.1 40.3 130.2 40.3 199.3 0 19.9-16.1 36-36 36z" />
     </svg>
   );
 }
@@ -100,6 +103,18 @@ function CircleSpinner({ className }: { className?: string }): JSX.Element {
 }
 
 /**
+ * Pulse spinner: a solid dot with an expanding halo
+ */
+function PulseSpinner({ className }: { className?: string }): JSX.Element {
+  return (
+    <div className={cn('relative', className)}>
+      <div className="absolute inset-0 rounded-full bg-current opacity-40 animate-ping" />
+      <div className="absolute inset-[25%] rounded-full bg-current" />
+    </div>
+  );
+}
+
+/**
  * Map spinner types to components
  */
 const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> = {
@@ -107,7 +122,7 @@ const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> =
   dots: DotsSpinner,
   bars: BarsSpinner,
   ring: CircleSpinner,
-  pulse: AntdSpinner,
+  pulse: PulseSpinner,
 };
 
 /**
@@ -123,6 +138,11 @@ export const AntdLoading = memo(
       variant = 'primary',
       fullscreen = false,
       backdropOpacity = 0.5,
+      blur = false,
+      blurAmount,
+      cancellable = false,
+      cancelText,
+      onCancel,
       status,
       className,
       style,
@@ -155,11 +175,27 @@ export const AntdLoading = memo(
             className={cn(
               'of-antd-loading-text',
               textSizeStyles[size],
-              variant === 'white' ? 'text-white' : 'text-gray-600'
+              variant === 'white' ? 'text-white' : 'text-gray-600 dark:text-white/65'
             )}
           >
             {message}
           </span>
+        )}
+
+        {cancellable && onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className={cn(
+              'of-antd-loading-cancel',
+              'mt-1 h-8 px-4 text-sm rounded-md border transition-colors',
+              variant === 'white'
+                ? 'border-white/60 text-white hover:border-white bg-transparent'
+                : 'border-gray-300 bg-white text-gray-700 hover:border-blue-500 hover:text-blue-500 dark:border-[#424242] dark:bg-transparent dark:text-white/85 dark:hover:border-[#3c89e8] dark:hover:text-[#3c89e8]'
+            )}
+          >
+            {cancelText ?? 'Cancel'}
+          </button>
         )}
 
         <span className="sr-only">Loading{message ? `: ${String(message)}` : ''}</span>
@@ -172,12 +208,21 @@ export const AntdLoading = memo(
           className={cn(
             'of-antd-loading-fullscreen',
             'fixed inset-0 flex items-center justify-center z-[1010]',
+            'bg-[rgb(255_255_255/var(--of-antd-backdrop-alpha))]',
+            'dark:bg-[rgb(20_20_20/var(--of-antd-backdrop-alpha))]',
             'transition-opacity duration-200',
             isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
             className
           )}
           style={{
-            backgroundColor: `rgba(255, 255, 255, ${String(backdropOpacity)})`,
+            // White backdrop, Ant Design's dark container color in dark mode
+            ...({ [BACKDROP_ALPHA_VAR]: String(backdropOpacity) } as CSSProperties),
+            ...(blur
+              ? {
+                  backdropFilter: `blur(${blurAmount ?? '4px'})`,
+                  WebkitBackdropFilter: `blur(${blurAmount ?? '4px'})`,
+                }
+              : {}),
             ...style,
           }}
         >

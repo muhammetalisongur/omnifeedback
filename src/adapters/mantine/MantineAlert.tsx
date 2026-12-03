@@ -14,12 +14,27 @@ const variantStyles = {
   default:
     'bg-[var(--mantine-color-gray-0)] dark:bg-[var(--mantine-color-dark-6)] border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)] text-[var(--mantine-color-gray-8)] dark:text-[var(--mantine-color-gray-2)]',
   success:
-    'bg-[var(--mantine-color-green-0)] dark:bg-[var(--mantine-color-green-9)]/20 border-[var(--mantine-color-green-4)] dark:border-[var(--mantine-color-green-8)] text-[var(--mantine-color-green-9)] dark:text-[var(--mantine-color-green-1)]',
+    'bg-[var(--mantine-color-green-0)] dark:bg-[color-mix(in_srgb,var(--mantine-color-green-9)_20%,transparent)] border-[var(--mantine-color-green-4)] dark:border-[var(--mantine-color-green-8)] text-[var(--mantine-color-green-9)] dark:text-[var(--mantine-color-green-1)]',
   error:
-    'bg-[var(--mantine-color-red-0)] dark:bg-[var(--mantine-color-red-9)]/20 border-[var(--mantine-color-red-4)] dark:border-[var(--mantine-color-red-8)] text-[var(--mantine-color-red-9)] dark:text-[var(--mantine-color-red-1)]',
+    'bg-[var(--mantine-color-red-0)] dark:bg-[color-mix(in_srgb,var(--mantine-color-red-9)_20%,transparent)] border-[var(--mantine-color-red-4)] dark:border-[var(--mantine-color-red-8)] text-[var(--mantine-color-red-9)] dark:text-[var(--mantine-color-red-1)]',
   warning:
-    'bg-[var(--mantine-color-yellow-0)] dark:bg-[var(--mantine-color-yellow-9)]/20 border-[var(--mantine-color-yellow-4)] dark:border-[var(--mantine-color-yellow-8)] text-[var(--mantine-color-yellow-9)] dark:text-[var(--mantine-color-yellow-1)]',
-  info: 'bg-[var(--mantine-color-blue-0)] dark:bg-[var(--mantine-color-blue-9)]/20 border-[var(--mantine-color-blue-4)] dark:border-[var(--mantine-color-blue-8)] text-[var(--mantine-color-blue-9)] dark:text-[var(--mantine-color-blue-1)]',
+    'bg-[var(--mantine-color-yellow-0)] dark:bg-[color-mix(in_srgb,var(--mantine-color-yellow-9)_20%,transparent)] border-[var(--mantine-color-yellow-4)] dark:border-[var(--mantine-color-yellow-8)] text-[var(--mantine-color-yellow-9)] dark:text-[var(--mantine-color-yellow-1)]',
+  info: 'bg-[var(--mantine-color-blue-0)] dark:bg-[color-mix(in_srgb,var(--mantine-color-blue-9)_20%,transparent)] border-[var(--mantine-color-blue-4)] dark:border-[var(--mantine-color-blue-8)] text-[var(--mantine-color-blue-9)] dark:text-[var(--mantine-color-blue-1)]',
+};
+
+/**
+ * Filled styles: stronger tinted background (Mantine "light" filled look)
+ */
+const filledStyles = {
+  default:
+    'bg-[var(--mantine-color-gray-2)] dark:bg-[var(--mantine-color-dark-5)] text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)]',
+  success:
+    'bg-[var(--mantine-color-green-2)] dark:bg-[color-mix(in_srgb,var(--mantine-color-green-9)_50%,transparent)] text-[var(--mantine-color-green-9)] dark:text-[var(--mantine-color-green-0)]',
+  error:
+    'bg-[var(--mantine-color-red-2)] dark:bg-[color-mix(in_srgb,var(--mantine-color-red-9)_50%,transparent)] text-[var(--mantine-color-red-9)] dark:text-[var(--mantine-color-red-0)]',
+  warning:
+    'bg-[var(--mantine-color-yellow-2)] dark:bg-[color-mix(in_srgb,var(--mantine-color-yellow-9)_50%,transparent)] text-[var(--mantine-color-yellow-9)] dark:text-[var(--mantine-color-yellow-0)]',
+  info: 'bg-[var(--mantine-color-blue-2)] dark:bg-[color-mix(in_srgb,var(--mantine-color-blue-9)_50%,transparent)] text-[var(--mantine-color-blue-9)] dark:text-[var(--mantine-color-blue-0)]',
 };
 
 /**
@@ -96,6 +111,8 @@ export const MantineAlert = memo(
       actions,
       status,
       onRequestDismiss,
+      bordered = true,
+      filled = false,
       className,
       style,
       testId,
@@ -122,10 +139,12 @@ export const MantineAlert = memo(
         role="alert"
         data-testid={testId}
         className={cn(
-          'relative rounded-md border p-4',
+          'relative rounded-md p-4',
+          bordered ? 'border' : 'border-0',
           'transition-all duration-200',
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2',
           variantStyles[variant],
+          filled && filledStyles[variant],
           className
         )}
         style={style}
@@ -152,8 +171,8 @@ export const MantineAlert = memo(
                     onClick={action.onClick}
                     className={cn(
                       'text-sm font-medium px-3 py-1.5 rounded transition-colors font-[var(--mantine-font-family)]',
-                      action.variant === 'primary' && 'bg-current/10 hover:bg-current/20',
-                      action.variant === 'secondary' && 'border hover:bg-current/5',
+                      action.variant === 'primary' && 'bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)]',
+                      action.variant === 'secondary' && 'border hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)]',
                       action.variant === 'link' && 'underline hover:no-underline',
                       action.variant === 'danger' &&
                         'text-[var(--mantine-color-red-6)] hover:text-[var(--mantine-color-red-7)]'

@@ -287,4 +287,107 @@ describe('useModal', () => {
       }).toThrow('useFeedbackContext must be used within a FeedbackProvider');
     });
   });
+
+  describe('onClose on every removal', () => {
+    function stackWrapper() {
+      const config = { maxVisible: { modal: 2 } };
+      return function Wrapper({ children }: { children: ReactNode }) {
+        return (
+          <FeedbackProvider renderToasts={false} renderModals={false} config={config}>
+            {children}
+          </FeedbackProvider>
+        );
+      };
+    }
+
+    it('calls onClose once when close() is called twice', () => {
+      const onClose = vi.fn();
+      const { result } = renderHook(() => useModal(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.open({ content: 'A', onClose });
+      });
+      act(() => {
+        result.current.close(id);
+        result.current.close(id);
+      });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls each onClose once on closeAll()', () => {
+      const first = vi.fn();
+      const second = vi.fn();
+      const { result } = renderHook(() => useModal(), { wrapper: stackWrapper() });
+
+      act(() => {
+        result.current.open({ content: 'A', onClose: first });
+        result.current.open({ content: 'B', onClose: second });
+      });
+      act(() => {
+        result.current.closeAll();
+      });
+      act(() => {
+        vi.runAllTimers();
+      });
+
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(second).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls onClose when maxVisible evicts the modal', () => {
+      const evicted = vi.fn();
+      const { result } = renderHook(() => useModal(), { wrapper: createWrapper() });
+
+      act(() => {
+        result.current.open({ content: 'A', onClose: evicted });
+      });
+      act(() => {
+        result.current.open({ content: 'B' });
+      });
+      act(() => {
+        vi.runAllTimers();
+      });
+
+      expect(evicted).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls onClose when a modal with the same id replaces it', () => {
+      const replaced = vi.fn();
+      const replacement = vi.fn();
+      const { result } = renderHook(() => useModal(), { wrapper: createWrapper() });
+
+      act(() => {
+        result.current.open({ id: 'same', content: 'A', onClose: replaced });
+      });
+      act(() => {
+        result.current.open({ id: 'same', content: 'B', onClose: replacement });
+      });
+      act(() => {
+        vi.runAllTimers();
+      });
+
+      expect(replaced).toHaveBeenCalledTimes(1);
+      expect(replacement).not.toHaveBeenCalled();
+      expect((useFeedbackStore.getState().get('same')?.options as IModalOptions | undefined)?.content).toBe('B');
+    });
+
+    it('calls onClose once when removed through the manager directly', () => {
+      const onClose = vi.fn();
+      const { result } = renderHook(() => useModal(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.open({ content: 'A', onClose });
+      });
+      act(() => {
+        FeedbackManager.getInstance().removeAll('modal');
+        result.current.close(id);
+        vi.runAllTimers();
+      });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
 });

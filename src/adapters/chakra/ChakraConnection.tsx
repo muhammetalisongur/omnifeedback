@@ -1,6 +1,6 @@
 /**
- * ChakraConnection - Chakra UI adapter connection status component
- * Chakra UI-specific styling for online/offline indicator
+ * ChakraConnection - Chakra-style theme connection status component
+ * Tailwind styling in the Chakra UI look for online/offline indicator
  */
 
 import { memo, forwardRef, useState, useEffect } from 'react';

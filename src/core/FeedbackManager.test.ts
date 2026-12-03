@@ -453,3 +453,107 @@ describe('FeedbackManager', () => {
     });
   });
 });
+
+describe('FeedbackManager config merging', () => {
+  afterEach(() => {
+    FeedbackManager.resetInstance();
+  });
+
+  it('keeps the other maxVisible defaults when the first config sets one type', () => {
+    FeedbackManager.resetInstance();
+    const defaults = FeedbackManager.getInstance().getConfig().maxVisible;
+    FeedbackManager.resetInstance();
+
+    const manager = FeedbackManager.getInstance({ maxVisible: { drawer: 2 } });
+    const maxVisible = manager.getConfig().maxVisible;
+
+    expect(maxVisible.drawer).toBe(2);
+    expect(maxVisible.toast).toBe(defaults.toast);
+    expect(maxVisible.modal).toBe(defaults.modal);
+    expect(maxVisible.popconfirm).toBe(defaults.popconfirm);
+  });
+});
+
+describe('FeedbackManager id reuse', () => {
+  beforeEach(() => {
+    FeedbackManager.resetInstance();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    FeedbackManager.resetInstance();
+    vi.useRealTimers();
+  });
+
+  it('cancels the old auto-dismiss when a live id is reused', () => {
+    const manager = FeedbackManager.getInstance();
+    manager.add('toast', { id: 'same', message: 'old', duration: 1000 });
+    vi.advanceTimersByTime(500);
+    manager.add('toast', { id: 'same', message: 'new', duration: 10000 });
+
+    vi.advanceTimersByTime(2000);
+
+    const item = useFeedbackStore.getState().get('same');
+    expect(item?.options).toMatchObject({ message: 'new' });
+    expect(item?.status).toBe('visible');
+  });
+
+  it('cancels the pending exit of an item whose id is reused', () => {
+    const manager = FeedbackManager.getInstance();
+    manager.add('toast', { id: 'same', message: 'old', duration: 0 });
+    manager.remove('same');
+    manager.add('toast', { id: 'same', message: 'new', duration: 0 });
+
+    vi.advanceTimersByTime(5000);
+
+    expect(useFeedbackStore.getState().get('same')?.status).toBe('visible');
+  });
+
+  it('announces the replaced item as removed', () => {
+    const manager = FeedbackManager.getInstance();
+    const removed = vi.fn();
+    manager.add('toast', { id: 'same', message: 'old', duration: 0 });
+    manager.on('feedback:removed', removed);
+
+    manager.add('toast', { id: 'same', message: 'new', duration: 0 });
+
+    expect(removed).toHaveBeenCalledTimes(1);
+    expect(removed.mock.calls[0]?.[0]).toMatchObject({ options: { message: 'old' } });
+  });
+
+  it('keeps one removal timer per item in removeAfter()', () => {
+    const manager = FeedbackManager.getInstance();
+    manager.add('progress', { id: 'p', value: 0 });
+    manager.removeAfter('p', 500);
+    manager.removeAfter('p', 3000);
+
+    vi.advanceTimersByTime(1000);
+    expect(useFeedbackStore.getState().get('p')?.status).toBe('visible');
+
+    vi.advanceTimersByTime(3000);
+    expect(useFeedbackStore.getState().get('p')).toBeUndefined();
+  });
+
+  it('dismiss() calls onDismiss once and ignores a leaving item', () => {
+    const manager = FeedbackManager.getInstance();
+    const onDismiss = vi.fn();
+    manager.add('toast', { id: 't', message: 'x', duration: 0, onDismiss });
+
+    expect(manager.dismiss('t')).toBe(true);
+    expect(manager.dismiss('t')).toBe(false);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes the item even when its callback throws', () => {
+    const manager = FeedbackManager.getInstance();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    manager.add('modal', { id: 'm', content: 'x', onClose: () => { throw new Error('boom'); } });
+
+    manager.remove('m');
+    vi.advanceTimersByTime(1000);
+
+    expect(useFeedbackStore.getState().get('m')).toBeUndefined();
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+});

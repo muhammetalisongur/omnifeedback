@@ -3,8 +3,9 @@
  * Material Design bottom sheet with snap points and drag support
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback, useState } from 'react';
+import { memo, forwardRef, useId, useEffect, useRef, useCallback, useState } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useDrag } from '../../hooks/useDrag';
@@ -25,6 +26,9 @@ export const MuiSheet = memo(
       showHandle = true,
       currentSnapIndex,
       onSnapChange,
+      closeOnEscape = true,
+      dismissThreshold,
+      dismissVelocity,
       onRequestClose,
       status,
       className,
@@ -33,6 +37,10 @@ export const MuiSheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+
+    // Unique per instance, so two open sheets never share an id
+
+    const titleId = useId();
     const [snapIndex, setSnapIndex] = useState(defaultSnapPoint);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
@@ -52,8 +60,10 @@ export const MuiSheet = memo(
     const { dragHandlers, dragState, reset: resetDrag } = useDrag({
       axis: 'y',
       onDragEnd: (offset, velocity): void => {
-        const threshold = 50;
-        const velocityThreshold = 0.5;
+        // Caller thresholds when set (percent of the viewport, px/ms)
+        const threshold =
+          dismissThreshold !== undefined ? (window.innerHeight * dismissThreshold) / 100 : 50;
+        const velocityThreshold = dismissVelocity ?? 0.5;
 
         // Close if dragged down significantly
         if (offset > threshold || velocity > velocityThreshold) {
@@ -79,20 +89,8 @@ export const MuiSheet = memo(
       },
     });
 
-    // Handle escape key
-    useEffect(() => {
-      if (!isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [isVisible, onRequestClose]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     const handleBackdropClick = useCallback((): void => {
       if (closeOnBackdropClick) {
@@ -108,7 +106,7 @@ export const MuiSheet = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'mui-sheet-title' : undefined}
+        aria-labelledby={title ? titleId : undefined}
         data-testid={testId}
         className={cn(
           'fixed inset-0 z-[1200]',
@@ -158,7 +156,7 @@ export const MuiSheet = memo(
           {title && (
             <div className="px-6 py-3 border-b dark:border-gray-700">
               <h2
-                id="mui-sheet-title"
+                id={titleId}
                 className="text-lg font-medium text-gray-900 dark:text-gray-100 text-center"
               >
                 {title}

@@ -3,8 +3,9 @@
  * Styled with Mantine color variables and accessible dialog patterns
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
@@ -24,15 +25,19 @@ export const MantineConfirm = memo(
       icon,
       onConfirm,
       onCancel,
+      confirmLoading = false,
       status,
       className,
       style,
       testId,
     } = props;
 
-    const [loading, setLoading] = useState(false);
+    const [pending, setPending] = useState(false);
+    const loading = pending || confirmLoading;
     const confirmButtonRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
+    const titleId = useId();
+    const messageId = useId();
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
@@ -45,24 +50,15 @@ export const MantineConfirm = memo(
       }
     }, [isVisible]);
 
-    useEffect((): (() => void) => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
-      setLoading(true);
+      setPending(true);
       try {
         await onConfirm();
       } finally {
-        setLoading(false);
+        setPending(false);
       }
     }, [onConfirm]);
 
@@ -71,12 +67,12 @@ export const MantineConfirm = memo(
         ref={ref}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="confirm-title"
-        aria-describedby="confirm-message"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
-          'bg-[var(--mantine-color-dark-9)]/50 backdrop-blur-sm',
+          'bg-[color-mix(in_srgb,var(--mantine-color-dark-9)_50%,transparent)] backdrop-blur-sm',
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -97,14 +93,14 @@ export const MantineConfirm = memo(
           {icon && <div className="flex justify-center mb-4">{icon}</div>}
 
           <h2
-            id="confirm-title"
+            id={titleId}
             className="text-lg font-semibold text-center text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] mb-2 font-[var(--mantine-font-family)]"
           >
             {title}
           </h2>
 
           <div
-            id="confirm-message"
+            id={messageId}
             className="text-[var(--mantine-color-gray-6)] dark:text-[var(--mantine-color-gray-4)] text-center mb-6 font-[var(--mantine-font-family)]"
           >
             {message}
@@ -132,8 +128,9 @@ export const MantineConfirm = memo(
               type="button"
               onClick={(): void => { void handleConfirm(); }}
               disabled={loading}
+              aria-busy={loading || undefined}
               className={cn(
-                'flex-1 px-4 py-2 rounded-md font-medium',
+                'flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md font-medium',
                 'transition-colors disabled:opacity-50',
                 'font-[var(--mantine-font-family)]',
                 confirmVariant === 'danger'
@@ -141,7 +138,13 @@ export const MantineConfirm = memo(
                   : 'bg-[var(--mantine-color-blue-6)] text-white hover:bg-[var(--mantine-color-blue-7)]'
               )}
             >
-              {loading ? 'Loading...' : confirmText}
+              {loading && (
+                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+              )}
+              {confirmText}
             </button>
           </div>
         </div>

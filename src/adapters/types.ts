@@ -7,7 +7,7 @@
  */
 
 import type { ComponentType, ReactNode, CSSProperties } from 'react';
-import type { FeedbackStatus, ToastPosition, ToastAnimation, ButtonVariant, ResultStatus, BannerVariant } from '../core/types';
+import type { FeedbackStatus, ToastPosition, ToastAnimation, ButtonVariant, ResultStatus, BannerVariant, IBannerAction, ProgressType } from '../core/types';
 
 // Re-export shared types from core for consumers
 export type { ButtonVariant, ResultStatus };
@@ -47,6 +47,20 @@ export type SizeVariant = 'sm' | 'md' | 'lg';
 /**
  * Toast adapter component props
  */
+/**
+ * Countdown bar of an auto-dismissing toast
+ */
+export interface IAdapterToastProgress {
+  /** Total time in ms the bar takes to empty */
+  duration: number;
+  /** Freeze the bar (hover / focus loss) */
+  paused: boolean;
+  /** Edge of the toast the bar sits on */
+  position: 'top' | 'bottom';
+  /** Custom CSS color; the theme's variant color when omitted */
+  color?: string;
+}
+
 export interface IAdapterToastProps extends IAdapterBaseProps {
   /** Toast message content */
   message: ReactNode;
@@ -56,6 +70,12 @@ export interface IAdapterToastProps extends IAdapterBaseProps {
   variant: FeedbackVariant;
   /** Whether dismissible */
   dismissible: boolean;
+  /**
+   * Work in progress: render the theme's spinner (marked
+   * `data-of-toast-spinner`) in place of the variant icon, unless `icon` is
+   * set, and set `aria-busy="true"` on the toast
+   */
+  loading?: boolean;
   /** Custom icon */
   icon?: ReactNode;
   /** Action button */
@@ -71,6 +91,12 @@ export interface IAdapterToastProps extends IAdapterBaseProps {
   onDismiss?: () => void;
   /** Remove handler (after animation) */
   onRemove?: () => void;
+  /** Accent border on the leading edge in the variant color */
+  showLeftBorder?: boolean;
+  /** Color scheme: light card, dark card, or variant-colored background ('auto' is resolved before) */
+  theme?: 'light' | 'dark' | 'colored';
+  /** Countdown bar; render it with ToastProgressBar when set */
+  progress?: IAdapterToastProgress;
 }
 
 /**
@@ -135,6 +161,12 @@ export interface IAdapterModalProps extends IAdapterBaseProps {
   scrollBehavior: ModalScrollBehavior;
   /** Close request handler */
   onRequestClose: () => void;
+  /** Lock page scroll while open (default true) */
+  preventScroll?: boolean;
+  /** CSS selector of the element to focus first */
+  initialFocus?: string;
+  /** Focus the previously focused element after closing (default true) */
+  returnFocus?: boolean;
 }
 
 // =============================================================================
@@ -167,6 +199,16 @@ export interface IAdapterLoadingProps extends IAdapterBaseProps {
   fullscreen: boolean;
   /** Backdrop opacity */
   backdropOpacity: number;
+  /** Blur the page behind the overlay */
+  blur?: boolean;
+  /** Blur radius, CSS length (default '4px') */
+  blurAmount?: string;
+  /** Show a cancel button */
+  cancellable?: boolean;
+  /** Cancel button label (default 'Cancel') */
+  cancelText?: string;
+  /** Cancel button handler */
+  onCancel?: () => void;
 }
 
 // =============================================================================
@@ -205,6 +247,10 @@ export interface IAdapterAlertProps extends IAdapterBaseProps {
   actions?: IAlertAction[];
   /** Dismiss handler */
   onRequestDismiss?: () => void;
+  /** Draw a border around the alert */
+  bordered?: boolean;
+  /** Use a stronger, filled background */
+  filled?: boolean;
 }
 
 // =============================================================================
@@ -234,6 +280,14 @@ export interface IAdapterProgressProps extends IAdapterBaseProps {
   indeterminate: boolean;
   /** Progress size */
   size: SizeVariant;
+  /** Bar or ring (default 'linear') */
+  type?: ProgressType;
+  /** Animate the stripes (with striped) */
+  animated?: boolean;
+  /** Diagonal stripes on the fill */
+  striped?: boolean;
+  /** Custom CSS color of the fill */
+  color?: string;
 }
 
 // =============================================================================
@@ -265,6 +319,8 @@ export interface IAdapterConfirmProps extends IAdapterBaseProps {
   onConfirm: () => void | Promise<void>;
   /** Cancel handler */
   onCancel: () => void;
+  /** Show the confirm button in its loading state from the start */
+  confirmLoading?: boolean;
 }
 
 // =============================================================================
@@ -292,11 +348,16 @@ export interface IAdapterBannerProps extends IAdapterBaseProps {
   dismissible: boolean;
   /** Custom icon */
   icon?: ReactNode;
-  /** Action button */
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
+  /** Action buttons, in order */
+  actions?: IBannerAction[];
+  /** Hide the icon */
+  hideIcon?: boolean;
+  /** Stick to the viewport edge while the page scrolls (default true in the built-in banner) */
+  sticky?: boolean;
+  /** Span the full width (true) or a centered max-width column (false) */
+  fullWidth?: boolean;
+  /** Center the content */
+  centered?: boolean;
   /** Dismiss handler */
   onDismiss?: () => void;
 }
@@ -339,6 +400,18 @@ export interface IAdapterDrawerProps extends IAdapterBaseProps {
   footer?: ReactNode;
   /** Close request handler */
   onRequestClose: () => void;
+  /** Size as a CSS length or px number; overrides size */
+  customSize?: string | number;
+  /** Dim the page behind the drawer (default true) */
+  overlay?: boolean;
+  /** Overlay opacity 0-1 (default 0.5) */
+  overlayOpacity?: number;
+  /** CSS selector of the element to focus when the drawer opens */
+  initialFocus?: string;
+  /** Focus the previously focused element after closing (default true) */
+  returnFocus?: boolean;
+  /** Lock page scroll while open (default true) */
+  preventScroll?: boolean;
 }
 
 // =============================================================================
@@ -386,6 +459,12 @@ export interface IAdapterPopconfirmProps extends IAdapterBaseProps {
   onConfirm: () => void | Promise<void>;
   /** Cancel handler */
   onCancel: () => void;
+  /** Draw an arrow pointing at the trigger (default true) */
+  showArrow?: boolean;
+  /** Gap to the trigger in px (default 8) */
+  offset?: number;
+  /** Cancel on a click outside (default true) */
+  closeOnClickOutside?: boolean;
 }
 
 // =============================================================================
@@ -413,6 +492,12 @@ export interface IAdapterSkeletonProps extends IAdapterBaseProps {
   animate: boolean;
   /** Animation type */
   animationType: 'pulse' | 'wave' | 'none';
+  /** Bone color (CSS color); the theme's own color when omitted */
+  baseColor?: string;
+  /** Color of the wave's sweeping highlight (CSS color); wave only */
+  highlightColor?: string;
+  /** Animation length in ms; the theme's own timing when omitted */
+  duration?: number;
 }
 
 // =============================================================================
@@ -431,7 +516,18 @@ export interface IResultAction {
   onClick: () => void;
   /** Button variant */
   variant?: ButtonVariant;
+  /** Show a spinner in place of the icon; disables the button unless `disabled` is set */
+  loading?: boolean;
+  /** Disabled state; when set it decides, even while loading */
+  disabled?: boolean;
+  /** Icon shown before the label */
+  icon?: ReactNode;
 }
+
+/**
+ * Result size: spacing and text size of the result
+ */
+export type AdapterResultSize = 'sm' | 'md' | 'lg';
 
 /**
  * Result adapter component props
@@ -449,6 +545,8 @@ export interface IAdapterResultProps extends IAdapterBaseProps {
   extra?: ReactNode;
   /** Action buttons */
   actions?: IResultAction[];
+  /** Spacing and text size (default 'md') */
+  size?: AdapterResultSize;
 }
 
 // =============================================================================
@@ -490,6 +588,20 @@ export interface IAdapterPromptProps extends IAdapterBaseProps {
   onConfirm: () => void | Promise<void>;
   /** Cancel handler */
   onCancel: () => void;
+  /** Label above the input */
+  label?: string;
+  /** Icon next to the title */
+  icon?: ReactNode;
+  /** Rows of a textarea (default 4) */
+  rows?: number;
+  /** Focus the input when shown (default true) */
+  autoFocus?: boolean;
+  /** Select the default value when focused */
+  selectOnFocus?: boolean;
+  /** Maximum length, also set on the input */
+  maxLength?: number;
+  /** Mark the input as required */
+  required?: boolean;
 }
 
 // =============================================================================
@@ -500,8 +612,8 @@ export interface IAdapterPromptProps extends IAdapterBaseProps {
  * Sheet adapter component props
  */
 export interface IAdapterSheetProps extends IAdapterBaseProps {
-  /** Sheet title */
-  title?: string;
+  /** Sheet title (any React node; themes label the dialog with it) */
+  title?: ReactNode;
   /** Sheet content */
   content: ReactNode;
   /** Snap points (percentages) */
@@ -518,6 +630,15 @@ export interface IAdapterSheetProps extends IAdapterBaseProps {
   onSnapChange?: (index: number) => void;
   /** Close request handler */
   onRequestClose: () => void;
+  /** Close on Escape (default true) */
+  closeOnEscape?: boolean;
+  /**
+   * Drag distance, in percent of the viewport height, past which a drag
+   * moves the sheet down a snap point or closes it (theme default: 50px)
+   */
+  dismissThreshold?: number;
+  /** Drag velocity in px/ms past which a drag moves the sheet down or closes it (default 0.5) */
+  dismissVelocity?: number;
 }
 
 /**
@@ -573,22 +694,6 @@ export interface IAdapterConnectionProps extends IAdapterBaseProps {
 }
 
 // =============================================================================
-// Adapter Animation Config
-// =============================================================================
-
-/**
- * Animation configuration for adapter
- */
-export interface IAdapterAnimations {
-  /** Enter animation class */
-  enter: string;
-  /** Exit animation class */
-  exit: string;
-  /** Animation duration in ms */
-  duration: number;
-}
-
-// =============================================================================
 // Complete Adapter Interface
 // =============================================================================
 
@@ -604,7 +709,6 @@ export interface IAdapterAnimations {
  *   name: 'my-adapter',
  *   version: '1.0.0',
  *   ToastComponent: MyToast,
- *   ToastContainerComponent: MyToastContainer,
  *   // ... other components
  * };
  * ```
@@ -622,9 +726,6 @@ export interface IFeedbackAdapter {
 
   /** Toast notification component */
   ToastComponent: ComponentType<IAdapterToastProps>;
-
-  /** Toast container component */
-  ToastContainerComponent: ComponentType<IAdapterToastContainerProps>;
 
   /** Banner notification component */
   BannerComponent: ComponentType<IAdapterBannerProps>;
@@ -678,32 +779,14 @@ export interface IFeedbackAdapter {
   ResultComponent: ComponentType<IAdapterResultProps>;
 
   // -------------------------------------------------------------------------
-  // Status Components
-  // -------------------------------------------------------------------------
-
-  /** Connection status component */
-  ConnectionComponent: ComponentType<IAdapterConnectionProps>;
-
-  // -------------------------------------------------------------------------
   // Utility Functions
   // -------------------------------------------------------------------------
-
-  /**
-   * Check if dark mode is active
-   * @returns Whether dark mode is enabled
-   */
-  isDarkMode: () => boolean;
 
   /**
    * Inject required styles into document
    * Called once when adapter is initialized
    */
   injectStyles: () => void;
-
-  /**
-   * Animation configuration
-   */
-  animations: IAdapterAnimations;
 }
 
 // =============================================================================

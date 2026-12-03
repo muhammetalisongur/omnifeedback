@@ -1,15 +1,14 @@
 /**
- * Chakra UI adapter exports
- * Provides integration with Chakra UI components
+ * Chakra-style theme exports
  *
- * This adapter follows the Chakra UI design system patterns and styling conventions.
+ * A Tailwind CSS theme that imitates Chakra UI's look (colors, radii,
+ * overlays). It does not use or require the Chakra UI library.
  */
 
 import type { IFeedbackAdapter } from '../types';
 
 // Component imports
 import { ChakraToast } from './ChakraToast';
-import { ChakraToastContainer } from './ChakraToastContainer';
 import { ChakraModal } from './ChakraModal';
 import { ChakraLoading } from './ChakraLoading';
 import { ChakraAlert } from './ChakraAlert';
@@ -23,11 +22,10 @@ import { ChakraResult } from './ChakraResult';
 import { ChakraPrompt } from './ChakraPrompt';
 import { ChakraSheet } from './ChakraSheet';
 import { ChakraActionSheet } from './ChakraActionSheet';
-import { ChakraConnection } from './ChakraConnection';
 
 /**
- * Chakra UI adapter implementation
- * Follows Chakra UI design patterns with custom CSS classes
+ * Chakra-style adapter implementation
+ * Tailwind classes plus a few injected rules for what Tailwind cannot express
  */
 export const chakraAdapter: IFeedbackAdapter = {
   name: 'chakra',
@@ -35,7 +33,6 @@ export const chakraAdapter: IFeedbackAdapter = {
 
   // Notification Components
   ToastComponent: ChakraToast,
-  ToastContainerComponent: ChakraToastContainer,
   BannerComponent: ChakraBanner,
 
   // Dialog Components
@@ -57,18 +54,8 @@ export const chakraAdapter: IFeedbackAdapter = {
   ResultComponent: ChakraResult,
 
   // Status Components
-  ConnectionComponent: ChakraConnection,
 
   // Utility Functions
-  isDarkMode: () => {
-    if (typeof document === 'undefined') {return false;}
-    return (
-      document.documentElement.classList.contains('chakra-ui-dark') ||
-      document.documentElement.getAttribute('data-theme') === 'dark' ||
-      document.body.classList.contains('chakra-ui-dark') ||
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    );
-  },
 
   injectStyles: () => {
     if (typeof document === 'undefined') {return;}
@@ -79,7 +66,7 @@ export const chakraAdapter: IFeedbackAdapter = {
     const style = document.createElement('style');
     style.id = styleId;
     style.textContent = `
-      /* Chakra UI Progress indeterminate animation */
+      /* Indeterminate progress bar (ChakraProgress) */
       @keyframes chakra-progress-indeterminate {
         0% { transform: translateX(-100%); }
         100% { transform: translateX(200%); }
@@ -89,7 +76,7 @@ export const chakraAdapter: IFeedbackAdapter = {
         animation: chakra-progress-indeterminate 1.5s ease-in-out infinite;
       }
 
-      /* Chakra UI Skeleton wave animation */
+      /* Skeleton wave (ChakraSkeleton) */
       @keyframes chakra-skeleton-wave {
         0% { background-position: -200% 0; }
         100% { background-position: 200% 0; }
@@ -106,39 +93,22 @@ export const chakraAdapter: IFeedbackAdapter = {
         animation: chakra-skeleton-wave 1.5s ease-in-out infinite;
       }
 
-      /* Chakra UI Modal/Drawer overlay z-index */
+      /* Modal and sheet overlay z-index (ChakraModal, ChakraSheet, ChakraActionSheet) */
       .chakra-modal-overlay {
         z-index: 1400;
       }
 
-      /* Chakra UI focus visible styles */
+      /* Focus ring on buttons and inputs (Chakra blue.500) */
       .chakra-btn:focus-visible,
       .chakra-input:focus-visible {
         outline: 2px solid #3182ce;
         outline-offset: 2px;
       }
-
-      /* Chakra UI spinner animation */
-      .chakra-spinner {
-        animation: spin 0.65s linear infinite;
-      }
-
-      @keyframes spin {
-        from { transform: rotate(0deg); }
-        to { transform: rotate(360deg); }
-      }
     `;
     document.head.appendChild(style);
 
   },
-
-  animations: {
-    enter: 'chakra-slide-in',
-    exit: 'chakra-slide-out',
-    duration: 150,
-  },
 };
-
 
 // Re-export individual components for customization
 export { ChakraToast } from './ChakraToast';

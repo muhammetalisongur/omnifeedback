@@ -18,7 +18,8 @@ import {
 } from './icons';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 import { useAdapter } from '../../hooks/useAdapter';
-import type { IResultAction as IAdapterResultAction } from '../../adapters/types';
+import { pickDefined } from '../../utils/pickDefined';
+import type { IResultAction as IAdapterResultAction, ButtonVariant } from '../../adapters/types';
 
 /**
  * Status configuration mapping
@@ -95,7 +96,7 @@ const sizeConfig: Record<ResultSize, {
   lg: {
     container: 'py-16 px-8',
     iconWrapper: 'p-5 mb-8',
-    iconSize: 'w-18 h-18',
+    iconSize: 'w-[4.5rem] h-[4.5rem]',
     title: 'text-2xl',
     description: 'text-lg',
   },
@@ -111,6 +112,19 @@ const buttonVariants = {
     'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 px-6 py-2.5',
   link: 'text-blue-600 dark:text-blue-400 hover:underline',
 };
+
+/**
+ * Map a Result action to the adapter action type, passing only the
+ * options the caller set
+ */
+function toAdapterAction(action: IResultAction, variant: ButtonVariant): IAdapterResultAction {
+  return {
+    label: action.label,
+    onClick: action.onClick,
+    variant,
+    ...pickDefined(action, ['loading', 'disabled', 'icon']),
+  };
+}
 
 /**
  * Action button component
@@ -200,9 +214,9 @@ export const Result = memo(
     if (adapter) {
       const AdapterResult = adapter.ResultComponent;
       const actions: IAdapterResultAction[] = [
-        ...(primaryAction ? [{ label: primaryAction.label, onClick: primaryAction.onClick, variant: 'primary' as const }] : []),
-        ...(secondaryAction ? [{ label: secondaryAction.label, onClick: secondaryAction.onClick, variant: 'secondary' as const }] : []),
-        ...(extraActions ?? []).map((action) => ({ label: action.label, onClick: action.onClick, variant: 'ghost' as const })),
+        ...(primaryAction ? [toAdapterAction(primaryAction, 'primary')] : []),
+        ...(secondaryAction ? [toAdapterAction(secondaryAction, 'secondary')] : []),
+        ...(extraActions ?? []).map((action) => toAdapterAction(action, 'ghost')),
       ];
       return (
         <div {...FEEDBACK_ROOT_PROPS} ref={ref} style={{ display: 'contents' }}>
@@ -214,6 +228,7 @@ export const Result = memo(
             {...(customIcon !== undefined && { icon: customIcon })}
             {...(extra !== undefined && { extra })}
             {...(actions.length > 0 && { actions })}
+            {...(props.size !== undefined && { size: props.size })}
             {...(className !== undefined && { className })}
             {...(style !== undefined && { style })}
             {...(testId !== undefined && { testId })}

@@ -44,17 +44,26 @@ describe('Banner', () => {
       expect(screen.queryByTestId('banner-title')).not.toBeInTheDocument();
     });
 
-    it('should have role="banner"', () => {
+    it('is not a page landmark (no role="banner")', () => {
       render(<Banner {...defaultProps} testId="banner" />);
-      expect(screen.getByRole('banner')).toBeInTheDocument();
+      expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     });
 
-    it('should have aria-live="polite"', () => {
-      render(<Banner {...defaultProps} testId="banner" />);
-      expect(screen.getByRole('banner')).toHaveAttribute(
-        'aria-live',
-        'polite'
-      );
+    it.each(['default', 'info', 'success', 'announcement'] as const)(
+      'announces a %s banner politely as a status',
+      (variant) => {
+        render(<Banner {...defaultProps} variant={variant} testId="banner" />);
+        const banner = screen.getByRole('status');
+        expect(banner).toBe(screen.getByTestId('banner'));
+        expect(banner).toHaveAttribute('aria-live', 'polite');
+      }
+    );
+
+    it.each(['warning', 'error'] as const)('announces a %s banner assertively as an alert', (variant) => {
+      render(<Banner {...defaultProps} variant={variant} testId="banner" />);
+      const banner = screen.getByRole('alert');
+      expect(banner).toBe(screen.getByTestId('banner'));
+      expect(banner).toHaveAttribute('aria-live', 'assertive');
     });
 
     it('should render custom icon', () => {

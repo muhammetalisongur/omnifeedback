@@ -117,6 +117,18 @@ function CircleSpinner({ className }: { className?: string }): JSX.Element {
 }
 
 /**
+ * Pulsing disc (MUI Skeleton-like pulse)
+ */
+function PulseProgress({ className }: { className?: string }): JSX.Element {
+  return (
+    <div className={cn('relative', className)}>
+      <div className="absolute inset-0 rounded-full bg-current opacity-30 animate-ping" />
+      <div className="absolute inset-[25%] rounded-full bg-current animate-pulse" />
+    </div>
+  );
+}
+
+/**
  * Get spinner component based on type
  */
 const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> = {
@@ -124,7 +136,7 @@ const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> =
   dots: DotsProgress,
   bars: BarsProgress,
   ring: CircleSpinner,
-  pulse: CircularProgress,
+  pulse: PulseProgress,
 };
 
 /**
@@ -140,6 +152,11 @@ export const MuiLoading = memo(
       variant = 'primary',
       fullscreen = false,
       backdropOpacity = 0.5,
+      blur = false,
+      blurAmount,
+      cancellable = false,
+      cancelText,
+      onCancel,
       status,
       className,
       style,
@@ -172,6 +189,22 @@ export const MuiLoading = memo(
           </span>
         )}
 
+        {cancellable && onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className={cn(
+              'px-4 py-1.5 rounded text-sm font-medium uppercase tracking-wide',
+              'transition-colors duration-150',
+              variant === 'white'
+                ? 'text-white hover:bg-white/10'
+                : 'text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20'
+            )}
+          >
+            {cancelText ?? 'Cancel'}
+          </button>
+        )}
+
         <span className="sr-only">{message ? `Loading: ${message}` : 'Loading'}</span>
       </div>
     );
@@ -188,6 +221,12 @@ export const MuiLoading = memo(
           style={{
             zIndex: 1300,
             backgroundColor: `rgba(0, 0, 0, ${String(backdropOpacity)})`,
+            ...(blur
+              ? {
+                  backdropFilter: `blur(${blurAmount ?? '4px'})`,
+                  WebkitBackdropFilter: `blur(${blurAmount ?? '4px'})`,
+                }
+              : {}),
             ...style,
           }}
         >

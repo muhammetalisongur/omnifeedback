@@ -5,15 +5,18 @@
 
 /* CSS Custom Properties for theming */
 :root {
-  /* Z-Index Scale */
-  --of-z-toast: 9999;
-  --of-z-modal: 10000;
-  --of-z-modal-backdrop: 9998;
-  --of-z-loading: 10001;
-  --of-z-drawer: 9997;
-  --of-z-popconfirm: 9996;
-  --of-z-banner: 9995;
-  --of-z-sheet: 9997;
+  /* Z-Index Scale (same values as Z_INDEX in src/utils/constants.ts) */
+  --of-z-banner: 9000;
+  --of-z-drawer: 9100;
+  --of-z-sheet: 9200;
+  --of-z-modal-backdrop: 9299;
+  --of-z-modal: 9300;
+  --of-z-popconfirm: 9400;
+  --of-z-confirm: 9500;
+  --of-z-prompt: 9500;
+  --of-z-result: 9600;
+  --of-z-loading: 9700;
+  --of-z-toast: 9800;
 
   /* Animation Durations */
   --of-duration-fast: 150ms;

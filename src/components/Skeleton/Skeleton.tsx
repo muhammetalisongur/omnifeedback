@@ -29,7 +29,7 @@ export interface ISkeletonProps {
   highlightColor?: string;
   /** Border radius */
   borderRadius?: string | number;
-  /** Animation duration in ms */
+  /** Animation duration in ms (wave: default 1500; pulse: default 2s unless set) */
   duration?: number;
   /** Additional CSS classes */
   className?: string;
@@ -46,6 +46,11 @@ export interface ISkeletonProps {
  */
 const DEFAULT_BASE_COLOR = 'rgb(229 231 235)'; // gray-200
 const DEFAULT_HIGHLIGHT_COLOR = 'rgb(243 244 246)'; // gray-100
+
+/**
+ * Default wave animation duration (ms)
+ */
+const DEFAULT_DURATION = 1500;
 
 /**
  * Skeleton component
@@ -77,13 +82,14 @@ export const Skeleton = memo(
       baseColor = DEFAULT_BASE_COLOR,
       highlightColor = DEFAULT_HIGHLIGHT_COLOR,
       borderRadius,
-      duration = 1500,
+      duration: durationProp,
       className,
       style,
       count = 1,
       testId,
     } = props;
 
+    const duration = durationProp ?? DEFAULT_DURATION;
     const { adapter } = useAdapter();
 
     /**
@@ -112,6 +118,9 @@ export const Skeleton = memo(
               height={height}
               animate={animation !== 'none'}
               animationType={animation}
+              {...(props.baseColor !== undefined && { baseColor: props.baseColor })}
+              {...(props.highlightColor !== undefined && { highlightColor: props.highlightColor })}
+              {...(durationProp !== undefined && { duration: durationProp })}
               style={{ ...(borderRadius !== undefined && !circle && { borderRadius }), ...style }}
               {...(className !== undefined && { className })}
               {...(testId !== undefined && count > 1 && { testId: `${testId}-${String(index)}` })}
@@ -127,13 +136,26 @@ export const Skeleton = memo(
     const computedBorderRadius = circle ? '50%' : (borderRadius ?? 4);
 
     /**
-     * Build CSS custom properties for animations
+     * Wave: a highlight band sweeps across the base color. The keyframes
+     * (`skeleton-wave`) ship in dist/styles.css and the Tailwind preset.
      */
-    const cssVars = {
-      '--skeleton-base': baseColor,
-      '--skeleton-highlight': highlightColor,
-      '--skeleton-duration': `${String(duration)}ms`,
-    } as CSSProperties;
+    const isWave = animation === 'wave';
+    const waveStyle: CSSProperties = isWave
+      ? {
+          backgroundImage: `linear-gradient(90deg, transparent 0%, ${highlightColor} 50%, transparent 100%)`,
+          backgroundSize: '200% 100%',
+          backgroundRepeat: 'no-repeat',
+        }
+      : {};
+
+    /**
+     * Duration drives the wave; for pulse only an explicit one overrides
+     * the default 2s speed
+     */
+    const animationDuration =
+      isWave || (animation === 'pulse' && durationProp !== undefined)
+        ? `${String(duration)}ms`
+        : undefined;
 
     /**
      * Build the style object
@@ -142,8 +164,9 @@ export const Skeleton = memo(
       width: computedWidth,
       height,
       borderRadius: computedBorderRadius,
-      backgroundColor: animation !== 'wave' ? baseColor : undefined,
-      ...cssVars,
+      backgroundColor: baseColor,
+      ...waveStyle,
+      ...(animationDuration !== undefined && { animationDuration }),
       ...style,
     };
 
@@ -155,7 +178,7 @@ export const Skeleton = memo(
       inline ? 'inline-block align-middle' : 'block',
       // Animation classes
       animation === 'pulse' && 'animate-pulse',
-      animation === 'wave' && 'skeleton-wave',
+      isWave && 'animate-skeleton-wave',
       className
     );
 

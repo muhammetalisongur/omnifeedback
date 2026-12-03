@@ -16,7 +16,7 @@ import { useModal } from '@hooks/useModal';
 import { useLoading } from '@hooks/useLoading';
 import { useConfirm } from '@hooks/useConfirm';
 import { useFeedback } from '@hooks/useFeedback';
-import type { IToastOptions, IModalOptions, IConfirmOptions } from '@core/types';
+import type { IToastOptions, IModalOptions } from '@core/types';
 
 /**
  * Wrapper component that disables all container rendering
@@ -105,7 +105,7 @@ describe('Integration: FeedbackProvider + Hooks', () => {
   describe('useFeedbackContext throws without provider', () => {
     it('should throw an error when used outside FeedbackProvider', () => {
       // Suppress console.error for the expected error
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
       expect(() => {
         renderHook(() => useFeedbackContext());
@@ -417,13 +417,13 @@ describe('Integration: FeedbackProvider + Hooks', () => {
       });
 
       act(() => {
-        result.current.show({ message: 'Are you sure?' });
+        void result.current.show({ message: 'Are you sure?' });
       });
 
       const store = useFeedbackStore.getState();
       const confirms = store.getByType('confirm');
       expect(confirms).toHaveLength(1);
-      expect((confirms[0]?.options as IConfirmOptions).message).toBe('Are you sure?');
+      expect(confirms[0]?.options.message).toBe('Are you sure?');
     });
 
     it('should resolve with true when confirmed', async () => {
@@ -439,10 +439,13 @@ describe('Integration: FeedbackProvider + Hooks', () => {
       // Get confirm from store and trigger onConfirm
       const store = useFeedbackStore.getState();
       const confirm = store.getByType('confirm')[0];
-      const options = confirm?.options as IConfirmOptions;
+      if (!confirm) {
+        throw new Error('Expected a confirm item in the store');
+      }
+      const options = confirm.options;
 
       act(() => {
-        options.onConfirm();
+        void options.onConfirm();
       });
 
       // Wait for exit animation
@@ -466,7 +469,10 @@ describe('Integration: FeedbackProvider + Hooks', () => {
 
       const store = useFeedbackStore.getState();
       const confirm = store.getByType('confirm')[0];
-      const options = confirm?.options as IConfirmOptions;
+      if (!confirm) {
+        throw new Error('Expected a confirm item in the store');
+      }
+      const options = confirm.options;
 
       act(() => {
         options.onCancel?.();

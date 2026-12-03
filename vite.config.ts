@@ -47,13 +47,6 @@ export default defineConfig({
         'react',
         'react-dom',
         'react/jsx-runtime',
-        '@mantine/core',
-        '@mantine/hooks',
-        '@chakra-ui/react',
-        '@mui/material',
-        '@emotion/react',
-        '@emotion/styled',
-        'antd',
         /^zustand/,
       ],
       output: {

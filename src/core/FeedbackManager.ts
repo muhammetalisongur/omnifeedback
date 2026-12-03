@@ -7,7 +7,7 @@ import { useFeedbackStore } from './FeedbackStore';
 import { FeedbackQueue } from './FeedbackQueue';
 import { EventBus } from './EventBus';
 import { generateId } from '../utils/generateId';
-import { DURATIONS, POSITIONS, MAX_VISIBLE } from '../utils/constants';
+import { DURATIONS, MAX_VISIBLE } from '../utils/constants';
 import type {
   IFeedbackManager,
   IFeedbackItem,
@@ -18,6 +18,7 @@ import type {
   FeedbackStatus,
   IToastOptions,
   IAlertOptions,
+  IBannerOptions,
 } from './types';
 
 /**
@@ -40,14 +41,57 @@ const DEFAULT_CONFIG: IFeedbackConfig = {
     prompt: MAX_VISIBLE.PROMPT,
     sheet: MAX_VISIBLE.SHEET,
   },
-  defaultPosition: POSITIONS.TOAST_DEFAULT,
-  enableAnimations: true,
-  rtl: false,
   queue: {
     maxSize: 100,
     strategy: 'fifo',
   },
 };
+
+/**
+ * Merge a partial config onto a full one.
+ * Nested objects (maxVisible, queue) are merged key by key, so setting one
+ * limit keeps every other default.
+ *
+ * @param base - Full configuration to start from
+ * @param updates - Partial configuration to apply
+ * @returns New merged configuration
+ */
+function mergeConfig(
+  base: IFeedbackConfig,
+  updates: Partial<IFeedbackConfig>
+): IFeedbackConfig {
+  return {
+    ...base,
+    ...updates,
+    maxVisible: { ...base.maxVisible, ...updates.maxVisible },
+    queue: { ...base.queue, ...updates.queue },
+  };
+}
+
+/**
+ * Types whose `onDismiss` option is called on an explicit dismissal
+ */
+/**
+ * Types whose `onClose` the manager calls once when they start leaving
+ */
+const CLOSABLE_TYPES: ReadonlySet<FeedbackType> = new Set<FeedbackType>(['modal', 'drawer', 'sheet']);
+
+const DISMISSIBLE_TYPES: ReadonlySet<FeedbackType> = new Set<FeedbackType>(['toast', 'alert', 'banner']);
+
+/**
+ * Run a user callback; a throwing callback is logged and does not stop the
+ * removal that triggered it
+ */
+function runCallback(callback: (() => void) | undefined, name: string): void {
+  if (!callback) {
+    return;
+  }
+  try {
+    callback();
+  } catch (error) {
+    console.error(`[OmniFeedback] ${name} callback threw:`, error);
+  }
+}
 
 /**
  * FeedbackManager class - singleton pattern
@@ -72,7 +116,7 @@ export class FeedbackManager implements IFeedbackManager {
    * Private constructor - use getInstance()
    */
   private constructor(config: Partial<IFeedbackConfig> = {}) {
-    this.config = { ...DEFAULT_CONFIG, ...config };
+    this.config = mergeConfig(DEFAULT_CONFIG, config);
     this.queue = new FeedbackQueue(this.config.queue);
     this.eventBus = new EventBus();
   }
@@ -120,6 +164,10 @@ export class FeedbackManager implements IFeedbackManager {
     const id = options.id ?? generateId(type);
     const now = Date.now();
 
+    // Reusing the id of a live item replaces it: retire the old item first,
+    // so its timers cannot remove the new one
+    this.retire(id);
+
     const item: IFeedbackItem<T> = {
       id,
       type,
@@ -147,18 +195,11 @@ export class FeedbackManager implements IFeedbackManager {
     this.scheduleStatusChange(id, 'entering', 0);
     this.scheduleStatusChange(id, 'visible', this.config.enterAnimationDuration);
 
-    // Schedule auto-dismiss for toast/alert
-    // Skip if pauseOnHover is true - Toast component will handle its own timer
-    if (type === 'toast' || type === 'alert') {
-      const typedOptions = options as IToastOptions | IAlertOptions;
-      const duration = this.getDuration(typedOptions);
-      const hasPauseOnHover = 'pauseOnHover' in typedOptions && typedOptions.pauseOnHover;
-
-      // Only schedule manager-level removal if pauseOnHover is NOT enabled
-      // When pauseOnHover is enabled, the Toast component manages its own dismissal
-      if (duration > 0 && !hasPauseOnHover) {
-        this.scheduleRemoval(id, duration + this.config.enterAnimationDuration);
-      }
+    // Auto-dismiss (toast, alert, banner), counted from the end of the enter
+    // animation. remove() clears the timer on manual dismiss, destroy() on unmount.
+    const autoDismiss = this.getAutoDismissDelay(type, options);
+    if (autoDismiss > 0) {
+      this.scheduleRemoval(id, autoDismiss + this.config.enterAnimationDuration);
     }
 
     // Enforce max visible
@@ -184,12 +225,54 @@ export class FeedbackManager implements IFeedbackManager {
     // Start exit animation
     this.updateStatus(id, 'exiting');
 
+    // onClose (modal, drawer, sheet) runs once for every way it leaves. The
+    // item is already exiting, so a callback that closes it again is a no-op.
+    this.notifyClosed(item);
+
     // Remove after animation
     const timer = setTimeout(() => {
       this.finalizeRemoval(id, item);
     }, this.config.exitAnimationDuration);
 
     this.timers.set(`${id}:removal:final`, timer);
+  }
+
+  /**
+   * Dismiss an item on purpose (close button, `dismiss(id)`, `hide(id)`).
+   * Calls the item's `onDismiss` (toast, alert, banner) once, then removes
+   * it. Does nothing for an item that is missing or already leaving.
+   *
+   * @param id - Item ID to dismiss
+   * @returns True if the item was live and is now being removed
+   */
+  dismiss(id: string): boolean {
+    const item = useFeedbackStore.getState().get(id);
+    if (!item || item.status === 'exiting' || item.status === 'removed') {
+      return false;
+    }
+
+    if (DISMISSIBLE_TYPES.has(item.type)) {
+      const { onDismiss } = item.options as { onDismiss?: () => void };
+      runCallback(onDismiss, 'onDismiss');
+    }
+
+    this.remove(id);
+    return true;
+  }
+
+  /**
+   * Remove an item after a delay. The timer is owned by the manager: it is
+   * replaced by a later call, and cleared when the item is removed or the
+   * manager is destroyed.
+   *
+   * @param id - Item ID to remove
+   * @param delay - Delay in ms
+   */
+  removeAfter(id: string, delay: number): void {
+    if (!useFeedbackStore.getState().get(id)) {
+      return;
+    }
+    this.scheduleRemoval(id, delay);
   }
 
   /**
@@ -226,6 +309,20 @@ export class FeedbackManager implements IFeedbackManager {
 
     const newOptions = { ...item.options, ...updates };
     useFeedbackStore.getState().update(id, { options: newOptions });
+
+    // A changed duration restarts auto-dismiss from now (0 = persistent).
+    // A leaving item keeps leaving.
+    const leaving = item.status === 'exiting' || item.status === 'removed';
+    if (!leaving && ('duration' in updates || 'pauseOnHover' in updates)) {
+      const delay = this.getAutoDismissDelay(item.type, newOptions);
+      if (delay >= 0) {
+        this.clearRemovalTimer(id);
+        if (delay > 0) {
+          const enterLeft = item.status === 'visible' ? 0 : this.config.enterAnimationDuration;
+          this.scheduleRemoval(id, delay + enterLeft);
+        }
+      }
+    }
 
     this.eventBus.emit('feedback:updated', {
       id,
@@ -323,16 +420,8 @@ export class FeedbackManager implements IFeedbackManager {
    * @param updates - Partial config to merge
    */
   updateConfig(updates: Partial<IFeedbackConfig>): void {
-    // Deep merge for maxVisible to preserve other type limits
-    if (updates.maxVisible) {
-      this.config = {
-        ...this.config,
-        ...updates,
-        maxVisible: { ...this.config.maxVisible, ...updates.maxVisible },
-      };
-    } else {
-      this.config = { ...this.config, ...updates };
-    }
+    // Deep merge nested objects (maxVisible, queue) to preserve other values
+    this.config = mergeConfig(this.config, updates);
 
     if (updates.queue) {
       this.queue.updateConfig(updates.queue);
@@ -388,9 +477,45 @@ export class FeedbackManager implements IFeedbackManager {
   }
 
   /**
+   * Auto-dismiss delay of an item, after its enter animation:
+   * toast and alert `duration` (default `defaultDuration`; 0 when a toast
+   * has `pauseOnHover`, because the Toast component then owns the timer),
+   * banner `duration` (default 0, persistent). -1 for types that never
+   * auto-dismiss.
+   */
+  private getAutoDismissDelay(type: FeedbackType, options: unknown): number {
+    if (type === 'toast' || type === 'alert') {
+      const typed = options as IToastOptions | IAlertOptions;
+      const pauseOnHover = 'pauseOnHover' in typed && (typed.pauseOnHover ?? false);
+      return pauseOnHover ? 0 : this.getDuration(typed);
+    }
+    if (type === 'banner') {
+      return (options as IBannerOptions).duration ?? 0;
+    }
+    return -1;
+  }
+
+  /**
+   * Cancel a pending auto-dismiss
+   */
+  private clearRemovalTimer(id: string): void {
+    const existing = this.timers.get(`${id}:removal`);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+      this.timers.delete(`${id}:removal`);
+    }
+  }
+
+  /**
    * Schedule item removal
    */
   private scheduleRemoval(id: string, delay: number): void {
+    // One removal timer per item: a new schedule replaces the old one
+    const existing = this.timers.get(`${id}:removal`);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+    }
+
     const timer = setTimeout(() => {
       this.remove(id);
       this.timers.delete(`${id}:removal`);
@@ -414,6 +539,38 @@ export class FeedbackManager implements IFeedbackManager {
 
     for (const key of keysToDelete) {
       this.timers.delete(key);
+    }
+  }
+
+  /**
+   * Retire the item that currently holds this id, when one is being replaced
+   * by add(): clear its timers (an old auto-dismiss or exit timer would
+   * otherwise remove the new item), close it and announce its removal.
+   */
+  private retire(id: string): void {
+    const existing = useFeedbackStore.getState().get(id);
+    if (!existing) {
+      return;
+    }
+
+    this.clearTimers(id);
+    if (existing.status !== 'exiting' && existing.status !== 'removed') {
+      this.notifyClosed(existing);
+    }
+    useFeedbackStore.getState().remove(id);
+    this.queue.dequeue(id);
+    this.eventBus.emit('feedback:removed', existing);
+  }
+
+  /**
+   * Call the close callback of an item that starts leaving.
+   * Modals, drawers and sheets: `onClose`, whatever removed them (user,
+   * close(), closeAll(), maxVisible eviction, replacement). Called from here
+   * only, so it runs once per item.
+   */
+  private notifyClosed(item: IFeedbackItem): void {
+    if (CLOSABLE_TYPES.has(item.type)) {
+      runCallback((item.options as { onClose?: () => void }).onClose, 'onClose');
     }
   }
 

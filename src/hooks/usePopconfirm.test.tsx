@@ -487,4 +487,65 @@ describe('usePopconfirm', () => {
       expect(confirmed).toBe(true);
     });
   });
+
+  describe('promise settlement', () => {
+    it('resolves the previous promise with false when show() replaces it', async () => {
+      const { result } = renderHook(() => usePopconfirm(), {
+        wrapper: createWrapper(),
+      });
+
+      let first: Promise<boolean> | undefined;
+      act(() => {
+        first = result.current.show({ target: createMockTarget(), message: 'First?' });
+      });
+      act(() => {
+        void result.current.show({ target: createMockTarget(), message: 'Second?' });
+      });
+
+      const settled = await Promise.race([
+        first!,
+        new Promise<string>((resolve) => { queueMicrotask(() => { queueMicrotask(() => resolve('pending')); }); }),
+      ]);
+      expect(settled).toBe(false);
+    });
+
+    it('resolves with false when another hook evicts it through maxVisible', async () => {
+      const first = renderHook(() => usePopconfirm(), { wrapper: createWrapper() });
+      const second = renderHook(() => usePopconfirm(), { wrapper: createWrapper() });
+
+      let promise: Promise<boolean> | undefined;
+      act(() => {
+        promise = first.result.current.show({ target: createMockTarget(), message: 'First?' });
+      });
+      act(() => {
+        void second.result.current.show({ target: createMockTarget(), message: 'Second?' });
+      });
+      act(() => {
+        vi.runAllTimers();
+      });
+
+      const settled = await Promise.race([
+        promise!,
+        new Promise<string>((resolve) => { queueMicrotask(() => { queueMicrotask(() => resolve('pending')); }); }),
+      ]);
+      expect(settled).toBe(false);
+    });
+
+    it('resolves with false when removed externally', async () => {
+      const { result } = renderHook(() => usePopconfirm(), {
+        wrapper: createWrapper(),
+      });
+
+      let promise: Promise<boolean> | undefined;
+      act(() => {
+        promise = result.current.show({ target: createMockTarget(), message: 'Sure?' });
+      });
+      act(() => {
+        FeedbackManager.getInstance().removeAll('popconfirm');
+        vi.runAllTimers();
+      });
+
+      await expect(promise!).resolves.toBe(false);
+    });
+  });
 });

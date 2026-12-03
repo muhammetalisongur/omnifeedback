@@ -1,10 +1,11 @@
 /**
- * ChakraDrawer - Chakra UI adapter drawer component
- * Chakra UI-specific styling with multiple placement options
+ * ChakraDrawer - Chakra-style theme drawer component
+ * Tailwind styling in the Chakra UI look with multiple placement options
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
+import { memo, forwardRef, useRef, useCallback, useId } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterDrawerProps } from '../types';
@@ -69,6 +70,12 @@ export const ChakraDrawer = memo(
       footer,
       status,
       onRequestClose,
+      customSize,
+      overlay = true,
+      overlayOpacity,
+      preventScroll = true,
+      initialFocus,
+      returnFocus,
       className,
       style,
       testId,
@@ -78,23 +85,15 @@ export const ChakraDrawer = memo(
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
     const isHorizontal = placement === 'left' || placement === 'right';
+    const titleId = `${useId()}-title`;
+    // The built-in header carries the title; a custom header replaces it
+    const hasTitleElement = header === undefined && Boolean(title);
 
-    useFocusTrap(drawerRef, { enabled: isVisible });
-    useScrollLock(isVisible);
+    useFocusTrap(drawerRef, { enabled: isVisible, initialFocus, returnFocus });
+    useScrollLock(preventScroll && isVisible);
 
-    useEffect((): (() => void) | undefined => {
-      if (!closeOnEscape) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [closeOnEscape, onRequestClose]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     const handleBackdropClick = useCallback(
       (e: React.MouseEvent): void => {
@@ -106,21 +105,40 @@ export const ChakraDrawer = memo(
     );
 
     const sizeStyles = isHorizontal ? sizeStylesHorizontal : sizeStylesVertical;
+    const isOpen = isVisible && !isExiting;
+    const customLength =
+      customSize === undefined
+        ? undefined
+        : typeof customSize === 'number'
+          ? `${String(customSize)}px`
+          : customSize;
+    const panelSizeStyle: React.CSSProperties | undefined =
+      customLength === undefined
+        ? undefined
+        : isHorizontal
+          ? { width: customLength }
+          : { height: customLength };
+    // Chakra's overlay is blackAlpha.600 (0.48) unless overlayOpacity is given
+    const backdropStyle: React.CSSProperties = {
+      ...(overlay && { backgroundColor: `rgba(0, 0, 0, ${String(overlayOpacity ?? 0.48)})` }),
+      ...style,
+    };
 
     return (
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'chakra-drawer-title' : undefined}
+        aria-labelledby={hasTitleElement ? titleId : undefined}
         data-testid={testId}
         className={cn(
           'chakra-drawer-overlay',
           'fixed inset-0 z-50',
+          !overlay && 'pointer-events-none',
           'transition-opacity duration-200',
-          isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
-        style={{ backgroundColor: 'rgba(0, 0, 0, 0.48)', ...style }}
+        style={backdropStyle}
         onClick={handleBackdropClick}
       >
         <div
@@ -129,14 +147,14 @@ export const ChakraDrawer = memo(
             'chakra-drawer-content',
             'fixed bg-white dark:bg-gray-800',
             'shadow-xl flex flex-col',
+            !overlay && isOpen && 'pointer-events-auto',
             'transition-transform duration-200 ease-out',
             placementStyles[placement],
-            sizeStyles[size],
-            isVisible && !isExiting
-              ? transformStyles[placement].visible
-              : transformStyles[placement].hidden,
+            customLength === undefined && sizeStyles[size],
+            isOpen ? transformStyles[placement].visible : transformStyles[placement].hidden,
             className
           )}
+          style={panelSizeStyle}
           onClick={(e): void => { e.stopPropagation(); }}
         >
           {/* Header */}
@@ -145,7 +163,7 @@ export const ChakraDrawer = memo(
             : title && (
                 <div className="chakra-drawer-header flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-600">
                   <h2
-                    id="chakra-drawer-title"
+                    id={titleId}
                     className="text-lg font-semibold text-gray-900 dark:text-white"
                   >
                     {title}

@@ -98,7 +98,7 @@ export const ActionSheetContent = memo(function ActionSheetContent(
 
   return (
     <div
-      className="flex flex-col gap-2 p-4 pb-safe"
+      className="flex flex-col gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       data-testid={testId}
     >
       {/* Header */}
@@ -123,9 +123,9 @@ export const ActionSheetContent = memo(function ActionSheetContent(
         </div>
       )}
 
-      {/* Actions */}
+      {/* Actions: a long list scrolls, Cancel stays in view */}
       <div
-        className="bg-gray-50 dark:bg-gray-800 rounded-xl overflow-hidden divide-y divide-gray-200 dark:divide-gray-700"
+        className="bg-gray-50 dark:bg-gray-800 rounded-xl max-h-[60vh] overflow-y-auto overscroll-contain divide-y divide-gray-200 dark:divide-gray-700"
         data-testid={testId ? `${testId}-actions` : undefined}
       >
         {actions.map((action) => (
@@ -232,7 +232,7 @@ export const SheetConfirmContent = memo(function SheetConfirmContent(
 
   return (
     <div
-      className="flex flex-col gap-2 p-4 pb-safe"
+      className="flex flex-col gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       data-testid={testId}
     >
       {/* Header */}

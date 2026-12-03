@@ -1,6 +1,6 @@
 /**
  * AntdToastContainer - Container for positioning Ant Design style toasts
- * Implements Ant Design notification positioning system
+ * Positions toasts the way Ant Design notifications are placed
  */
 
 import { memo } from 'react';

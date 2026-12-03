@@ -41,7 +41,6 @@ export * from './utils';
 // the `omnifeedback/adapters/*` entry points)
 export type {
   IFeedbackAdapter,
-  IAdapterAnimations,
   IAdapterBaseProps,
   IAdapterToastProps,
   IAdapterToastContainerProps,
@@ -60,3 +59,8 @@ export type {
   IAdapterActionSheetProps,
   IAdapterConnectionProps,
 } from './adapters/types';
+
+// Building blocks for custom adapters
+export { ToastProgressBar, ProgressRing } from './adapters/shared';
+export type { IToastProgressBarProps, IProgressRingProps } from './adapters/shared';
+export type { IAdapterToastProgress } from './adapters/types';

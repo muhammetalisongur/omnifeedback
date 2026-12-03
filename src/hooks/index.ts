@@ -41,7 +41,10 @@ export type { IUseDrawerReturn, IDrawerItem } from './useDrawer';
 export { usePopconfirm } from './usePopconfirm';
 export type { IUsePopconfirmReturn, IPopconfirmItem, IPopconfirmShowOptions } from './usePopconfirm';
 
-// Utility hooks
+// Overlay building blocks for custom adapters and custom overlays: a
+// component that uses them joins the same Escape stack (only the topmost
+// layer closes) and focus-trap stack as the library's own overlays
+export { useEscapeLayer } from './useEscapeLayer';
 export { useFocusTrap } from './useFocusTrap';
 export type { IFocusTrapOptions } from './useFocusTrap';
 export { useScrollLock, getActiveScrollLocks, resetScrollLockState } from './useScrollLock';

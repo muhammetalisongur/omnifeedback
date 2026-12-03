@@ -292,4 +292,53 @@ describe('Toast', () => {
       expect(onRemove).not.toHaveBeenCalled();
     });
   });
+
+  describe("theme 'auto'", () => {
+    afterEach(() => {
+      document.documentElement.classList.remove('dark', 'light');
+      vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+    });
+
+    it('follows prefers-color-scheme when <html> has no dark or light class', () => {
+      vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+        matches: query === '(prefers-color-scheme: dark)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+      render(<Toast {...defaultProps} theme="auto" testId="auto-toast" />);
+
+      expect(screen.getByTestId('auto-toast')).toHaveClass('bg-gray-900');
+    });
+
+    it('lets a light class on <html> override a dark system preference', () => {
+      document.documentElement.classList.add('light');
+      vi.mocked(window.matchMedia).mockImplementation((query: string) => ({
+        matches: query === '(prefers-color-scheme: dark)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+      render(<Toast {...defaultProps} theme="auto" testId="auto-toast" />);
+
+      expect(screen.getByTestId('auto-toast')).not.toHaveClass('bg-gray-900');
+    });
+  });
 });

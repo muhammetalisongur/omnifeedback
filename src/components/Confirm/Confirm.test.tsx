@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { Confirm } from './Confirm';
 import type { FeedbackStatus } from '../../core/types';
 
@@ -267,10 +267,9 @@ describe('Confirm', () => {
       render(
         <Confirm {...defaultProps} title="Test Title" testId="confirm" />
       );
-      expect(screen.getByRole('alertdialog')).toHaveAttribute(
-        'aria-labelledby',
-        'confirm-title'
-      );
+      // A unique useId-based id that resolves to the title
+      const id = screen.getByRole('alertdialog').getAttribute('aria-labelledby');
+      expect(document.getElementById(id ?? '')).toHaveTextContent('Test Title');
     });
 
     it('should not have aria-labelledby when no title', () => {
@@ -282,10 +281,58 @@ describe('Confirm', () => {
 
     it('should have aria-describedby', () => {
       render(<Confirm {...defaultProps} testId="confirm" />);
-      expect(screen.getByRole('alertdialog')).toHaveAttribute(
-        'aria-describedby',
-        'confirm-message'
-      );
+      const id = screen.getByRole('alertdialog').getAttribute('aria-describedby');
+      expect(document.getElementById(id ?? '')).toHaveTextContent(defaultProps.message);
+    });
+  });
+
+  describe('Focus Trap', () => {
+    function flushFrames(): void {
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+    }
+
+    it('focuses the confirm button when shown', () => {
+      render(<Confirm {...defaultProps} status="entering" testId="confirm" />);
+      flushFrames();
+      expect(document.activeElement).toBe(screen.getByTestId('confirm-confirm'));
+    });
+
+    it('keeps Tab and Shift+Tab inside the dialog', () => {
+      render(<Confirm {...defaultProps} testId="confirm" />);
+      flushFrames();
+      const cancel = screen.getByTestId('confirm-cancel');
+      const confirm = screen.getByTestId('confirm-confirm');
+
+      confirm.focus();
+      fireEvent.keyDown(confirm, { key: 'Tab' });
+      expect(document.activeElement).toBe(cancel);
+
+      fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true });
+      expect(document.activeElement).toBe(confirm);
+    });
+
+    it('pulls focus back when it escapes the dialog', () => {
+      const outside = document.createElement('button');
+      document.body.appendChild(outside);
+      render(<Confirm {...defaultProps} testId="confirm" />);
+      flushFrames();
+      outside.focus();
+      expect(screen.getByTestId('confirm-dialog').contains(document.activeElement)).toBe(true);
+      outside.remove();
+    });
+
+    it('returns focus to the previously focused element on close', () => {
+      const opener = document.createElement('button');
+      document.body.appendChild(opener);
+      opener.focus();
+      const { unmount } = render(<Confirm {...defaultProps} testId="confirm" />);
+      flushFrames();
+      expect(document.activeElement).toBe(screen.getByTestId('confirm-confirm'));
+      unmount();
+      expect(document.activeElement).toBe(opener);
+      opener.remove();
     });
   });
 

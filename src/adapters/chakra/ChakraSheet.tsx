@@ -3,8 +3,9 @@
  * Chakra UI-specific styling with snap points and drag support
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback, useState } from 'react';
+import { memo, forwardRef, useId, useEffect, useRef, useCallback, useState } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useDrag } from '../../hooks/useDrag';
@@ -25,6 +26,9 @@ export const ChakraSheet = memo(
       showHandle = true,
       currentSnapIndex,
       onSnapChange,
+      closeOnEscape = true,
+      dismissThreshold,
+      dismissVelocity,
       onRequestClose,
       status,
       className,
@@ -33,6 +37,10 @@ export const ChakraSheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+
+    // Unique per instance, so two open sheets never share an id
+
+    const titleId = useId();
     const [snapIndex, setSnapIndex] = useState(defaultSnapPoint);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
@@ -52,8 +60,10 @@ export const ChakraSheet = memo(
     const { dragHandlers, dragState, reset: resetDrag } = useDrag({
       axis: 'y',
       onDragEnd: (offset, velocity): void => {
-        const threshold = 50;
-        const velocityThreshold = 0.5;
+        // Caller thresholds when set (percent of the viewport, px/ms)
+        const threshold =
+          dismissThreshold !== undefined ? (window.innerHeight * dismissThreshold) / 100 : 50;
+        const velocityThreshold = dismissVelocity ?? 0.5;
 
         // Close if dragged down significantly
         if (offset > threshold || velocity > velocityThreshold) {
@@ -79,20 +89,8 @@ export const ChakraSheet = memo(
       },
     });
 
-    // Handle escape key
-    useEffect((): (() => void) | undefined => {
-      if (!isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [isVisible, onRequestClose]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     const handleBackdropClick = useCallback((): void => {
       if (closeOnBackdropClick) {
@@ -108,7 +106,7 @@ export const ChakraSheet = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'chakra-sheet-title' : undefined}
+        aria-labelledby={title ? titleId : undefined}
         data-testid={testId}
         className={cn(
           'chakra-modal-overlay',
@@ -162,7 +160,7 @@ export const ChakraSheet = memo(
           {title && (
             <div className="chakra-sheet-header px-4 py-2 border-b border-gray-200 dark:border-gray-600">
               <h2
-                id="chakra-sheet-title"
+                id={titleId}
                 className="text-lg font-semibold text-gray-900 dark:text-white text-center"
               >
                 {title}

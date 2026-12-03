@@ -1,10 +1,11 @@
 /**
  * AntdSheet - Ant Design adapter bottom sheet component
- * Implements a bottom sheet with snap points and drag support
+ * Tailwind bottom sheet in Ant Design colors, with snap points and drag support
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback, useState } from 'react';
+import { memo, forwardRef, useId, useEffect, useRef, useCallback, useState } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useDrag } from '../../hooks/useDrag';
@@ -25,6 +26,9 @@ export const AntdSheet = memo(
       showHandle = true,
       currentSnapIndex,
       onSnapChange,
+      closeOnEscape = true,
+      dismissThreshold,
+      dismissVelocity,
       onRequestClose,
       status,
       className,
@@ -33,6 +37,10 @@ export const AntdSheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+
+    // Unique per instance, so two open sheets never share an id
+
+    const titleId = useId();
     const [snapIndex, setSnapIndex] = useState(defaultSnapPoint);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
@@ -52,8 +60,10 @@ export const AntdSheet = memo(
     const { dragHandlers, dragState, reset: resetDrag } = useDrag({
       axis: 'y',
       onDragEnd: (offset: number, velocity: number): void => {
-        const threshold = 50;
-        const velocityThreshold = 0.5;
+        // Caller thresholds when set (percent of the viewport, px/ms)
+        const threshold =
+          dismissThreshold !== undefined ? (window.innerHeight * dismissThreshold) / 100 : 50;
+        const velocityThreshold = dismissVelocity ?? 0.5;
 
         // Close if dragged down significantly
         if (offset > threshold || velocity > velocityThreshold) {
@@ -79,20 +89,8 @@ export const AntdSheet = memo(
       },
     });
 
-    // Handle escape key
-    useEffect((): (() => void) | undefined => {
-      if (!isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [isVisible, onRequestClose]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     const handleBackdropClick = useCallback((): void => {
       if (closeOnBackdropClick) {
@@ -108,7 +106,7 @@ export const AntdSheet = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'antd-sheet-title' : undefined}
+        aria-labelledby={title ? titleId : undefined}
         data-testid={testId}
         className={cn(
           'of-antd-sheet-wrapper',
@@ -122,7 +120,7 @@ export const AntdSheet = memo(
         <div
           className={cn(
             'of-antd-sheet-mask',
-            'absolute inset-0 bg-black/45',
+            'absolute inset-0 bg-black/45 dark:bg-black/65',
             'transition-opacity duration-300',
             isVisible && !isExiting ? 'opacity-100' : 'opacity-0'
           )}
@@ -135,8 +133,8 @@ export const AntdSheet = memo(
           className={cn(
             'of-antd-sheet',
             'absolute bottom-0 left-0 right-0',
-            'bg-white',
-            'rounded-t-xl shadow-xl',
+            'bg-white dark:bg-[#1f1f1f]',
+            'rounded-t-xl shadow-xl dark:shadow-black/50',
             'flex flex-col',
             'transition-all duration-300 ease-out',
             isVisible && !isExiting ? 'translate-y-0' : 'translate-y-full',
@@ -153,16 +151,16 @@ export const AntdSheet = memo(
               className="of-antd-sheet-handle flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
               {...dragHandlers}
             >
-              <div className="w-10 h-1 bg-gray-300 rounded-full" />
+              <div className="w-10 h-1 bg-gray-300 dark:bg-white/25 rounded-full" />
             </div>
           )}
 
           {/* Title */}
           {title && (
-            <div className="of-antd-sheet-header px-6 py-3 border-b border-gray-200">
+            <div className="of-antd-sheet-header px-6 py-3 border-b border-gray-200 dark:border-[#303030]">
               <h2
-                id="antd-sheet-title"
-                className="of-antd-sheet-title text-base font-semibold text-gray-900 text-center"
+                id={titleId}
+                className="of-antd-sheet-title text-base font-semibold text-gray-900 dark:text-white/85 text-center"
               >
                 {title}
               </h2>
@@ -170,7 +168,7 @@ export const AntdSheet = memo(
           )}
 
           {/* Content */}
-          <div className="of-antd-sheet-body flex-1 overflow-y-auto">{content}</div>
+          <div className="of-antd-sheet-body flex-1 overflow-y-auto dark:text-white/85">{content}</div>
         </div>
       </div>
     );

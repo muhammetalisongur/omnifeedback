@@ -13,13 +13,16 @@ import {
 } from 'react';
 import type React from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
+import { useDrawerPush } from '../../hooks/useDrawerPush';
 import type {
   FeedbackStatus,
   DrawerPlacement,
   DrawerSize,
 } from '../../core/types';
+import { Z_INDEX } from '../../utils/constants';
 
 /**
  * Drawer component props
@@ -49,6 +52,10 @@ export interface IDrawerProps {
   footer?: React.ReactNode;
   /** Prevent body scroll */
   preventScroll?: boolean;
+  /** CSS selector of the element to focus when the drawer opens */
+  initialFocus?: string;
+  /** Focus the previously focused element after closing (default true) */
+  returnFocus?: boolean;
   /** Push main content instead of overlay */
   push?: boolean;
   /** Current animation status */
@@ -83,28 +90,6 @@ const verticalSizes: Record<DrawerSize, string> = {
   lg: 'h-[400px]',
   xl: 'h-[500px]',
   full: 'h-full',
-};
-
-/**
- * Horizontal drawer pixel sizes for push content transform
- */
-const horizontalSizePx: Record<DrawerSize, string> = {
-  sm: '280px',
-  md: '400px',
-  lg: '600px',
-  xl: '800px',
-  full: '100vw',
-};
-
-/**
- * Vertical drawer pixel sizes for push content transform
- */
-const verticalSizePx: Record<DrawerSize, string> = {
-  sm: '200px',
-  md: '300px',
-  lg: '400px',
-  xl: '500px',
-  full: '100vh',
 };
 
 /**
@@ -201,6 +186,8 @@ export const Drawer = memo(
       closable = true,
       footer,
       preventScroll = true,
+      initialFocus,
+      returnFocus,
       push = false,
       status,
       onRequestClose,
@@ -215,9 +202,14 @@ export const Drawer = memo(
 
     const isHorizontal = position === 'left' || position === 'right';
     const isExiting = status === 'exiting';
+    const isOpen = status === 'entering' || status === 'visible';
 
     // Focus trap
-    useFocusTrap(contentRef, { enabled: status === 'entering' || status === 'visible' });
+    useFocusTrap(contentRef, {
+      enabled: status === 'entering' || status === 'visible',
+      initialFocus,
+      returnFocus,
+    });
 
     // Scroll lock
     useScrollLock(preventScroll && (status === 'visible' || status === 'entering'));
@@ -240,55 +232,11 @@ export const Drawer = memo(
       }
     }, [status]);
 
-    // Push content: apply transform to document.body based on status
-    useEffect(() => {
-      if (!push) {return undefined;}
+    // Push content: move the page with the drawer
+    useDrawerPush({ push, status, position, size, customSize });
 
-      const pushSize = customSize
-        ? (typeof customSize === 'number' ? `${String(customSize)}px` : customSize)
-        : isHorizontal
-          ? horizontalSizePx[size]
-          : verticalSizePx[size];
-
-      const pushTransforms: Record<DrawerPlacement, string> = {
-        left: `translateX(${pushSize})`,
-        right: `translateX(-${pushSize})`,
-        top: `translateY(${pushSize})`,
-        bottom: `translateY(-${pushSize})`,
-      };
-
-      const isActive = status === 'entering' || status === 'visible';
-
-      if (isActive) {
-        document.body.style.transition = 'transform 300ms ease-out';
-        document.body.style.transform = pushTransforms[position];
-        document.body.style.overflow = 'hidden';
-      } else {
-        document.body.style.transition = 'transform 300ms ease-out';
-        document.body.style.transform = '';
-      }
-
-      return () => {
-        document.body.style.transition = '';
-        document.body.style.transform = '';
-        document.body.style.overflow = '';
-      };
-    }, [push, status, position, size, customSize, isHorizontal]);
-
-    // ESC key handler
-    useEffect(() => {
-      if (!closeOnEscape) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [closeOnEscape, onRequestClose]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isOpen, closeOnEscape, onRequestClose);
 
     // Overlay click handler
     const handleOverlayClick = useCallback(
@@ -321,8 +269,8 @@ export const Drawer = memo(
         data-status={status}
         data-position={position}
         data-size={size}
-        className={cn('fixed inset-0 z-50', push && 'pointer-events-none')}
-        style={style}
+        className={cn('fixed inset-0', push && 'pointer-events-none')}
+        style={{ zIndex: Z_INDEX.DRAWER, ...style }}
       >
         {/* Overlay Backdrop - hidden in push mode */}
         {overlay && !push && (

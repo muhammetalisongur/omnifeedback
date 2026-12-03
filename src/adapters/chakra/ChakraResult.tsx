@@ -5,7 +5,8 @@
 
 import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
-import type { IAdapterResultProps, ResultStatus } from '../types';
+import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
+import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
 
 /**
  * Default icons for result statuses (Chakra UI style)
@@ -59,6 +60,15 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
 };
 
 /**
+ * Spacing and title size per result size
+ */
+const sizeClasses: Record<AdapterResultSize, { container: string; title: string }> = {
+  sm: { container: 'py-8 px-4', title: 'text-lg' },
+  md: { container: 'py-12 px-4', title: 'text-xl' },
+  lg: { container: 'py-16 px-6', title: 'text-2xl' },
+};
+
+/**
  * ChakraResult component
  * Renders a result/status page with Chakra UI styling
  */
@@ -75,6 +85,7 @@ export const ChakraResult = memo(
       className,
       style,
       testId,
+      size = 'md',
     } = props;
 
     const isVisible = status === 'visible' || status === 'entering';
@@ -85,9 +96,11 @@ export const ChakraResult = memo(
         ref={ref}
         role="status"
         data-testid={testId}
+        data-result-size={size}
         className={cn(
           'chakra-result',
-          'flex flex-col items-center justify-center py-12 px-4 text-center',
+          'flex flex-col items-center justify-center text-center',
+          sizeClasses[size].container,
           'transition-opacity duration-200',
           isVisible ? 'opacity-100' : 'opacity-0',
           className
@@ -98,7 +111,7 @@ export const ChakraResult = memo(
         {displayIcon && <div className="chakra-result-icon mb-6">{displayIcon}</div>}
 
         {/* Title */}
-        <h2 className="chakra-result-title text-xl font-semibold text-gray-800 dark:text-white mb-2">{title}</h2>
+        <h2 className={cn('chakra-result-title font-semibold text-gray-800 dark:text-white mb-2', sizeClasses[size].title)}>{title}</h2>
 
         {/* Subtitle */}
         {subtitle && (
@@ -116,7 +129,10 @@ export const ChakraResult = memo(
                 key={index}
                 type="button"
                 onClick={action.onClick}
+                {...resultActionState(action)}
                 className={cn(
+                  'inline-flex items-center justify-center gap-2',
+                  'disabled:opacity-50 disabled:cursor-not-allowed',
                   'chakra-btn px-4 py-2 rounded-md font-medium transition-colors',
                   'focus:outline-none focus:ring-2 focus:ring-offset-2',
                   action.variant === 'primary' &&
@@ -125,13 +141,13 @@ export const ChakraResult = memo(
                     'chakra-btn-secondary bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 focus:ring-gray-500',
                   action.variant === 'danger' &&
                     'chakra-btn-danger bg-red-500 text-white hover:bg-red-600 focus:ring-red-500',
-                  action.variant === 'link' &&
+                  (action.variant === 'link' || action.variant === 'ghost') &&
                     'chakra-btn-link text-blue-500 dark:text-blue-400 hover:underline focus:ring-blue-500',
                   !action.variant &&
                     'chakra-btn-secondary bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 focus:ring-gray-500'
                 )}
               >
-                {action.label}
+                <ResultActionContent action={action} />
               </button>
             ))}
           </div>

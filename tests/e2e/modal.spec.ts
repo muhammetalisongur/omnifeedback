@@ -25,7 +25,7 @@ test.describe('Modal Dialogs', () => {
     await expect(modal).toBeVisible();
 
     // Title should be displayed
-    await expect(modal.locator('#modal-title')).toContainText('Test Modal');
+    await expect(modal.getByRole('heading', { name: 'Test Modal' })).toBeVisible();
 
     // Content should be present
     const content = page.locator('[data-testid="modal-content"]');
@@ -147,10 +147,12 @@ test.describe('Modal Dialogs', () => {
     await expect(modal).toHaveAttribute('aria-modal', 'true');
 
     // Verify aria-labelledby points to the title element
-    await expect(modal).toHaveAttribute('aria-labelledby', 'modal-title');
+    // (a unique React useId, so two open modals never share a title id)
+    const labelledBy = await modal.getAttribute('aria-labelledby');
+    expect(labelledBy).toBeTruthy();
 
     // Verify the title element exists with matching ID
-    const title = modal.locator('#modal-title');
+    const title = page.locator(`[id="${labelledBy ?? ''}"]`);
     await expect(title).toBeVisible();
     await expect(title).toContainText('Test Modal');
   });

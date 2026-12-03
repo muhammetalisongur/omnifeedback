@@ -6,8 +6,8 @@
  * Prompt component unit tests
  */
 
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Prompt } from './Prompt';
 
 describe('Prompt', () => {
@@ -301,7 +301,8 @@ describe('Prompt', () => {
       render(<Prompt {...defaultProps} />);
 
       const dialog = screen.getByTestId('prompt');
-      expect(dialog).toHaveAttribute('aria-labelledby', 'prompt-title');
+      const id = dialog.getAttribute('aria-labelledby');
+      expect(document.getElementById(id ?? '')).toBe(screen.getByTestId('prompt-title'));
     });
 
     it('should have aria-invalid when error exists', () => {
@@ -346,5 +347,110 @@ describe('Prompt', () => {
       const dialog = screen.getByTestId('prompt');
       expect(dialog).toHaveClass('opacity-0');
     });
+  });
+});
+
+describe('Prompt focus trap', () => {
+  const props = {
+    title: 'Trap Prompt',
+    status: 'visible' as const,
+    onConfirm: vi.fn(),
+    onCancel: vi.fn(),
+    testId: 'trap',
+  };
+
+  // jsdom reports offsetParent null for every element, which the trap reads
+  // as hidden; give rendered elements a layout parent for these tests
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetParent');
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
+      configurable: true,
+      get(): Element | null {
+        return document.body;
+      },
+    });
+  });
+  afterEach(() => {
+    if (original) {
+      Object.defineProperty(HTMLElement.prototype, 'offsetParent', original);
+    }
+  });
+
+  it('moves Tab from the last control back to the input', async () => {
+    render(<Prompt {...props} />);
+    await waitFor(() => expect(screen.getByTestId('trap-input')).toHaveFocus());
+
+    screen.getByTestId('trap-confirm').focus();
+    fireEvent.keyDown(screen.getByTestId('trap-confirm'), { key: 'Tab' });
+    expect(screen.getByTestId('trap-input')).toHaveFocus();
+
+    fireEvent.keyDown(screen.getByTestId('trap-input'), { key: 'Tab', shiftKey: true });
+    expect(screen.getByTestId('trap-confirm')).toHaveFocus();
+  });
+
+  it('pulls focus back when it leaves the prompt', async () => {
+    render(
+      <>
+        <button data-testid="outside">Outside</button>
+        <Prompt {...props} />
+      </>
+    );
+    await waitFor(() => expect(screen.getByTestId('trap-input')).toHaveFocus());
+
+    screen.getByTestId('outside').focus();
+    expect(screen.getByTestId('trap-form').contains(document.activeElement)).toBe(true);
+  });
+
+  it('does not focus the input when autoFocus is false', async () => {
+    render(<Prompt {...props} autoFocus={false} />);
+    const form = screen.getByTestId('trap-form');
+    await waitFor(() => expect(form).toHaveFocus());
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(screen.getByTestId('trap-input')).not.toHaveFocus();
+    expect(form).toHaveFocus();
+  });
+});
+
+describe('Prompt without testId', () => {
+  it('renders every part and wires ids without a testId', async () => {
+    const onConfirm = vi.fn();
+    const { container } = render(
+      <Prompt
+        title="Notes"
+        description="Describe it"
+        icon={<span>i</span>}
+        label="Text"
+        required
+        maxLength={20}
+        inputType="textarea"
+        status="visible"
+        onConfirm={onConfirm}
+      />
+    );
+    const dialog = screen.getByRole('dialog');
+    const titleId = dialog.getAttribute('aria-labelledby');
+    expect(container.ownerDocument.getElementById(titleId ?? '')).toHaveTextContent('Notes');
+    const textarea = screen.getByLabelText(/Text/);
+    expect(textarea.tagName).toBe('TEXTAREA');
+    await waitFor(() => expect(textarea).toHaveFocus());
+
+    fireEvent.submit(screen.getByRole('button', { name: 'OK' }).closest('form')!);
+    const error = await screen.findByRole('alert');
+    expect(error.id).toBeTruthy();
+    expect(textarea).toHaveAttribute('aria-describedby', error.id);
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    // Cancel without onCancel does nothing harmful
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(dialog);
+  });
+
+  it('shows a text input error without a testId', async () => {
+    render(<Prompt title="Name" required status="visible" onConfirm={vi.fn()} />);
+    const input = screen.getByRole('textbox');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    const error = await screen.findByRole('alert');
+    expect(input).toHaveAttribute('aria-describedby', error.id);
   });
 });
