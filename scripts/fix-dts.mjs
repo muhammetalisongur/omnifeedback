@@ -75,7 +75,9 @@ for (const file of files) {
 }
 
 if (unresolved.length > 0) {
-  console.error(`fix-dts: ${String(unresolved.length)} unresolved specifier(s):\n${unresolved.join('\n')}`);
+  console.error(
+    `fix-dts: ${String(unresolved.length)} unresolved specifier(s):\n${unresolved.join('\n')}`
+  );
   process.exit(1);
 }
 

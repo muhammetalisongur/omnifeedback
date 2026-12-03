@@ -120,7 +120,7 @@ export const Sheet = memo(
     }, [snapPoints, currentSnapIndex]);
 
     // Focus trap
-    useFocusTrap(contentRef, { enabled: status === 'visible' });
+    useFocusTrap(contentRef, { enabled: status === 'entering' || status === 'visible' });
 
     // Scroll lock
     useScrollLock(status === 'visible' || status === 'entering');

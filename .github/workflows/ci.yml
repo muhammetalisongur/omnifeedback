@@ -65,6 +65,8 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # Types resolve under node10/node16/bundler, exports point at real files
+      - run: pnpm check:package
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -87,3 +89,24 @@ jobs:
           name: dist
           path: dist
       - run: npx size-limit
+
+  e2e:
+    name: E2E (Playwright)
+    # Pinned: Playwright 1.58 has no Chromium build for ubuntu-latest (26.04)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
