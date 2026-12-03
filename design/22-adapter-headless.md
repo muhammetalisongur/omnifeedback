@@ -51,8 +51,8 @@ Entry point: `omnifeedback/adapters/headless` (ESM and CJS). It exports
 ## Styling and customisation
 
 Import `omnifeedback/styles.css`, or compile the classes with your own Tailwind
-v3 build through `omnifeedback/tailwind-preset` (add
-`./node_modules/omnifeedback/dist/**/*.js` to `content`). See
+v4 build through `omnifeedback/theme.css` (with
+`@source '<path to>/node_modules/omnifeedback/dist'`). See
 `17-adapter-shadcn.md` for the two options in detail.
 
 **Colors** are fixed Tailwind palette classes; there are no CSS variables to

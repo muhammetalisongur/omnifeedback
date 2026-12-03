@@ -49,7 +49,7 @@ export const ShadcnSkeleton = memo(
         'bg-muted',
         animation === 'pulse' && 'animate-pulse',
         animation === 'wave' && [
-          'skeleton-wave animate-shimmer bg-[length:200%_100%]',
+          'skeleton-wave animate-shimmer bg-size-[200%_100%]',
           'bg-[linear-gradient(90deg,transparent_25%,hsl(var(--of-background)/0.6)_50%,transparent_75%)]',
         ],
         !isVisible && 'opacity-0'
@@ -100,9 +100,9 @@ export const ShadcnSkeleton = memo(
               <div className={cn(baseClass, 'h-12 w-12 rounded-full')} style={paint}
               aria-hidden="true" />
               <div className="space-y-2">
-                <div className={cn(baseClass, 'h-4 w-[250px] rounded')} style={paint}
+                <div className={cn(baseClass, 'h-4 w-[250px] rounded-sm')} style={paint}
               aria-hidden="true" />
-                <div className={cn(baseClass, 'h-4 w-[200px] rounded')} style={paint}
+                <div className={cn(baseClass, 'h-4 w-[200px] rounded-sm')} style={paint}
               aria-hidden="true" />
               </div>
             </div>
@@ -137,9 +137,9 @@ export const ShadcnSkeleton = memo(
                 aria-hidden="true"
               />
               <div className="space-y-2">
-                <div className={cn(baseClass, 'h-4 w-[250px] rounded')} style={paint}
+                <div className={cn(baseClass, 'h-4 w-[250px] rounded-sm')} style={paint}
               aria-hidden="true" />
-                <div className={cn(baseClass, 'h-4 w-[200px] rounded')} style={paint}
+                <div className={cn(baseClass, 'h-4 w-[200px] rounded-sm')} style={paint}
               aria-hidden="true" />
               </div>
             </div>
@@ -157,7 +157,7 @@ export const ShadcnSkeleton = memo(
               {Array.from({ length: lines }).map((_, index) => (
                 <div
                   key={index}
-                  className={cn(baseClass, 'h-4 rounded')}
+                  className={cn(baseClass, 'h-4 rounded-sm')}
                   style={{ ...paint,
                     width: index === lines - 1 && lines > 1 ? '80%' : '100%',
                     height: heightValue,

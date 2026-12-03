@@ -60,7 +60,7 @@ export const MantineConnection = memo(
         aria-live="polite"
         data-testid={testId}
         className={cn(
-          'fixed bottom-4 left-1/2 -translate-x-1/2 z-[var(--mantine-z-index-overlay)]',
+          'fixed bottom-4 left-1/2 -translate-x-1/2 z-(--mantine-z-index-overlay)',
           'transition-all duration-300',
           isVisible && showBanner
             ? 'opacity-100 translate-y-0'
@@ -73,10 +73,10 @@ export const MantineConnection = memo(
           className={cn(
             'flex items-center gap-2 px-4 py-2 rounded-full shadow-lg',
             'text-sm font-medium',
-            'font-[var(--mantine-font-family)]',
+            'font-(--mantine-font-family)',
             isOnline
-              ? 'bg-[var(--mantine-color-green-6)] text-white'
-              : 'bg-[var(--mantine-color-red-6)] text-white'
+              ? 'bg-(--mantine-color-green-6) text-white'
+              : 'bg-(--mantine-color-red-6) text-white'
           )}
         >
           {/* Status dot */}

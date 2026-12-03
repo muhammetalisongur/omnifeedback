@@ -134,7 +134,7 @@ export const AntdResult = memo(
                 className={cn(
                   'inline-flex items-center justify-center gap-2',
                   'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'of-antd-btn px-4 py-1.5 rounded font-medium text-sm transition-colors',
+                  'of-antd-btn px-4 py-1.5 rounded-sm font-medium text-sm transition-colors',
                   action.variant === 'primary' &&
                     'of-antd-btn-primary bg-blue-500 text-white hover:bg-blue-600 dark:bg-[#1668dc] dark:hover:bg-[#3c89e8]',
                   action.variant === 'secondary' &&

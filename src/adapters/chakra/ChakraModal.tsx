@@ -82,7 +82,7 @@ export const ChakraModal = memo(
           'chakra-modal-overlay',
           'fixed inset-0 flex p-4',
           // Chakra's blackAlpha.600 / blackAlpha.700
-          'bg-black/[0.48] dark:bg-black/60',
+          'bg-black/48 dark:bg-black/60',
           'transition-opacity duration-150',
           centered && scrollBehavior !== 'outside' ? 'items-center justify-center' : 'items-start justify-center',
           !centered && 'pt-16',
@@ -129,7 +129,7 @@ export const ChakraModal = memo(
                         'chakra-modal-close-btn',
                         'p-2 rounded-md',
                         'hover:bg-gray-100 dark:hover:bg-gray-700',
-                        'focus:outline-none focus:ring-2 focus:ring-blue-500',
+                        'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
                         'transition-colors'
                       )}
                       aria-label="Close modal"
@@ -162,7 +162,7 @@ export const ChakraModal = memo(
                   'chakra-modal-close-btn',
                   'p-2 rounded-md',
                   'hover:bg-gray-100 dark:hover:bg-gray-700',
-                  'focus:outline-none focus:ring-2 focus:ring-blue-500',
+                  'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
                   'transition-colors'
                 )}
                 aria-label="Close modal"

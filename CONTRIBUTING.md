@@ -31,7 +31,7 @@ pnpm dev:demo     # the demo site in demo/
 | `pnpm lint` / `pnpm lint:fix` | ESLint on `src` and `tests` |
 | `pnpm typecheck` | `tsc --noEmit` with TypeScript 7 (ESLint and the build use TypeScript 6) |
 | `pnpm format` / `pnpm format:check` | Prettier on `src` |
-| `pnpm build` | Library build into `dist/`: Vite (ESM + CJS), declaration fix-up, `dist/styles.css`, Tailwind preset |
+| `pnpm build` | Library build into `dist/`: Vite (ESM + CJS), declaration fix-up, `dist/styles.css` (Tailwind v4 CLI), `dist/theme.css` |
 | `pnpm check:css` | After a build: fails if a class used in `src` has no rule in `dist/styles.css` |
 | `pnpm check:package` | After a build: publint and Are The Types Wrong on the packed package |
 | `pnpm size` | After a build: size-limit budgets from `package.json` |

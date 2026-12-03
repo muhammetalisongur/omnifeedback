@@ -6,7 +6,7 @@ Status: implemented; v0.1.0 released on 2026-12-03
 
 OmniFeedback is published to npm as `omnifeedback`. The package ships ES
 module and CommonJS builds, per-file type declarations for both, one entry
-point per theme, a precompiled stylesheet and a Tailwind preset.
+point per theme, a precompiled stylesheet and a Tailwind CSS v4 theme.
 
 Releases are meant to be published by the GitHub Actions workflow
 `.github/workflows/release.yml`, which runs when a `v*` tag is pushed. npm
@@ -23,7 +23,7 @@ The current version in `package.json` is `0.1.0`, released on 2026-12-03.
 - `dependencies`: `zustand ^5.1.0`. Store selectors that build a new array use
   `useShallow` (zustand 5 requires a stable snapshot).
 - No dependency on shadcn/ui, Mantine, Chakra UI, MUI or Ant Design. The
-  themes under `omnifeedback/adapters/*` are Tailwind presets that imitate
+  themes under `omnifeedback/adapters/*` are Tailwind-styled components that imitate
   the look of those libraries; they do not import them.
 - `engines.node`: `>=18.0.0`. `packageManager`: `pnpm@12.26.0`; dependency build scripts
   are allowed only for `esbuild` (`allowBuilds` in `pnpm-workspace.yaml`;
@@ -36,7 +36,7 @@ The current version in `package.json` is `0.1.0`, released on 2026-12-03.
 | `.` | `dist/index.js` | `dist/index.cjs` | `dist/index.d.ts` / `dist/index.d.cts` |
 | `./adapters/<theme>` | `dist/adapters/<theme>/index.js` | `dist/adapters/<theme>/index.cjs` | `.d.ts` / `.d.cts` beside them |
 | `./styles.css`, `./styles` | `dist/styles.css` | same file | `dist/styles.css.d.ts` |
-| `./tailwind-preset` | | `dist/tailwind-preset.cjs` | `dist/tailwind-preset.d.cts` |
+| `./theme.css` | `dist/theme.css` | same file | - |
 
 `<theme>` is one of `shadcn`, `mantine`, `chakra`, `mui`, `antd`,
 `headless`. Each export condition lists `types` first. `./package.json` is
@@ -44,7 +44,7 @@ exported as well.
 
 The top-level `main` (`dist/index.cjs`), `module` (`dist/index.js`) and
 `types` (`dist/index.d.ts`) fields serve tools that ignore `exports`.
-`typesVersions` maps `adapters/*`, `tailwind-preset`, `styles.css` and
+`typesVersions` maps `adapters/*`, `styles.css` and
 `styles` for TypeScript's `node10` module resolution, which also ignores
 `exports`.
 
@@ -82,14 +82,13 @@ The top-level `main` (`dist/index.cjs`), `module` (`dist/index.js`) and
    - Writes a `.d.cts` twin of each file with `.cjs` specifiers for the
      `require` condition.
    - Exits with an error if a specifier cannot be resolved.
-3. `tailwindcss -c tailwind.config.js -i src/styles/index.css -o dist/styles.css --minify`
+3. `tailwindcss -i src/styles/index.css -o dist/styles.css --minify` (Tailwind CSS v4 CLI)
    - Compiles every class used in `src/**/*.{ts,tsx}` (tests excluded) plus
      `src/styles/base.css` and `src/styles/animations.css` into one
-     stylesheet. Tailwind's preflight is disabled, so the stylesheet does not
-     reset the host page.
-4. `node scripts/copy-preset.mjs`
-   - Copies `src/tailwind/preset.cjs`, `src/tailwind/preset.d.cts` and
-     `src/styles/styles.css.d.ts` into `dist/`.
+     stylesheet. Tailwind's preflight is not imported, so the stylesheet does
+     not reset the host page (see `00-project-setup.md`).
+4. `node scripts/copy-assets.mjs`
+   - Copies `src/styles/theme.css` and `src/styles/styles.css.d.ts` into `dist/`.
 
 ## Checks
 

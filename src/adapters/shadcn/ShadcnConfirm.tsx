@@ -125,7 +125,7 @@ export const ShadcnConfirm = memo(
                   'border border-input bg-background px-4 py-2',
                   'text-sm font-medium ring-offset-background transition-colors',
                   'hover:bg-accent hover:text-accent-foreground',
-                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+                  'focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2',
                   'disabled:opacity-50'
                 )}
               >
@@ -143,7 +143,7 @@ export const ShadcnConfirm = memo(
                 className={cn(
                   'inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 py-2',
                   'text-sm font-medium ring-offset-background transition-colors',
-                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+                  'focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2',
                   'disabled:opacity-50',
                   confirmVariant === 'danger'
                     ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'

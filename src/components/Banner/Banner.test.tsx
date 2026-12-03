@@ -134,7 +134,7 @@ describe('Banner', () => {
         'data-variant',
         'announcement'
       );
-      expect(screen.getByTestId('banner')).toHaveClass('bg-gradient-to-r');
+      expect(screen.getByTestId('banner')).toHaveClass('bg-linear-to-r');
     });
   });
 
@@ -409,7 +409,7 @@ describe('Banner', () => {
         'announcement'
       );
       expect(screen.getByTestId('announcement-banner')).toHaveClass(
-        'bg-gradient-to-r'
+        'bg-linear-to-r'
       );
       expect(screen.getByTestId('announcement-banner-action-0')).toHaveTextContent(
         'Learn More'

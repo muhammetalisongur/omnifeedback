@@ -106,11 +106,11 @@ export const AntdPrompt = memo(
 
     const inputClassName = cn(
       'of-antd-input',
-      'w-full px-3 py-2 rounded',
+      'w-full px-3 py-2 rounded-sm',
       'border border-gray-300 dark:border-[#424242]',
       'bg-white text-gray-900 dark:bg-[#141414] dark:text-white/85',
       'placeholder:text-gray-400 dark:placeholder:text-white/25',
-      'focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500',
+      'focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500',
       'transition-colors',
       error && 'border-red-500 focus:border-red-500 focus:ring-red-500'
     );
@@ -150,10 +150,10 @@ export const AntdPrompt = memo(
               id={titleId}
               data-antd-prompt-title=""
               tabIndex={-1}
-              className="of-antd-prompt-title flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white/85 focus:outline-none"
+              className="of-antd-prompt-title flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white/85 focus:outline-hidden"
             >
               {isRenderable(icon) && (
-                <span className="of-antd-prompt-icon flex-shrink-0 text-blue-500 dark:text-[#3c89e8]" aria-hidden="true">
+                <span className="of-antd-prompt-icon shrink-0 text-blue-500 dark:text-[#3c89e8]" aria-hidden="true">
                   {icon}
                 </span>
               )}
@@ -234,7 +234,7 @@ export const AntdPrompt = memo(
               disabled={loading}
               className={cn(
                 'of-antd-btn of-antd-btn-default',
-                'px-4 py-1.5 text-sm rounded',
+                'px-4 py-1.5 text-sm rounded-sm',
                 'border border-gray-300 dark:border-[#424242]',
                 'text-gray-700 bg-white dark:text-white/85 dark:bg-transparent',
                 'hover:text-blue-500 hover:border-blue-500 dark:hover:text-[#3c89e8] dark:hover:border-[#3c89e8]',
@@ -250,7 +250,7 @@ export const AntdPrompt = memo(
               disabled={loading}
               className={cn(
                 'of-antd-btn of-antd-btn-primary',
-                'px-4 py-1.5 text-sm font-medium rounded',
+                'px-4 py-1.5 text-sm font-medium rounded-sm',
                 'bg-blue-500 text-white hover:bg-blue-600 dark:bg-[#1668dc] dark:hover:bg-[#3c89e8]',
                 'transition-colors disabled:opacity-50'
               )}

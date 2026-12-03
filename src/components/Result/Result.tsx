@@ -97,7 +97,7 @@ const sizeConfig: Record<ResultSize, {
   lg: {
     container: 'py-16 px-8',
     iconWrapper: 'p-5 mb-8',
-    iconSize: 'w-[4.5rem] h-[4.5rem]',
+    iconSize: 'w-18 h-18',
     title: 'text-2xl',
     description: 'text-lg',
   },
@@ -156,7 +156,7 @@ function ResultButton({
           <LoadingSpinner />
         </span>
       ) : (
-        isRenderable(action.icon) && <span className="flex-shrink-0">{action.icon}</span>
+        isRenderable(action.icon) && <span className="shrink-0">{action.icon}</span>
       )}
       {action.label}
     </button>

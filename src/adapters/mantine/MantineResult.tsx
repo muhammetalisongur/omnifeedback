@@ -15,7 +15,7 @@ import { isRenderable } from '../../utils/isRenderable';
 const defaultIcons: Record<ResultStatus, React.ReactNode> = {
   success: (
     <svg
-      className="w-16 h-16 text-[var(--mantine-color-green-6)]"
+      className="w-16 h-16 text-(--mantine-color-green-6)"
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -30,7 +30,7 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
   ),
   error: (
     <svg
-      className="w-16 h-16 text-[var(--mantine-color-red-6)]"
+      className="w-16 h-16 text-(--mantine-color-red-6)"
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -45,7 +45,7 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
   ),
   info: (
     <svg
-      className="w-16 h-16 text-[var(--mantine-color-blue-6)]"
+      className="w-16 h-16 text-(--mantine-color-blue-6)"
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -60,7 +60,7 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
   ),
   warning: (
     <svg
-      className="w-16 h-16 text-[var(--mantine-color-yellow-6)]"
+      className="w-16 h-16 text-(--mantine-color-yellow-6)"
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
@@ -74,17 +74,17 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
     </svg>
   ),
   '404': (
-    <div className="text-6xl font-bold text-[var(--mantine-color-gray-4)] dark:text-[var(--mantine-color-dark-4)] font-[var(--mantine-font-family)]">
+    <div className="text-6xl font-bold text-(--mantine-color-gray-4) dark:text-(--mantine-color-dark-4) font-(--mantine-font-family)">
       404
     </div>
   ),
   '403': (
-    <div className="text-6xl font-bold text-[var(--mantine-color-gray-4)] dark:text-[var(--mantine-color-dark-4)] font-[var(--mantine-font-family)]">
+    <div className="text-6xl font-bold text-(--mantine-color-gray-4) dark:text-(--mantine-color-dark-4) font-(--mantine-font-family)">
       403
     </div>
   ),
   '500': (
-    <div className="text-6xl font-bold text-[var(--mantine-color-gray-4)] dark:text-[var(--mantine-color-dark-4)] font-[var(--mantine-font-family)]">
+    <div className="text-6xl font-bold text-(--mantine-color-gray-4) dark:text-(--mantine-color-dark-4) font-(--mantine-font-family)">
       500
     </div>
   ),
@@ -141,13 +141,13 @@ export const MantineResult = memo(
         {isRenderable(displayIcon) && <div className="mb-6">{displayIcon}</div>}
 
         {/* Title */}
-        <h2 className={cn('font-semibold text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] mb-2 font-[var(--mantine-font-family)]', sizeClasses[size].title)}>
+        <h2 className={cn('font-semibold text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0) mb-2 font-(--mantine-font-family)', sizeClasses[size].title)}>
           {title}
         </h2>
 
         {/* Subtitle */}
         {isRenderable(subtitle) && (
-          <p className="text-[var(--mantine-color-gray-6)] dark:text-[var(--mantine-color-gray-4)] max-w-md mb-6 font-[var(--mantine-font-family)]">
+          <p className="text-(--mantine-color-gray-6) dark:text-(--mantine-color-gray-4) max-w-md mb-6 font-(--mantine-font-family)">
             {subtitle}
           </p>
         )}
@@ -167,17 +167,17 @@ export const MantineResult = memo(
                 className={cn(
                   'inline-flex items-center justify-center gap-2',
                   'disabled:opacity-50 disabled:cursor-not-allowed',
-                  'px-4 py-2 rounded-md font-medium transition-colors font-[var(--mantine-font-family)]',
+                  'px-4 py-2 rounded-md font-medium transition-colors font-(--mantine-font-family)',
                   action.variant === 'primary' &&
-                    'bg-[var(--mantine-color-blue-6)] text-white hover:bg-[var(--mantine-color-blue-7)]',
+                    'bg-(--mantine-color-blue-6) text-white hover:bg-(--mantine-color-blue-7)',
                   action.variant === 'secondary' &&
-                    'bg-[var(--mantine-color-gray-1)] dark:bg-[var(--mantine-color-dark-5)] text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)] hover:bg-[var(--mantine-color-gray-2)] dark:hover:bg-[var(--mantine-color-dark-4)]',
+                    'bg-(--mantine-color-gray-1) dark:bg-(--mantine-color-dark-5) text-(--mantine-color-gray-7) dark:text-(--mantine-color-gray-3) hover:bg-(--mantine-color-gray-2) dark:hover:bg-(--mantine-color-dark-4)',
                   action.variant === 'danger' &&
-                    'bg-[var(--mantine-color-red-6)] text-white hover:bg-[var(--mantine-color-red-7)]',
+                    'bg-(--mantine-color-red-6) text-white hover:bg-(--mantine-color-red-7)',
                   (action.variant === 'link' || action.variant === 'ghost') &&
-                    'text-[var(--mantine-color-blue-6)] dark:text-[var(--mantine-color-blue-4)] hover:underline',
+                    'text-(--mantine-color-blue-6) dark:text-(--mantine-color-blue-4) hover:underline',
                   !action.variant &&
-                    'bg-[var(--mantine-color-gray-1)] dark:bg-[var(--mantine-color-dark-5)] text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)] hover:bg-[var(--mantine-color-gray-2)] dark:hover:bg-[var(--mantine-color-dark-4)]'
+                    'bg-(--mantine-color-gray-1) dark:bg-(--mantine-color-dark-5) text-(--mantine-color-gray-7) dark:text-(--mantine-color-gray-3) hover:bg-(--mantine-color-gray-2) dark:hover:bg-(--mantine-color-dark-4)'
                 )}
               >
                 <ResultActionContent action={action} />

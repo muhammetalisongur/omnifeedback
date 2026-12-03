@@ -211,7 +211,7 @@ export const Prompt = memo(
       'border-gray-300 dark:border-gray-600',
       'text-gray-900 dark:text-white',
       'placeholder-gray-400 dark:placeholder-gray-500',
-      'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+      'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent',
       'disabled:opacity-50 disabled:cursor-not-allowed',
       error && 'border-red-500 focus:ring-red-500',
       inputType === 'textarea' && 'resize-none'
@@ -226,7 +226,7 @@ export const Prompt = memo(
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
-          'bg-black/50 backdrop-blur-sm',
+          'bg-black/50 backdrop-blur-xs',
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -241,7 +241,7 @@ export const Prompt = memo(
           data-testid={testId ? `${testId}-form` : undefined}
           className={cn(
             'relative w-full max-w-md bg-white dark:bg-gray-800',
-            'rounded-lg shadow-xl p-6 outline-none',
+            'rounded-lg shadow-xl p-6 outline-hidden',
             'transition-all duration-200',
             isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
             className

@@ -349,7 +349,7 @@ export const Popconfirm = memo(
           {/* Icon */}
           {isRenderable(displayIcon) && (
             <span
-              className="flex-shrink-0 mt-0.5"
+              className="shrink-0 mt-0.5"
               data-testid={testId ? `${testId}-icon` : undefined}
             >
               {displayIcon}
@@ -386,7 +386,7 @@ export const Popconfirm = memo(
                 type="button"
                 onClick={onCancel}
                 className={cn(
-                  'px-3 py-1.5 text-sm rounded',
+                  'px-3 py-1.5 text-sm rounded-sm',
                   'border border-gray-300 dark:border-gray-600',
                   'text-gray-700 dark:text-gray-300',
                   'hover:bg-gray-50 dark:hover:bg-gray-700',
@@ -402,7 +402,7 @@ export const Popconfirm = memo(
                 type="button"
                 onClick={onConfirm}
                 className={cn(
-                  'px-3 py-1.5 text-sm rounded font-medium',
+                  'px-3 py-1.5 text-sm rounded-sm font-medium',
                   'transition-colors',
                   confirmVariant === 'danger'
                     ? 'bg-red-600 text-white hover:bg-red-700'

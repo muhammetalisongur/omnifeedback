@@ -73,7 +73,7 @@ export const HeadlessConfirm = memo(
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
-          'bg-black/50 backdrop-blur-sm',
+          'bg-black/50 backdrop-blur-xs',
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}

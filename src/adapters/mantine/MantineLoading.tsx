@@ -29,8 +29,8 @@ const textSizeStyles = {
  * Variant styles for spinner color using Mantine colors
  */
 const variantStyles = {
-  primary: 'text-[var(--mantine-color-blue-6)] dark:text-[var(--mantine-color-blue-4)]',
-  secondary: 'text-[var(--mantine-color-gray-6)] dark:text-[var(--mantine-color-gray-4)]',
+  primary: 'text-(--mantine-color-blue-6) dark:text-(--mantine-color-blue-4)',
+  secondary: 'text-(--mantine-color-gray-6) dark:text-(--mantine-color-gray-4)',
   white: 'text-white',
 };
 
@@ -179,7 +179,7 @@ export const MantineLoading = memo(
             className={cn(
               textSizeStyles[size],
               variantStyles[variant],
-              'font-[var(--mantine-font-family)]'
+              'font-(--mantine-font-family)'
             )}
           >
             {message}
@@ -194,10 +194,10 @@ export const MantineLoading = memo(
             onClick={onCancel}
             className={cn(
               'mt-1 px-3 py-1.5 rounded-md text-sm font-medium transition-colors',
-              'font-[var(--mantine-font-family)]',
+              'font-(--mantine-font-family)',
               variant === 'white' || fullscreen
                 ? 'border border-white/60 text-white hover:bg-white/10'
-                : 'border border-[var(--mantine-color-gray-4)] dark:border-[var(--mantine-color-dark-4)] text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)] hover:bg-[var(--mantine-color-gray-0)] dark:hover:bg-[var(--mantine-color-dark-6)]'
+                : 'border border-(--mantine-color-gray-4) dark:border-(--mantine-color-dark-4) text-(--mantine-color-gray-7) dark:text-(--mantine-color-gray-3) hover:bg-(--mantine-color-gray-0) dark:hover:bg-(--mantine-color-dark-6)'
             )}
           >
             {cancelText}
@@ -210,7 +210,7 @@ export const MantineLoading = memo(
       return (
         <div
           className={cn(
-            'fixed inset-0 flex items-center justify-center z-[var(--mantine-z-index-overlay)]',
+            'fixed inset-0 flex items-center justify-center z-(--mantine-z-index-overlay)',
             'transition-opacity duration-200',
             isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
             className

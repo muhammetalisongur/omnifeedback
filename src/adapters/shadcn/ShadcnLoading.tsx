@@ -92,7 +92,7 @@ function Spinner({ type, size, colorClassName }: ISpinnerProps): JSX.Element {
           {[0, 100, 200, 300].map((delay) => (
             <span
               key={delay}
-              className={cn('animate-pulse rounded-sm bg-current', barStyles[size])}
+              className={cn('animate-pulse rounded-xs bg-current', barStyles[size])}
               style={{ animationDelay: `${String(delay)}ms` }}
             />
           ))}
@@ -214,8 +214,8 @@ export const ShadcnLoading = memo(
           onClick={onCancel}
           className={cn(
             'relative inline-flex h-9 items-center justify-center rounded-md border px-4',
-            'text-sm font-medium shadow-sm transition-colors',
-            'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
+            'text-sm font-medium shadow-xs transition-colors',
+            'focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring',
             cancelStyles[variant]
           )}
         >

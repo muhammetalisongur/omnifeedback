@@ -145,7 +145,7 @@ describe.each(ADAPTERS)('%s: option parity', (_name, adapter) => {
       expect(markup(<Loading {...base} backdropOpacity={0.2} />)).not.toBe(markup(<Loading {...base} backdropOpacity={0.8} />));
     });
 
-    it('blur and blurAmount blur the backdrop', () => {
+    it('blur-sm and blurAmount blur-sm the backdrop', () => {
       render(<Loading {...base} blur />);
       expect(allStyles()).toMatch(/backdrop-filter:\s*blur\(4px\)/);
       cleanup();
@@ -198,7 +198,7 @@ describe.each(ADAPTERS)('%s: option parity', (_name, adapter) => {
       label: 'Upload',
     };
 
-    it('type circular draws a ring', () => {
+    it('type circular draws a ring-3', () => {
       render(<Progress {...base} type="circular" />);
       expect(document.querySelector('[data-of-progress-type="circular"] svg circle')).not.toBeNull();
       expect(screen.getByText('40%')).toBeInTheDocument();

@@ -96,7 +96,7 @@ const ResultOverlay = memo(function ResultOverlay({
         aria-label={options.title}
         className={cn(
           'relative w-full max-w-lg max-h-full overflow-y-auto',
-          'rounded-lg bg-white dark:bg-gray-900 shadow-xl outline-none'
+          'rounded-lg bg-white dark:bg-gray-900 shadow-xl outline-hidden'
         )}
       >
         <button
@@ -107,7 +107,7 @@ const ResultOverlay = memo(function ResultOverlay({
           className={cn(
             'absolute top-3 right-3 p-1 rounded-md',
             'text-gray-400 hover:text-gray-600 dark:hover:text-gray-200',
-            'focus:outline-none focus:ring-2 focus:ring-blue-500'
+            'focus:outline-hidden focus:ring-2 focus:ring-blue-500'
           )}
         >
           <CloseIcon className="w-5 h-5" />

@@ -12,28 +12,28 @@ import type { IAdapterProgressProps } from '../types';
  * Variant colors for progress bar using Mantine colors
  */
 const variantColors = {
-  default: 'bg-[var(--mantine-color-blue-6)]',
-  info: 'bg-[var(--mantine-color-cyan-6)]',
-  success: 'bg-[var(--mantine-color-green-6)]',
-  warning: 'bg-[var(--mantine-color-yellow-5)]',
-  error: 'bg-[var(--mantine-color-red-6)]',
+  default: 'bg-(--mantine-color-blue-6)',
+  info: 'bg-(--mantine-color-cyan-6)',
+  success: 'bg-(--mantine-color-green-6)',
+  warning: 'bg-(--mantine-color-yellow-5)',
+  error: 'bg-(--mantine-color-red-6)',
 };
 
 /**
  * Ring fill stroke per variant using Mantine colors
  */
 const ringStrokeColors = {
-  default: 'stroke-[var(--mantine-color-blue-6)]',
-  info: 'stroke-[var(--mantine-color-cyan-6)]',
-  success: 'stroke-[var(--mantine-color-green-6)]',
-  warning: 'stroke-[var(--mantine-color-yellow-5)]',
-  error: 'stroke-[var(--mantine-color-red-6)]',
+  default: 'stroke-(--mantine-color-blue-6)',
+  info: 'stroke-(--mantine-color-cyan-6)',
+  success: 'stroke-(--mantine-color-green-6)',
+  warning: 'stroke-(--mantine-color-yellow-5)',
+  error: 'stroke-(--mantine-color-red-6)',
 };
 
 /**
  * Ring track stroke
  */
-const ringTrackColor = 'stroke-[var(--mantine-color-gray-2)] dark:stroke-[var(--mantine-color-dark-5)]';
+const ringTrackColor = 'stroke-(--mantine-color-gray-2) dark:stroke-(--mantine-color-dark-5)';
 
 /**
  * Size styles for progress bar height
@@ -82,7 +82,7 @@ export const MantineProgress = memo(
           aria-label={label ?? 'Progress'}
           data-testid={testId}
           className={cn(
-            'inline-flex transition-opacity duration-200 font-[var(--mantine-font-family)]',
+            'inline-flex transition-opacity duration-200 font-(--mantine-font-family)',
             isVisible ? 'opacity-100' : 'opacity-0',
             className
           )}
@@ -96,7 +96,7 @@ export const MantineProgress = memo(
             showPercentage={showPercentage}
             strokeClassName={ringStrokeColors[variant]}
             trackClassName={ringTrackColor}
-            textClassName="text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)]"
+            textClassName="text-(--mantine-color-gray-7) dark:text-(--mantine-color-gray-3)"
             {...(label !== undefined && { label })}
             {...(color !== undefined && { color })}
           />
@@ -121,14 +121,14 @@ export const MantineProgress = memo(
         style={style}
       >
         {(label ?? showPercentage) && (
-          <div className="flex justify-between mb-1 text-sm font-[var(--mantine-font-family)]">
+          <div className="flex justify-between mb-1 text-sm font-(--mantine-font-family)">
             {label && (
-              <span className="text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)]">
+              <span className="text-(--mantine-color-gray-7) dark:text-(--mantine-color-gray-3)">
                 {label}
               </span>
             )}
             {showPercentage && !indeterminate && (
-              <span className="text-[var(--mantine-color-gray-5)] dark:text-[var(--mantine-color-gray-4)]">
+              <span className="text-(--mantine-color-gray-5) dark:text-(--mantine-color-gray-4)">
                 {Math.round(percentage)}%
               </span>
             )}
@@ -137,7 +137,7 @@ export const MantineProgress = memo(
 
         <div
           className={cn(
-            'w-full bg-[var(--mantine-color-gray-2)] dark:bg-[var(--mantine-color-dark-5)] rounded-full overflow-hidden',
+            'w-full bg-(--mantine-color-gray-2) dark:bg-(--mantine-color-dark-5) rounded-full overflow-hidden',
             sizeStyles[size]
           )}
         >

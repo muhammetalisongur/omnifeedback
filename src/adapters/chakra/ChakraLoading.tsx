@@ -197,7 +197,7 @@ export const ChakraLoading = memo(
             onClick={onCancel}
             className={cn(
               'chakra-loading-cancel mt-1 px-4 h-8 text-sm font-semibold rounded-md border',
-              'transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400',
+              'transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400',
               cancelStyles[variant]
             )}
           >

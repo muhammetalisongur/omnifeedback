@@ -484,7 +484,7 @@ export const Toast = memo(
 
         {/* Icon */}
         {isRenderable(displayIcon) && (
-          <span className="flex-shrink-0 mt-0.5">{displayIcon}</span>
+          <span className="shrink-0 mt-0.5">{displayIcon}</span>
         )}
 
         {/* Content */}
@@ -497,7 +497,7 @@ export const Toast = memo(
             <button
               type="button"
               onClick={action.onClick}
-              className="mt-2 text-sm font-medium underline hover:no-underline focus:outline-none focus:ring-2 focus:ring-offset-1 rounded"
+              className="mt-2 text-sm font-medium underline hover:no-underline focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 focus:ring-offset-1 rounded-sm"
             >
               {action.label}
             </button>
@@ -509,7 +509,7 @@ export const Toast = memo(
           <button
             type="button"
             onClick={handleDismissClick}
-            className="flex-shrink-0 p-1 rounded hover:bg-black/20 dark:hover:bg-white/20 hover:scale-110 active:scale-95 transition-all focus:outline-none focus:ring-2 focus:ring-offset-1"
+            className="shrink-0 p-1 rounded-sm hover:bg-black/20 dark:hover:bg-white/20 hover:scale-110 active:scale-95 transition-all focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 focus:ring-offset-1"
             aria-label="Dismiss notification"
           >
             <CloseIcon className="w-4 h-4" />

@@ -55,7 +55,7 @@ export function SimpleCodeExport({
           <button
             className={`px-3 py-1 text-xs font-medium rounded transition-all duration-150 ${
               activeTab === 'usage'
-                ? 'bg-card text-foreground shadow-sm'
+                ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setActiveTab('usage')}
@@ -65,7 +65,7 @@ export function SimpleCodeExport({
           <button
             className={`px-3 py-1 text-xs font-medium rounded transition-all duration-150 ${
               activeTab === 'setup'
-                ? 'bg-card text-foreground shadow-sm'
+                ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setActiveTab('setup')}

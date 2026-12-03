@@ -31,7 +31,7 @@ export const MantineToastContainer = memo(function MantineToastContainer({
   return (
     <div
       className={cn(
-        'fixed z-[var(--mantine-z-index-overlay)] flex flex-col p-4 pointer-events-none',
+        'fixed z-(--mantine-z-index-overlay) flex flex-col p-4 pointer-events-none',
         positionStyles[position],
         position.includes('bottom') && 'flex-col-reverse'
       )}

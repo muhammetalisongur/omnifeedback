@@ -18,7 +18,7 @@ const variantStyles: Record<BannerVariant, string> = {
   error: 'bg-red-600 text-white',
   warning: 'bg-orange-600 text-white',
   info: 'bg-blue-600 text-white',
-  announcement: 'bg-gradient-to-r from-purple-700 to-blue-600 text-white',
+  announcement: 'bg-linear-to-r from-purple-700 to-blue-600 text-white',
 };
 
 /**
@@ -33,7 +33,7 @@ const positionStyles = {
  * MUI Button styles on a colored app bar: contained, outlined, text
  */
 const actionStyles: Record<NonNullable<IBannerAction['variant']>, string> = {
-  primary: 'bg-white text-gray-900 shadow hover:bg-white/90 hover:shadow-md',
+  primary: 'bg-white text-gray-900 shadow-sm hover:bg-white/90 hover:shadow-md',
   secondary: 'border border-white/60 hover:bg-white/10',
   link: 'underline underline-offset-2 hover:bg-white/10',
 };
@@ -122,7 +122,7 @@ export const MuiBanner = memo(
         aria-live={isUrgent ? 'assertive' : 'polite'}
         data-testid={testId}
         className={cn(
-          'w-full z-[1400]',
+          'w-full z-1400',
           // Sticky (default) holds its edge inside the banner stack; false flows
           sticky ? 'sticky' : 'relative',
           'shadow-md',
@@ -138,7 +138,7 @@ export const MuiBanner = memo(
         )}
         style={style}
       >
-        <div className={cn('px-6 py-3', fullWidth ? 'max-w-screen-xl mx-auto' : 'max-w-3xl mx-auto')}>
+        <div className={cn('px-6 py-3', fullWidth ? 'max-w-7xl mx-auto' : 'max-w-3xl mx-auto')}>
           <div
             className={cn(
               'flex items-center gap-4',
@@ -151,7 +151,7 @@ export const MuiBanner = memo(
                 centered ? 'justify-center text-center' : 'flex-1'
               )}
             >
-              {isRenderable(displayIcon) && <span className="flex-shrink-0">{displayIcon}</span>}
+              {isRenderable(displayIcon) && <span className="shrink-0">{displayIcon}</span>}
 
               <div className={cn('min-w-0', !centered && 'flex-1')}>
                 {title && <p className="font-medium text-sm">{title}</p>}
@@ -160,14 +160,14 @@ export const MuiBanner = memo(
             </div>
 
             {hasButtons && (
-              <div className="flex items-center gap-3 flex-shrink-0">
+              <div className="flex items-center gap-3 shrink-0">
                 {actions?.map((action, index) => (
                   <button
                     key={index}
                     type="button"
                     onClick={action.onClick}
                     className={cn(
-                      'px-3 py-1.5 text-sm font-medium uppercase tracking-wide rounded',
+                      'px-3 py-1.5 text-sm font-medium uppercase tracking-wide rounded-sm',
                       'transition-colors duration-150',
                       actionStyles[action.variant ?? 'link']
                     )}

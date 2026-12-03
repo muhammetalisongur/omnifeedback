@@ -102,13 +102,13 @@ export const MuiPrompt = memo(
 
     // MUI TextField outlined variant styling
     const inputClassName = cn(
-      'w-full px-3.5 py-3 rounded',
+      'w-full px-3.5 py-3 rounded-sm',
       'border-2',
       'bg-transparent',
       'text-gray-900 dark:text-gray-100',
       'placeholder:text-gray-500 dark:placeholder:text-gray-400',
       'transition-colors duration-150',
-      'focus:outline-none',
+      'focus:outline-hidden',
       error
         ? 'border-red-500 focus:border-red-600'
         : isFocused
@@ -136,7 +136,7 @@ export const MuiPrompt = memo(
           ref={dialogRef}
           className={cn(
             'relative w-full max-w-sm bg-white dark:bg-gray-900',
-            'rounded shadow-2xl',
+            'rounded-sm shadow-2xl',
             'transition-all duration-225 ease-out',
             isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
             className
@@ -146,7 +146,7 @@ export const MuiPrompt = memo(
           {/* Title - MUI DialogTitle */}
           <div className="flex items-center gap-3 px-6 pt-6 pb-2">
             {isRenderable(icon) && (
-              <span className="flex-shrink-0 text-blue-600 dark:text-blue-400">{icon}</span>
+              <span className="shrink-0 text-blue-600 dark:text-blue-400">{icon}</span>
             )}
             <h2
               id={titleId}
@@ -240,7 +240,7 @@ export const MuiPrompt = memo(
               onClick={onCancel}
               disabled={loading}
               className={cn(
-                'px-4 py-2 min-w-[64px] rounded',
+                'px-4 py-2 min-w-[64px] rounded-sm',
                 'text-sm font-medium uppercase tracking-wide',
                 'text-blue-600 dark:text-blue-400',
                 'hover:bg-blue-50 dark:hover:bg-blue-900/20',
@@ -256,10 +256,10 @@ export const MuiPrompt = memo(
               onClick={(): void => { void handleConfirm(); }}
               disabled={loading}
               className={cn(
-                'px-4 py-2 min-w-[64px] rounded',
+                'px-4 py-2 min-w-[64px] rounded-sm',
                 'text-sm font-medium uppercase tracking-wide',
                 'bg-blue-600 text-white hover:bg-blue-700',
-                'shadow hover:shadow-md',
+                'shadow-sm hover:shadow-md',
                 'transition-all duration-150',
                 'disabled:opacity-50'
               )}

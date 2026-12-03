@@ -73,7 +73,7 @@ export const MantineConfirm = memo(
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
-          'bg-[color-mix(in_srgb,var(--mantine-color-dark-9)_50%,transparent)] backdrop-blur-sm',
+          'bg-[color-mix(in_srgb,var(--mantine-color-dark-9)_50%,transparent)] backdrop-blur-xs',
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -83,7 +83,7 @@ export const MantineConfirm = memo(
         <div
           ref={dialogRef}
           className={cn(
-            'relative w-full max-w-md bg-white dark:bg-[var(--mantine-color-dark-7)]',
+            'relative w-full max-w-md bg-white dark:bg-(--mantine-color-dark-7)',
             'rounded-md shadow-xl p-6',
             'transition-all duration-200',
             isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
@@ -95,14 +95,14 @@ export const MantineConfirm = memo(
 
           <h2
             id={titleId}
-            className="text-lg font-semibold text-center text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] mb-2 font-[var(--mantine-font-family)]"
+            className="text-lg font-semibold text-center text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0) mb-2 font-(--mantine-font-family)"
           >
             {title}
           </h2>
 
           <div
             id={messageId}
-            className="text-[var(--mantine-color-gray-6)] dark:text-[var(--mantine-color-gray-4)] text-center mb-6 font-[var(--mantine-font-family)]"
+            className="text-(--mantine-color-gray-6) dark:text-(--mantine-color-gray-4) text-center mb-6 font-(--mantine-font-family)"
           >
             {message}
           </div>
@@ -114,11 +114,11 @@ export const MantineConfirm = memo(
               disabled={loading}
               className={cn(
                 'flex-1 px-4 py-2 rounded-md',
-                'border border-[var(--mantine-color-gray-4)] dark:border-[var(--mantine-color-dark-4)]',
-                'text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)]',
-                'hover:bg-[var(--mantine-color-gray-0)] dark:hover:bg-[var(--mantine-color-dark-6)]',
+                'border border-(--mantine-color-gray-4) dark:border-(--mantine-color-dark-4)',
+                'text-(--mantine-color-gray-7) dark:text-(--mantine-color-gray-3)',
+                'hover:bg-(--mantine-color-gray-0) dark:hover:bg-(--mantine-color-dark-6)',
                 'transition-colors disabled:opacity-50',
-                'font-[var(--mantine-font-family)]'
+                'font-(--mantine-font-family)'
               )}
             >
               {cancelText}
@@ -133,10 +133,10 @@ export const MantineConfirm = memo(
               className={cn(
                 'flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md font-medium',
                 'transition-colors disabled:opacity-50',
-                'font-[var(--mantine-font-family)]',
+                'font-(--mantine-font-family)',
                 confirmVariant === 'danger'
-                  ? 'bg-[var(--mantine-color-red-6)] text-white hover:bg-[var(--mantine-color-red-7)]'
-                  : 'bg-[var(--mantine-color-blue-6)] text-white hover:bg-[var(--mantine-color-blue-7)]'
+                  ? 'bg-(--mantine-color-red-6) text-white hover:bg-(--mantine-color-red-7)'
+                  : 'bg-(--mantine-color-blue-6) text-white hover:bg-(--mantine-color-blue-7)'
               )}
             >
               {loading && (

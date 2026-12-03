@@ -203,7 +203,7 @@ export const Confirm = memo(
         {/* Backdrop */}
         <div
           className={cn(
-            'absolute inset-0 bg-black/50 backdrop-blur-sm',
+            'absolute inset-0 bg-black/50 backdrop-blur-xs',
             'transition-opacity duration-200',
             isVisible && !isExiting ? 'opacity-100' : 'opacity-0'
           )}
@@ -267,7 +267,7 @@ export const Confirm = memo(
               className={cn(
                 'flex-1 px-4 py-2 rounded-lg text-sm font-medium',
                 'border border-gray-300 text-gray-700 bg-white',
-                'hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2',
+                'hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-gray-500 focus:ring-offset-2',
                 'transition-colors duration-150',
                 'disabled:opacity-50 disabled:cursor-not-allowed'
               )}
@@ -284,7 +284,7 @@ export const Confirm = memo(
               disabled={showLoading}
               className={cn(
                 'flex-1 px-4 py-2 rounded-lg text-sm font-medium',
-                'focus:outline-none focus:ring-2 focus:ring-offset-2',
+                'focus:outline-hidden focus:ring-2 focus:ring-offset-2',
                 'transition-colors duration-150',
                 'disabled:opacity-50 disabled:cursor-not-allowed',
                 confirmVariant === 'danger'

@@ -118,7 +118,7 @@ export const AntdAlert = memo(
         data-testid={testId}
         className={cn(
           'of-antd-alert',
-          'relative rounded border p-4',
+          'relative rounded-sm border p-4',
           'transition-all duration-200',
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2',
           variantStyles[variant],
@@ -130,7 +130,7 @@ export const AntdAlert = memo(
       >
         <div className="of-antd-alert-content flex">
           {!hideIcon && isRenderable(displayIcon) && (
-            <div className={cn('of-antd-alert-icon flex-shrink-0 mr-3 mt-0.5', iconColors[variant])}>
+            <div className={cn('of-antd-alert-icon shrink-0 mr-3 mt-0.5', iconColors[variant])}>
               {displayIcon}
             </div>
           )}
@@ -149,7 +149,7 @@ export const AntdAlert = memo(
                     type="button"
                     onClick={action.onClick}
                     className={cn(
-                      'of-antd-alert-action text-sm font-medium px-3 py-1 rounded transition-colors',
+                      'of-antd-alert-action text-sm font-medium px-3 py-1 rounded-sm transition-colors',
                       action.variant === 'primary' &&
                         'bg-blue-500 text-white hover:bg-blue-600 dark:bg-[#1668dc] dark:hover:bg-[#3c89e8]',
                       action.variant === 'secondary' &&
@@ -172,7 +172,7 @@ export const AntdAlert = memo(
             <button
               type="button"
               onClick={onRequestDismiss}
-              className="of-antd-alert-close flex-shrink-0 ml-4 p-1 text-gray-400 hover:text-gray-600 dark:text-white/45 dark:hover:text-white/85 rounded transition-colors"
+              className="of-antd-alert-close shrink-0 ml-4 p-1 text-gray-400 hover:text-gray-600 dark:text-white/45 dark:hover:text-white/85 rounded-sm transition-colors"
               aria-label="Close alert"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">

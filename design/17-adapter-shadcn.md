@@ -4,7 +4,7 @@ Status: implemented in v0.1.0
 
 ## Overview
 
-`shadcnAdapter` is a theme preset that gives every OmniFeedback component the
+`shadcnAdapter` is a theme that gives every OmniFeedback component the
 look of shadcn/ui: neutral surfaces built from semantic color tokens
 (`background`, `foreground`, `primary`, `muted`, `destructive`, ...), thin
 borders, `rounded-md`/`rounded-lg` corners, a heavy `bg-black/80` dialog
@@ -52,16 +52,17 @@ There are two ways to get the CSS:
 1. **Shipped stylesheet** (works without Tailwind): `import 'omnifeedback/styles.css'`.
    It contains every class the six themes use, compiled without Tailwind's
    preflight, plus a reset scoped to `[data-omnifeedback]`.
-2. **Tailwind v3 preset**: add `omnifeedback/tailwind-preset` to `presets` and
-   `./node_modules/omnifeedback/dist/**/*.js` to `content`. The preset adds the
-   keyframes, z-index scale and stripe helpers. The shadcn theme also needs the
-   shadcn color tokens in the app's Tailwind theme and the `tailwindcss-animate`
-   plugin (for `animate-in`, `zoom-in-95`, `slide-in-from-*`); every shadcn/ui
+2. **Tailwind v4 theme**: in the app's CSS, `@import 'omnifeedback/theme.css'`
+   after `@import 'tailwindcss'`, and add
+   `@source '<path to>/node_modules/omnifeedback/dist'`. The theme adds the
+   keyframes, easings, z-index layers and stripe helper. The shadcn theme also
+   needs the shadcn color tokens in the app's Tailwind theme and `tw-animate-css`
+   (for `animate-in`, `zoom-in-95`, `slide-in-from-*`); every shadcn/ui v4
    project already has both. Importing `omnifeedback/styles.css` as well is
-   safe.
+   safe. Tailwind v3 builds are not supported; they use the stylesheet.
 
 **Colors.** In the shipped stylesheet the semantic tokens resolve to
-`hsl(var(--of-<name>) / <alpha>)` (`tailwind.config.js`). Defaults live in
+`hsl(var(--of-<name>))` (`@theme inline` in `src/styles/index.css`). Defaults live in
 `src/styles/base.css` under `:where(:root)`, so any value the app sets wins. To
 match an existing shadcn palette, copy its HSL triplets onto the `--of-*`
 names:
@@ -77,7 +78,7 @@ Available tokens: `--of-background`, `--of-foreground`, `--of-card(-foreground)`
 `--of-popover(-foreground)`, `--of-primary(-foreground)`,
 `--of-secondary(-foreground)`, `--of-muted(-foreground)`,
 `--of-accent(-foreground)`, `--of-destructive(-foreground)`, `--of-border`,
-`--of-input`, `--of-ring`. With the Tailwind preset, the classes use the app's
+`--of-input`, `--of-ring`. With `omnifeedback/theme.css`, the classes use the app's
 own `background`, `primary`, ... colors instead.
 
 Status colors that shadcn/ui has no token for (success, warning, info) use the
@@ -90,7 +91,7 @@ use `dark:` classes with the same rule (the stylesheet's `darkMode` variant is
 "inside `.dark`, or OS dark and not inside `.light`").
 
 `injectStyles()` is a no-op for this theme: every class and keyframe it uses
-ships in the stylesheet (or comes from the preset and `tailwindcss-animate`).
+ships in the stylesheet (or comes from `omnifeedback/theme.css` and `tw-animate-css`).
 
 ## Components
 

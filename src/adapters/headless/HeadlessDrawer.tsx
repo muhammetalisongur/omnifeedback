@@ -18,7 +18,7 @@ const sizeStylesHorizontal = {
   sm: 'w-64',
   md: 'w-80',
   lg: 'w-96',
-  xl: 'w-[32rem]',
+  xl: 'w-lg',
   full: 'w-screen',
 };
 
@@ -26,7 +26,7 @@ const sizeStylesVertical = {
   sm: 'h-48',
   md: 'h-64',
   lg: 'h-96',
-  xl: 'h-[32rem]',
+  xl: 'h-128',
   full: 'h-screen',
 };
 
@@ -129,7 +129,7 @@ export const HeadlessDrawer = memo(
         data-testid={testId}
         className={cn(
           'fixed inset-0 z-50',
-          overlay ? ['backdrop-blur-sm', overlayOpacity === undefined && 'bg-black/50'] : 'pointer-events-none',
+          overlay ? ['backdrop-blur-xs', overlayOpacity === undefined && 'bg-black/50'] : 'pointer-events-none',
           'transition-opacity duration-300',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -168,7 +168,7 @@ export const HeadlessDrawer = memo(
                     <button
                       type="button"
                       onClick={onRequestClose}
-                      className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                      className="p-1 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                       aria-label="Close drawer"
                     >
                       <svg

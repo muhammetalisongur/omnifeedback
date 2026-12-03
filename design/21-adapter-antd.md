@@ -4,7 +4,7 @@ Status: implemented in v0.1.0
 
 ## Overview
 
-`antdAdapter` is a theme preset modelled on the Ant Design (v5) design
+`antdAdapter` is a theme modelled on the Ant Design (v5) design
 language: light, compact surfaces with `rounded-lg` panels, outlined alerts
 with a tinted background, filled status icons, the Ant spinner arc, a 45% black
 mask behind dialogs, a white (dark in dark mode) mask behind loading, small
@@ -48,8 +48,8 @@ Entry point: `omnifeedback/adapters/antd` (ESM and CJS). It exports
 ## Styling and customisation
 
 Import `omnifeedback/styles.css`, or compile the classes with your own Tailwind
-v3 build through `omnifeedback/tailwind-preset` (add
-`./node_modules/omnifeedback/dist/**/*.js` to `content`). See
+v4 build through `omnifeedback/theme.css` (with
+`@source '<path to>/node_modules/omnifeedback/dist'`). See
 `17-adapter-shadcn.md` for the two options in detail.
 
 **Colors** are fixed Tailwind palette classes close to Ant's default palette

@@ -61,7 +61,7 @@ export const AntdConnection = memo(
         data-testid={testId}
         className={cn(
           'of-antd-connection',
-          'fixed bottom-6 left-1/2 -translate-x-1/2 z-[1010]',
+          'fixed bottom-6 left-1/2 -translate-x-1/2 z-1010',
           'transition-all duration-300',
           isVisible && showBanner
             ? 'opacity-100 translate-y-0'
@@ -73,7 +73,7 @@ export const AntdConnection = memo(
         <div
           className={cn(
             'of-antd-connection-content',
-            'flex items-center gap-2 px-4 py-2 rounded shadow-lg dark:shadow-black/50',
+            'flex items-center gap-2 px-4 py-2 rounded-sm shadow-lg dark:shadow-black/50',
             'text-sm font-medium',
             isOnline
               ? 'bg-green-500 text-white dark:bg-[#49aa19]'

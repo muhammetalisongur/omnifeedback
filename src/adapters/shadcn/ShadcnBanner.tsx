@@ -23,7 +23,7 @@ const variantStyles = {
  * Action button styles by variant; buttons sit on the banner's own color
  */
 const actionStyles: Record<NonNullable<IBannerAction['variant']>, string> = {
-  primary: 'bg-background text-foreground shadow-sm hover:bg-background/90',
+  primary: 'bg-background text-foreground shadow-xs hover:bg-background/90',
   secondary: 'border border-white/30 bg-white/20 hover:bg-white/30',
   link: 'underline-offset-4 hover:underline',
 };
@@ -181,7 +181,7 @@ export const ShadcnBanner = memo(
             )}
           >
             {!hideIcon && (
-              <span className="flex-shrink-0">{icon ?? <DefaultIcon variant={variant} />}</span>
+              <span className="shrink-0">{icon ?? <DefaultIcon variant={variant} />}</span>
             )}
 
             <div className={cn('min-w-0', centered ? 'text-center' : 'flex-1')}>
@@ -190,7 +190,7 @@ export const ShadcnBanner = memo(
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {actions?.map((action, index) => (
               <button
                 key={`${action.label}-${String(index)}`}
@@ -200,7 +200,7 @@ export const ShadcnBanner = memo(
                 className={cn(
                   'inline-flex h-8 items-center justify-center rounded-md px-3',
                   'text-sm font-medium transition-colors',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   actionStyles[action.variant ?? 'secondary']
                 )}
               >

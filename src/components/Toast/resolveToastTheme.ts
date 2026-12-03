@@ -9,7 +9,7 @@ import type { ToastTheme } from '../../core/types';
  * Resolve a toast theme to a concrete one.
  *
  * 'auto' follows the same order as the stylesheet's dark mode
- * (tailwind.config.js `darkMode`): a `dark` or `light` class on `<html>`
+ * (the `dark` variant in src/styles/index.css): a `dark` or `light` class on `<html>`
  * first, then the `prefers-color-scheme` media query.
  *
  * @param theme - Toast theme option

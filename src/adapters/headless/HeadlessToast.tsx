@@ -302,7 +302,7 @@ export const HeadlessToast = memo(
       >
         {/* Icon */}
         {isRenderable(displayIcon) && (
-          <span className={cn('flex-shrink-0 mt-0.5', isColored ? 'text-white' : iconStyles[variant])}>
+          <span className={cn('shrink-0 mt-0.5', isColored ? 'text-white' : iconStyles[variant])}>
             {displayIcon}
           </span>
         )}
@@ -329,7 +329,7 @@ export const HeadlessToast = memo(
             type="button"
             onClick={onDismiss}
             className={cn(
-              'flex-shrink-0 p-1 rounded',
+              'shrink-0 p-1 rounded-sm',
               'hover:bg-black/5 dark:hover:bg-white/5',
               'transition-colors'
             )}

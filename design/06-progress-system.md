@@ -116,7 +116,7 @@ With an adapter set on the provider, `ProgressContainer` renders
 `className`, `style`, `testId`, and, when set, `type`, `animated`, `striped`
 and `color`. Every theme (shadcn, Mantine, Chakra, MUI, Ant Design, headless)
 supports all of them; for `type: 'circular'` the themes render the shared
-`ProgressRing` with their own stroke classes. The themes are Tailwind presets
+`ProgressRing` with their own stroke classes. The themes are Tailwind-styled components
 that imitate the look of those libraries; they do not import them.
 
 ## Behaviour
@@ -132,8 +132,9 @@ that imitate the look of those libraries; they do not import them.
   The fill width follows the percentage with a 300 ms transition. Indeterminate
   bars render a 50 % wide fill with the `animate-indeterminate` animation.
   `striped` adds the `bg-striped` pattern and `striped` with `animated` adds
-  `animate-striped`. These utilities come from the Tailwind preset
-  (`src/tailwind/preset.cjs`) and are compiled into `omnifeedback/styles.css`.
+  `animate-striped`. These utilities come from the Tailwind theme
+  (`src/styles/theme.css`, published as `omnifeedback/theme.css`) and are
+  compiled into `omnifeedback/styles.css`.
 - **Circular ring.** Diameters are 32, 48 and 64 px with stroke widths 3, 4 and
   5 for `sm`, `md`, `lg`; `strokeWidth` overrides the stroke. The arc is drawn
   with `stroke-dasharray` / `stroke-dashoffset` and rotated by -90 degrees so it

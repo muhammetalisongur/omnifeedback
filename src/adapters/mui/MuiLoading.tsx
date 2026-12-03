@@ -92,7 +92,7 @@ function BarsProgress({ className }: { className?: string }): JSX.Element {
       {[0, 1, 2, 3, 4].map((i) => (
         <div
           key={i}
-          className="w-1 bg-current rounded-sm animate-pulse"
+          className="w-1 bg-current rounded-xs animate-pulse"
           style={{
             height: '20px',
             animationDelay: `${String(i * 0.1)}s`,
@@ -194,7 +194,7 @@ export const MuiLoading = memo(
             type="button"
             onClick={onCancel}
             className={cn(
-              'px-4 py-1.5 rounded text-sm font-medium uppercase tracking-wide',
+              'px-4 py-1.5 rounded-sm text-sm font-medium uppercase tracking-wide',
               'transition-colors duration-150',
               variant === 'white'
                 ? 'text-white hover:bg-white/10'

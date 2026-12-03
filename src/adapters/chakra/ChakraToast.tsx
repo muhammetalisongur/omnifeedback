@@ -249,7 +249,7 @@ export const ChakraToast = memo(
       >
         {/* Icon */}
         {isRenderable(displayIcon) && (
-          <span className={cn('chakra-toast-icon flex-shrink-0 mt-0.5', isColored ? 'text-white' : iconStyles[variant])}>
+          <span className={cn('chakra-toast-icon shrink-0 mt-0.5', isColored ? 'text-white' : iconStyles[variant])}>
             {displayIcon}
           </span>
         )}
@@ -263,7 +263,7 @@ export const ChakraToast = memo(
             <button
               type="button"
               onClick={action.onClick}
-              className="chakra-toast-action mt-2 text-sm font-medium underline hover:no-underline focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-current rounded"
+              className="chakra-toast-action mt-2 text-sm font-medium underline hover:no-underline focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-current rounded-sm"
             >
               {action.label}
             </button>
@@ -276,9 +276,9 @@ export const ChakraToast = memo(
             type="button"
             onClick={onDismiss}
             className={cn(
-              'chakra-toast-close flex-shrink-0 p-1 rounded',
+              'chakra-toast-close shrink-0 p-1 rounded-sm',
               'hover:bg-black/10 dark:hover:bg-white/10',
-              'focus:outline-none focus:ring-2 focus:ring-current',
+              'focus:outline-hidden focus:ring-2 focus:ring-current',
               'transition-colors'
             )}
             aria-label="Dismiss"

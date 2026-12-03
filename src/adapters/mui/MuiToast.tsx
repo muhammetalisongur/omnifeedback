@@ -232,7 +232,7 @@ export const MuiToast = memo(
         className={cn(
           // MUI Paper-like appearance
           'relative overflow-hidden flex items-start gap-3 w-full max-w-sm',
-          'rounded shadow-md',
+          'rounded-sm shadow-md',
           'p-4',
           'pointer-events-auto',
           getTransitionClasses(animation),
@@ -246,7 +246,7 @@ export const MuiToast = memo(
       >
         {/* Icon */}
         {isRenderable(displayIcon) && (
-          <span className={cn('flex-shrink-0 mt-0.5', isColored ? 'text-white' : iconColors[variant])}>
+          <span className={cn('shrink-0 mt-0.5', isColored ? 'text-white' : iconColors[variant])}>
             {displayIcon}
           </span>
         )}
@@ -299,7 +299,7 @@ export const MuiToast = memo(
             type="button"
             onClick={onDismiss}
             className={cn(
-              'flex-shrink-0 p-1 -mr-1 -mt-1 rounded-full',
+              'shrink-0 p-1 -mr-1 -mt-1 rounded-full',
               'transition-colors duration-150',
               isColored
                 ? 'text-white/80 hover:bg-white/10'

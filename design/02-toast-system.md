@@ -191,7 +191,7 @@ Themes receive `animation` and `position` and implement their own motion.
 
 `auto` is resolved by `resolveToastTheme()` (`src/components/Toast/resolveToastTheme.ts`),
 the same way for the built-in toast and for themes, and in the same order as the
-stylesheet's dark mode (`darkMode` in `tailwind.config.js`): a `dark` or `light` class on
+stylesheet's dark mode (the `dark` variant in `src/styles/index.css`): a `dark` or `light` class on
 `<html>` wins; without one, the `prefers-color-scheme` media query decides. A theme
 receives the resolved value, never `auto`.
 

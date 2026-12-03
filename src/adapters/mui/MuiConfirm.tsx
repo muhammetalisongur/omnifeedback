@@ -88,7 +88,7 @@ export const MuiConfirm = memo(
           className={cn(
             // MUI Dialog Paper
             'relative w-full max-w-sm bg-white dark:bg-gray-900',
-            'rounded shadow-2xl',
+            'rounded-sm shadow-2xl',
             'transition-all duration-225 ease-out',
             isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
             className
@@ -126,7 +126,7 @@ export const MuiConfirm = memo(
               disabled={loading}
               className={cn(
                 // MUI Button - text variant
-                'px-4 py-2 min-w-[64px] rounded',
+                'px-4 py-2 min-w-[64px] rounded-sm',
                 'text-sm font-medium uppercase tracking-wide',
                 'text-blue-600 dark:text-blue-400',
                 'hover:bg-blue-50 dark:hover:bg-blue-900/20',
@@ -145,11 +145,11 @@ export const MuiConfirm = memo(
               aria-busy={loading || undefined}
               className={cn(
                 // MUI Button - contained variant
-                'px-4 py-2 min-w-[64px] rounded',
+                'px-4 py-2 min-w-[64px] rounded-sm',
                 'text-sm font-medium uppercase tracking-wide',
                 'transition-colors duration-150',
                 'disabled:opacity-50',
-                'shadow hover:shadow-md',
+                'shadow-sm hover:shadow-md',
                 confirmVariant === 'danger'
                   ? 'bg-red-600 text-white hover:bg-red-700'
                   : 'bg-blue-600 text-white hover:bg-blue-700'

@@ -120,7 +120,7 @@ export const ChakraConfirm = memo(
                 'border-2 border-gray-300 dark:border-gray-500',
                 'text-gray-700 dark:text-gray-200',
                 'hover:bg-gray-100 dark:hover:bg-gray-700',
-                'focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2',
+                'focus:outline-hidden focus:ring-2 focus:ring-gray-500 focus:ring-offset-2',
                 'transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
               )}
             >
@@ -136,7 +136,7 @@ export const ChakraConfirm = memo(
               className={cn(
                 'chakra-btn inline-flex items-center justify-center gap-2',
                 'flex-1 px-4 py-2 rounded-md font-medium',
-                'focus:outline-none focus:ring-2 focus:ring-offset-2',
+                'focus:outline-hidden focus:ring-2 focus:ring-offset-2',
                 'transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
                 confirmVariant === 'danger'
                   ? 'chakra-btn-danger bg-red-500 text-white hover:bg-red-600 focus:ring-red-500'

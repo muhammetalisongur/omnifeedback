@@ -41,7 +41,7 @@ const sizeStylesHorizontal = {
   sm: 'w-64',
   md: 'w-80',
   lg: 'w-96',
-  xl: 'w-[32rem]',
+  xl: 'w-lg',
   full: 'w-screen',
 };
 
@@ -52,7 +52,7 @@ const sizeStylesVertical = {
   sm: 'h-48',
   md: 'h-64',
   lg: 'h-96',
-  xl: 'h-[32rem]',
+  xl: 'h-128',
   full: 'h-screen',
 };
 
@@ -213,9 +213,9 @@ export const ShadcnDrawer = memo(
               type="button"
               onClick={onRequestClose}
               className={cn(
-                'absolute right-4 top-4 rounded-sm opacity-70',
+                'absolute right-4 top-4 rounded-xs opacity-70',
                 'ring-offset-background transition-opacity hover:opacity-100',
-                'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2'
+                'focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2'
               )}
               aria-label="Close"
             >

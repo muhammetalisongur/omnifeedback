@@ -92,16 +92,19 @@ code.
   not rely on server-only APIs.
 
 ### 5. Styling rules
-- Components use Tailwind v3 utility classes. The published stylesheet
-  (`dist/styles.css`) is compiled from them; Tailwind users can use
-  `omnifeedback/tailwind-preset` instead.
-- **Never use arbitrary `duration-[…]` or `ease-[…]` values.** `tailwindcss-animate` also
-  claims those utilities, so Tailwind cannot resolve them and emits no CSS. Use the
-  standard steps (`duration-200`, `ease-out`) or an inline `style`.
+- Components use Tailwind CSS v4 utility classes. The published stylesheet
+  (`dist/styles.css`) is compiled from them by the Tailwind CLI (`src/styles/index.css`);
+  Tailwind v4 users can generate them with `omnifeedback/theme.css`
+  (`src/styles/theme.css`: animations, easings, `z-*` layers, `bg-striped`).
+- Custom utilities and animations go into `src/styles/theme.css` (`@theme`, `@utility`),
+  so both the stylesheet and Tailwind users get them. Colors use the Tailwind v3 palette
+  (`src/styles/palette.css`) in the stylesheet, so the themes keep their 0.1 colors.
+- `space-x-*`/`space-y-*` put the margin on every child but the last in v4. When the last
+  child is absolutely positioned or hidden, use `gap-*` on a flex parent instead.
+- A `ring-*` without a ring color is `currentColor` in v4; always set the ring color.
 - Every class used in `src/` must exist in the built stylesheet. `pnpm check:css`
   (`scripts/check-css.mjs`, run after `pnpm build`) fails on any class that produced no
-  CSS: typos, missing steps, opacity modifiers Tailwind cannot apply, ambiguous arbitrary
-  values.
+  CSS: typos, names that do not exist, v3 names that v4 dropped.
 - Animate `transform` and `opacity`, not layout properties.
 
 ### 6. Incremental development
@@ -167,8 +170,8 @@ omnifeedback/
 │   │   └── headless/ shadcn/ mantine/ chakra/ mui/ antd/   # The six themes
 │   ├── utils/                   # cn, generateId, constants (Z_INDEX, DURATIONS, MAX_VISIBLE),
 │   │                            # portal, pickDefined, positioning
-│   ├── styles/                  # index.css (stylesheet entry), base.css, animations.css
-│   └── tailwind/                # preset.cjs (published Tailwind preset)
+│   └── styles/                  # index.css (stylesheet entry), theme.css (Tailwind v4 theme),
+│                                # palette.css, base.css, animations.css
 │
 ├── tests/
 │   ├── setup.ts                 # Global Vitest setup (DOM mocks, cleanup)
@@ -178,14 +181,14 @@ omnifeedback/
 │
 │   Unit tests are co-located with the source (src/**/*.test.{ts,tsx}).
 │
-├── scripts/                     # fix-dts.mjs, copy-preset.mjs, check-css.mjs
+├── scripts/                     # fix-dts.mjs, copy-assets.mjs, check-css.mjs
 ├── demo/                        # Demo site with the Playground (workspace package, not published)
 ├── .github/workflows/           # ci.yml, release.yml
 │
 ├── package.json, pnpm-workspace.yaml
 ├── tsconfig.json, tsconfig.build.json
 ├── vite.config.ts, vitest.config.ts, playwright.config.ts
-└── tailwind.config.js, postcss.config.js, .prettierrc, eslint.config.js
+└── postcss.config.js, .prettierrc, eslint.config.js
 ```
 
 ## Feature Map
@@ -263,8 +266,7 @@ jest-dom matchers, cleanup after each test, and mocks for `matchMedia`,
    listener.
 5. **Duplicate ids** - use `useId()`.
 6. **Hydration mismatches** - no `Math.random()` or `window` in render.
-7. **Silent Tailwind classes** - no arbitrary `duration-[…]`/`ease-[…]`; run
-   `pnpm check:css`.
+7. **Silent Tailwind classes** - run `pnpm check:css` after `pnpm build`.
 8. **Memory leaks** - clean up timers, listeners and subscriptions.
 9. **Type safety** - never `any`; create specific types.
 10. **State** - keep feedback state in the single store, through `FeedbackManager`.

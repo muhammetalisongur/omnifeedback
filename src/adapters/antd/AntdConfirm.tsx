@@ -110,7 +110,7 @@ export const AntdConfirm = memo(
         >
           <div className="of-antd-confirm-body flex gap-4">
             {isRenderable(displayIcon) && (
-              <div className="of-antd-confirm-icon flex-shrink-0">{displayIcon}</div>
+              <div className="of-antd-confirm-icon shrink-0">{displayIcon}</div>
             )}
 
             <div className="of-antd-confirm-content flex-1">
@@ -137,7 +137,7 @@ export const AntdConfirm = memo(
               disabled={loading}
               className={cn(
                 'of-antd-btn of-antd-btn-default',
-                'px-4 py-1.5 text-sm rounded',
+                'px-4 py-1.5 text-sm rounded-sm',
                 'border border-gray-300 dark:border-[#424242]',
                 'text-gray-700 bg-white dark:text-white/85 dark:bg-transparent',
                 'hover:text-blue-500 hover:border-blue-500 dark:hover:text-[#3c89e8] dark:hover:border-[#3c89e8]',
@@ -156,7 +156,7 @@ export const AntdConfirm = memo(
               className={cn(
                 'of-antd-btn',
                 'inline-flex items-center gap-2',
-                'px-4 py-1.5 text-sm font-medium rounded',
+                'px-4 py-1.5 text-sm font-medium rounded-sm',
                 'transition-colors disabled:opacity-50',
                 confirmVariant === 'danger'
                   ? 'of-antd-btn-danger bg-red-500 text-white hover:bg-red-600 dark:bg-[#dc4446] dark:hover:bg-[#e86e6b]'

@@ -27,7 +27,7 @@ Toasts, dialogs, drawers, sheets, banners, alerts, progress, loading and page st
 - **One API for every kind of feedback**: `toast.success()`, `await confirm.show()`, `await prompt.show()`, `modal.open()`, `loading.wrap()` and more, from a single `useFeedback()` hook or one hook per feature.
 - **Promise-based dialogs**: `confirm` and `popconfirm` resolve to `true`/`false`, `prompt` to the entered value or `null`. Every promise settles, also when the dialog is replaced or removed.
 - **Six themes with identical behaviour**: headless, and the look of shadcn/ui, Mantine, Chakra UI, MUI and Ant Design. Every theme supports every option; switching themes changes the look, not the behaviour.
-- **No Tailwind required**: one prebuilt stylesheet, scoped so it never restyles your page. Tailwind users can use the preset instead.
+- **No Tailwind required**: one prebuilt stylesheet, scoped so it never restyles your page. Tailwind v4 users can generate the classes with `omnifeedback/theme.css` instead.
 - **Accessible**: focus trap and focus return for every dialog, Escape closes only the topmost layer, ARIA roles and live regions, `prefers-reduced-motion`.
 - **Server rendering**: every module is marked `'use client'`, markup is deterministic, and nothing touches `window` during render.
 - **Typed**: strict TypeScript; ESM and CommonJS builds with types for both.
@@ -127,7 +127,7 @@ import 'omnifeedback/styles.css';
 | MUI look | `omnifeedback/adapters/mui` | Material palette |
 | Ant Design look | `omnifeedback/adapters/antd` | Ant Design palette |
 
-**What a theme is.** The adapters are theme presets built with Tailwind
+**What a theme is.** The adapters are themes built with Tailwind
 classes. They reproduce the look of each design system but **do not use or
 require those libraries**: you do not install `@mui/material` or `antd` to use
 the MUI or Ant Design theme, and the dialogs do not read your MUI, Mantine or
@@ -156,21 +156,25 @@ once. It contains every class the components use, plus a small reset that only
 applies inside OmniFeedback's own elements (`[data-omnifeedback]`). Your
 page's styles are not touched.
 
-**With Tailwind v3** you can let your build generate the classes instead.
-Add the preset and the package to `content`:
+**With Tailwind CSS v4** you can let your build generate the classes instead.
+Import the theme and point Tailwind at the package:
 
-```js
-// tailwind.config.js
-module.exports = {
-  presets: [require('omnifeedback/tailwind-preset')],
-  content: ['./src/**/*.{ts,tsx}', './node_modules/omnifeedback/dist/**/*.js'],
-};
+```css
+/* app.css */
+@import 'tailwindcss';
+@import 'tw-animate-css';          /* enter/exit animations; shadcn/ui apps have it */
+@import 'omnifeedback/theme.css';  /* animations, easings, z-* layers, bg-striped */
+@source '../node_modules/omnifeedback/dist';
 ```
 
-The shadcn theme then also needs the `--of-*` variables from
-`omnifeedback/styles.css`, or your own shadcn variables mapped onto `border`,
-`primary`, `muted` and the other tokens in your Tailwind theme. Importing
-`omnifeedback/styles.css` as well is always safe.
+The classes then use your own Tailwind theme (colors, radii, fonts). The shadcn
+theme also needs the shadcn color tokens (`border`, `primary`, `muted`, ...),
+which every shadcn/ui project defines; without them, import
+`omnifeedback/styles.css` as well, which is always safe.
+
+**Tailwind v3** projects use `omnifeedback/styles.css`: it is prebuilt and
+does not depend on your Tailwind version. (The `omnifeedback/tailwind-preset`
+for v3 was removed in 0.2.0.)
 
 **Dark mode** follows `prefers-color-scheme`. A `dark` or `light` class on an
 ancestor overrides it. Every theme has a dark variant.

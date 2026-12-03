@@ -18,7 +18,7 @@ const sizeStylesHorizontal = {
   sm: 'w-64',
   md: 'w-80',
   lg: 'w-96',
-  xl: 'w-[32rem]',
+  xl: 'w-lg',
   full: 'w-screen',
 };
 
@@ -29,7 +29,7 @@ const sizeStylesVertical = {
   sm: 'h-48',
   md: 'h-64',
   lg: 'h-96',
-  xl: 'h-[32rem]',
+  xl: 'h-128',
   full: 'h-screen',
 };
 
@@ -177,7 +177,7 @@ export const ChakraDrawer = memo(
                         'chakra-drawer-close',
                         'p-2 rounded-md',
                         'hover:bg-gray-100 dark:hover:bg-gray-700',
-                        'focus:outline-none focus:ring-2 focus:ring-blue-500',
+                        'focus:outline-hidden focus:ring-2 focus:ring-blue-500',
                         'transition-colors'
                       )}
                       aria-label="Close drawer"

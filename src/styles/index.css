@@ -1,15 +1,67 @@
 /**
- * OmniFeedback stylesheet entry (compiled to dist/styles.css).
+ * OmniFeedback stylesheet entry, compiled by Tailwind CSS v4 to dist/styles.css.
  *
  * Usage in an application:  import 'omnifeedback/styles.css';
  *
- * Tailwind's preflight is disabled in tailwind.config.js, so `@tailwind base`
- * only emits the --tw-* variable defaults the utilities rely on.
+ * The stylesheet must not change the host application:
+ * - No preflight: only Tailwind's theme and utilities are imported. A small
+ *   reset scoped to [data-omnifeedback] lives in base.css.
+ * - No cascade layers: Tailwind v4 puts utilities in @layer, and any unlayered
+ *   rule of the host (for example `button { background: white }`) would then
+ *   beat them. Imported without layer(), the utilities stay unlayered, as they
+ *   were with Tailwind v3.
+ * - theme(inline): utilities carry literal values instead of var(--color-*),
+ *   so no theme variable is written to :root, where it could replace a host
+ *   app's own Tailwind theme values.
  */
 
+@import 'tailwindcss/theme.css' theme(inline);
+@import './theme.css' theme(inline);
+@import './palette.css';
+/* Base rules first, so that utilities (also the zero-specificity space-x/space-y) override them */
 @import './base.css';
 @import './animations.css';
+@import 'tailwindcss/utilities.css' source(none);
+@import 'tw-animate-css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Scan the components only; tests and stories are not shipped */
+@source '../**/*.{ts,tsx}';
+@source not '../**/*.test.{ts,tsx}';
+
+/* Dark mode: a `.dark` ancestor, or the OS setting unless a `.light` ancestor opts out */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:not(.light *) {
+      @slot;
+    }
+  }
+  &:is(.dark *) {
+    @slot;
+  }
+}
+
+/*
+ * The shadcn theme's color tokens read --of-* variables (defaults in base.css),
+ * so they do not depend on the host's shadcn variable format.
+ */
+@theme inline {
+  --color-border: hsl(var(--of-border));
+  --color-input: hsl(var(--of-input));
+  --color-ring: hsl(var(--of-ring));
+  --color-background: hsl(var(--of-background));
+  --color-foreground: hsl(var(--of-foreground));
+  --color-primary: hsl(var(--of-primary));
+  --color-primary-foreground: hsl(var(--of-primary-foreground));
+  --color-secondary: hsl(var(--of-secondary));
+  --color-secondary-foreground: hsl(var(--of-secondary-foreground));
+  --color-destructive: hsl(var(--of-destructive));
+  --color-destructive-foreground: hsl(var(--of-destructive-foreground));
+  --color-muted: hsl(var(--of-muted));
+  --color-muted-foreground: hsl(var(--of-muted-foreground));
+  --color-accent: hsl(var(--of-accent));
+  --color-accent-foreground: hsl(var(--of-accent-foreground));
+  --color-popover: hsl(var(--of-popover));
+  --color-popover-foreground: hsl(var(--of-popover-foreground));
+  --color-card: hsl(var(--of-card));
+  --color-card-foreground: hsl(var(--of-card-foreground));
+}

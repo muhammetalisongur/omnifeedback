@@ -54,7 +54,7 @@ export interface IFeedbackLayerProps {
 /**
  * Positioned wrapper that puts its content on one layer of the z-index
  * scale. It creates a stacking context, so z-index classes inside it (a
- * theme's `z-50`, `z-[1300]`, ...) cannot reorder layers. It has no size of
+ * theme's `z-50`, `z-1300`, ...) cannot reorder layers. It has no size of
  * its own and does not affect layout.
  *
  * @example

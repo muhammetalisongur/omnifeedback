@@ -307,7 +307,7 @@ export const ShadcnPopconfirm = memo(
             data-state={isVisible && !isExiting ? 'open' : 'closed'}
             data-placement={actualPlacement}
             className={cn(
-              'relative z-50 w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none',
+              'relative z-50 w-72 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden',
               'data-[state=open]:animate-in data-[state=closed]:animate-out',
               'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
               'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
@@ -326,7 +326,7 @@ export const ShadcnPopconfirm = memo(
             )}
 
             <div className="flex gap-3">
-              {isRenderable(icon) && <span className="flex-shrink-0 text-yellow-500">{icon}</span>}
+              {isRenderable(icon) && <span className="shrink-0 text-yellow-500">{icon}</span>}
 
               <div className="flex-1">
                 {title && (
@@ -348,7 +348,7 @@ export const ShadcnPopconfirm = memo(
                       'border border-input bg-background text-sm font-medium',
                       'ring-offset-background transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
-                      'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+                      'focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2',
                       'disabled:opacity-50'
                     )}
                   >
@@ -365,7 +365,7 @@ export const ShadcnPopconfirm = memo(
                     className={cn(
                       'inline-flex h-8 items-center justify-center rounded-md px-3',
                       'text-sm font-medium ring-offset-background transition-colors',
-                      'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
+                      'focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2',
                       'disabled:opacity-50',
                       confirmVariant === 'danger'
                         ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'

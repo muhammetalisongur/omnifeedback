@@ -32,8 +32,8 @@ omnifeedback/
 │   ├── components/         # Built-in components and their containers, one folder per feedback type
 │   ├── adapters/           # Adapter contract (types.ts), shared building blocks, six themes
 │   ├── utils/              # cn, generateId, constants, positioning, portal, pickDefined
-│   ├── styles/             # index.css (stylesheet entry), base.css, animations.css
-│   └── tailwind/           # preset.cjs + preset.d.cts (the published Tailwind preset)
+│   └── styles/             # index.css (stylesheet entry), theme.css (Tailwind v4 theme), palette.css,
+│                           # base.css, animations.css, styles.css.d.ts
 ├── tests/
 │   ├── setup.ts            # Global Vitest setup
 │   ├── unit/               # Setup validation test
@@ -41,7 +41,7 @@ omnifeedback/
 │   └── e2e/                # Playwright specs and the fixture app (tests/e2e/fixtures)
 ├── scripts/
 │   ├── fix-dts.mjs         # Post-build fix-up of the declaration files
-│   ├── copy-preset.mjs     # Copies the Tailwind preset and stylesheet types into dist/
+│   ├── copy-assets.mjs     # Copies theme.css and the stylesheet types into dist/
 │   └── check-css.mjs       # Fails if a Tailwind class used in src/ produced no CSS
 ├── demo/                   # Demo site (workspace package)
 ├── design/                 # These design documents
@@ -49,7 +49,7 @@ omnifeedback/
 ├── package.json, pnpm-workspace.yaml
 ├── tsconfig.json, tsconfig.build.json
 ├── vite.config.ts, vitest.config.ts, playwright.config.ts
-├── tailwind.config.js, postcss.config.js
+├── postcss.config.js       # @tailwindcss/postcss (dev server and e2e fixture)
 └── eslint.config.js, .prettierrc
 ```
 
@@ -72,26 +72,29 @@ CommonJS (`.cjs`), each with its own declaration files (`.d.ts` / `.d.cts`).
 | `omnifeedback/adapters/mui` | `muiAdapter` |
 | `omnifeedback/adapters/antd` | `antdAdapter` |
 | `omnifeedback/styles.css` (alias `omnifeedback/styles`) | Precompiled stylesheet (`dist/styles.css`) |
-| `omnifeedback/tailwind-preset` | Tailwind v3 preset (`dist/tailwind-preset.cjs`) |
+| `omnifeedback/theme.css` | Tailwind v4 theme (`dist/theme.css`) |
 
 `typesVersions` maps the subpaths for consumers that resolve types with
 `moduleResolution: node10`.
 
 ### Styling options for consumers
 
-- Import `omnifeedback/styles.css`. It is compiled from `src/styles/index.css` with
-  Tailwind's preflight disabled, so it does not reset the host application. A small reset
-  and the reduced-motion rules are scoped to elements carrying `data-omnifeedback`.
-- Or, in an application that runs its own Tailwind v3 build, add
-  `omnifeedback/tailwind-preset` to `presets` and add
-  `./node_modules/omnifeedback/dist/**/*.js` to `content`.
+- Import `omnifeedback/styles.css`. It is compiled from `src/styles/index.css` without
+  Tailwind's preflight, so it does not reset the host application. A small reset and the
+  reduced-motion rules are scoped to elements carrying `data-omnifeedback`. It works with
+  any Tailwind version in the host, or none.
+- Or, in an application that runs its own Tailwind v4 build, import `tailwindcss`,
+  `tw-animate-css` and `omnifeedback/theme.css`, and add
+  `@source '<path to>/node_modules/omnifeedback/dist'`. The shadcn theme also needs the
+  shadcn color tokens. Tailwind v3 builds are not supported (the v3 preset was removed in
+  0.2.0); they use the stylesheet.
 
 ### Scripts
 
 | Script | Command |
 |---|---|
 | `dev` | `vite` |
-| `build` | `vite build`, then `scripts/fix-dts.mjs`, then the Tailwind CLI compiles `dist/styles.css`, then `scripts/copy-preset.mjs` |
+| `build` | `vite build`, then `scripts/fix-dts.mjs`, then the Tailwind CLI compiles `dist/styles.css`, then `scripts/copy-assets.mjs` |
 | `test` / `test:run` | `vitest` / `vitest run` |
 | `test:coverage` | `vitest run --coverage` |
 | `test:e2e` | `playwright test` |
@@ -141,18 +144,28 @@ explicit `.js` path and writes a `.d.cts` twin with `.cjs` specifiers, so types 
 under `node16`/`nodenext` and for the `require` condition. The script fails the build if
 a specifier cannot be resolved.
 
-The stylesheet is compiled by the Tailwind CLI with `tailwind.config.js`, which uses the
-published preset, disables preflight, scans `src/**/*.{ts,tsx}` (tests excluded), maps
-the shadcn theme's color tokens to `--of-*` CSS variables, adds `tailwindcss-animate`, and
-defines dark mode as a `.dark` ancestor, or the OS setting unless a `.light` ancestor opts
-out.
+The stylesheet is compiled by the Tailwind CSS v4 CLI from `src/styles/index.css`
+(CSS-first configuration, no `tailwind.config.js`). It:
+
+- imports only Tailwind's theme and utilities, not preflight;
+- imports base.css and animations.css before the utilities, so utilities (also the
+  zero-specificity `space-x-*`/`space-y-*`) override the scoped reset;
+- keeps the utilities out of cascade layers. A layered utility loses to any unlayered
+  rule of the host page, which would break the themes in apps without Tailwind;
+- inlines theme values (`theme(inline)`), so no `--color-*` or other theme variable is
+  written to `:root`, where it could replace the host app's own Tailwind theme;
+- adds `tw-animate-css` (the v4 successor of `tailwindcss-animate`) and
+  `src/styles/theme.css` (animations, easings, `z-*` layers, `bg-striped`);
+- uses the Tailwind v3 color palette (`src/styles/palette.css`), so the themes keep the
+  colors they had in 0.1;
+- scans `src/**/*.{ts,tsx}` without tests;
+- maps the shadcn theme's color tokens to `--of-*` CSS variables;
+- defines dark mode as a `.dark` ancestor, or the OS setting unless a `.light` ancestor
+  opts out.
 
 Tailwind emits nothing for a class it cannot resolve, so `scripts/check-css.mjs` compares
 the classes used in `src/` with the rules in `dist/styles.css` and fails on any class
-without CSS (typos, missing steps, unsupported opacity modifiers). Arbitrary
-`duration-[…]` and `ease-[…]` values are among them: `tailwindcss-animate` also claims
-those utilities, so they are ambiguous and produce no CSS. Use the standard steps or an
-inline `style`.
+without CSS (typos, names that do not exist, v3 names that v4 dropped).
 
 ### Lint and format
 
@@ -222,7 +235,7 @@ Local setup and the checks expected before a commit:
 pnpm install
 pnpm validate        # lint + typecheck + unit/integration tests
 pnpm test:coverage   # 90% thresholds
-pnpm build           # dist/ with JS, types, styles.css and the Tailwind preset
+pnpm build           # dist/ with JS, types, styles.css and theme.css
 pnpm check:css       # every Tailwind class used in src/ produced CSS
 pnpm size            # bundle size budgets
 pnpm check:package   # publint + are-the-types-wrong
@@ -244,7 +257,8 @@ export function Root({ children }: { children: ReactNode }) {
 
 ## Limitations
 
-- Only Tailwind CSS v3 is supported by the preset.
+- `omnifeedback/theme.css` needs Tailwind CSS v4; Tailwind v3 builds use the prebuilt
+  stylesheet. Hover styles apply only on devices that can hover (Tailwind v4 `hover:`).
 - ESLint and the declaration build stay on TypeScript 6.0 until typescript-eslint and
   vite-plugin-dts support TypeScript 7; type checking already runs on 7.
 - Playwright runs in Chromium only.

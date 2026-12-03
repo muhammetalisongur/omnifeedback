@@ -124,7 +124,7 @@ export const AntdModal = memo(
                     <button
                       type="button"
                       onClick={onRequestClose}
-                      className="of-antd-modal-close p-1 -mr-1 text-gray-400 hover:text-gray-600 dark:text-white/45 dark:hover:text-white/85 rounded transition-colors"
+                      className="of-antd-modal-close p-1 -mr-1 text-gray-400 hover:text-gray-600 dark:text-white/45 dark:hover:text-white/85 rounded-sm transition-colors"
                       aria-label="Close modal"
                     >
                       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -141,7 +141,7 @@ export const AntdModal = memo(
               <button
                 type="button"
                 onClick={onRequestClose}
-                className="of-antd-modal-close p-1 -mr-1 text-gray-400 hover:text-gray-600 dark:text-white/45 dark:hover:text-white/85 rounded transition-colors"
+                className="of-antd-modal-close p-1 -mr-1 text-gray-400 hover:text-gray-600 dark:text-white/45 dark:hover:text-white/85 rounded-sm transition-colors"
                 aria-label="Close modal"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">

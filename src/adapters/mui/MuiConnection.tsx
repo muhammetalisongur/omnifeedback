@@ -60,7 +60,7 @@ export const MuiConnection = memo(
         aria-live="polite"
         data-testid={testId}
         className={cn(
-          'fixed bottom-6 left-1/2 -translate-x-1/2 z-[1400]',
+          'fixed bottom-6 left-1/2 -translate-x-1/2 z-1400',
           'transition-all duration-225',
           isVisible && showBanner
             ? 'opacity-100 translate-y-0'

@@ -90,7 +90,7 @@ describe('Spinner', () => {
   });
 
   describe('Ring Spinner', () => {
-    it('should render ring spinner', () => {
+    it('should render ring-3 spinner', () => {
       render(<Spinner type="ring" testId="spinner" />);
 
       const wrapper = screen.getByTestId('spinner');
@@ -98,7 +98,7 @@ describe('Spinner', () => {
       expect(ring).toBeInTheDocument();
     });
 
-    it('should have border classes for ring effect', () => {
+    it('should have border classes for ring-3 effect', () => {
       render(<Spinner type="ring" testId="spinner" />);
 
       const wrapper = screen.getByTestId('spinner');
@@ -164,7 +164,7 @@ describe('Spinner', () => {
       expect(dots).toHaveClass('text-red-500');
     });
 
-    it('should apply className to ring spinner', () => {
+    it('should apply className to ring-3 spinner', () => {
       render(<Spinner type="ring" className="text-green-500" testId="spinner" />);
 
       const wrapper = screen.getByTestId('spinner');

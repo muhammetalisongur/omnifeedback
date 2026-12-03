@@ -110,7 +110,7 @@ export const MantineSheet = memo(
         aria-labelledby={title ? titleId : undefined}
         data-testid={testId}
         className={cn(
-          'fixed inset-0 z-[var(--mantine-z-index-modal)]',
+          'fixed inset-0 z-(--mantine-z-index-modal)',
           'transition-opacity duration-300',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -131,7 +131,7 @@ export const MantineSheet = memo(
           ref={sheetRef}
           className={cn(
             'absolute bottom-0 left-0 right-0',
-            'bg-white dark:bg-[var(--mantine-color-dark-7)]',
+            'bg-white dark:bg-(--mantine-color-dark-7)',
             'rounded-t-xl shadow-xl',
             'flex flex-col',
             'transition-all duration-300 ease-out',
@@ -149,16 +149,16 @@ export const MantineSheet = memo(
               className="flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing touch-none"
               {...dragHandlers}
             >
-              <div className="w-10 h-1 bg-[var(--mantine-color-gray-3)] dark:bg-[var(--mantine-color-dark-4)] rounded-full" />
+              <div className="w-10 h-1 bg-(--mantine-color-gray-3) dark:bg-(--mantine-color-dark-4) rounded-full" />
             </div>
           )}
 
           {/* Title */}
           {isRenderable(title) && (
-            <div className="px-4 py-2 border-b border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)]">
+            <div className="px-4 py-2 border-b border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4)">
               <h2
                 id={titleId}
-                className="text-lg font-semibold text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] text-center font-[var(--mantine-font-family)]"
+                className="text-lg font-semibold text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0) text-center font-(--mantine-font-family)"
               >
                 {title}
               </h2>

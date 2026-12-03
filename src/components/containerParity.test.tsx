@@ -148,7 +148,7 @@ describe('containers pass every option to the adapter', () => {
     expect(last(recorded.toast).progress).toBeUndefined();
   });
 
-  it('loading: variant, blur and cancel', () => {
+  it('loading: variant, blur-sm and cancel', () => {
     const recorded = setup();
     const onCancel = vi.fn();
     act(() => {

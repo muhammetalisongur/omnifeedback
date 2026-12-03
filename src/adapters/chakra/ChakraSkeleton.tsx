@@ -111,7 +111,7 @@ export const ChakraSkeleton = memo(
             style={style}
           >
             <div
-              className={cn(baseClass, 'rounded-full flex-shrink-0')}
+              className={cn(baseClass, 'rounded-full shrink-0')}
               style={{ ...paint, width: '40px', height: '40px' }}
               aria-hidden="true"
             />

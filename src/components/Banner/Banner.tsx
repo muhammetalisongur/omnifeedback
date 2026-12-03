@@ -85,7 +85,7 @@ const variantStyles: Record<BannerVariant, { bg: string; text: string; border: s
     border: 'border-red-200',
   },
   announcement: {
-    bg: 'bg-gradient-to-r from-purple-600 to-blue-600',
+    bg: 'bg-linear-to-r from-purple-600 to-blue-600',
     text: 'text-white',
     border: 'border-transparent',
   },
@@ -220,7 +220,7 @@ export const Banner = memo(
           {/* Icon */}
           {isRenderable(displayIcon) && (
             <span
-              className="flex-shrink-0"
+              className="shrink-0"
               data-testid={testId ? `${testId}-icon` : undefined}
             >
               {displayIcon}
@@ -251,7 +251,7 @@ export const Banner = memo(
           {/* Actions */}
           {actions && actions.length > 0 && (
             <div
-              className="flex items-center gap-2 flex-shrink-0"
+              className="flex items-center gap-2 shrink-0"
               data-testid={testId ? `${testId}-actions` : undefined}
             >
               {actions.map((action, index) => (
@@ -260,7 +260,7 @@ export const Banner = memo(
                   type="button"
                   onClick={action.onClick}
                   className={cn(
-                    'text-sm font-medium px-3 py-1 rounded transition-colors',
+                    'text-sm font-medium px-3 py-1 rounded-sm transition-colors',
                     action.variant === 'primary' && isAnnouncement &&
                       'bg-white/20 hover:bg-white/30 text-current',
                     action.variant === 'primary' && !isAnnouncement &&
@@ -284,7 +284,7 @@ export const Banner = memo(
               type="button"
               onClick={onRequestDismiss}
               className={cn(
-                'flex-shrink-0 p-1 rounded transition-colors',
+                'shrink-0 p-1 rounded-sm transition-colors',
                 isAnnouncement
                   ? 'hover:bg-white/20'
                   : 'hover:bg-black/10'

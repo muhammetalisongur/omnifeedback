@@ -132,7 +132,7 @@ export const MuiDrawer = memo(
         aria-labelledby={header === undefined && title ? titleId : undefined}
         data-testid={testId}
         className={cn(
-          'fixed inset-0 z-[1200]',
+          'fixed inset-0 z-1200',
           overlay ? overlayOpacity === undefined && 'bg-black/50' : 'pointer-events-none',
           'transition-opacity duration-225',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
