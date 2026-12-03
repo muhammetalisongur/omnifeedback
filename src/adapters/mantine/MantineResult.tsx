@@ -7,6 +7,7 @@ import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
 import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
 import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Default icons for result statuses
@@ -137,7 +138,7 @@ export const MantineResult = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && <div className="mb-6">{displayIcon}</div>}
+        {isRenderable(displayIcon) && <div className="mb-6">{displayIcon}</div>}
 
         {/* Title */}
         <h2 className={cn('font-semibold text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] mb-2 font-[var(--mantine-font-family)]', sizeClasses[size].title)}>
@@ -145,14 +146,14 @@ export const MantineResult = memo(
         </h2>
 
         {/* Subtitle */}
-        {subtitle && (
+        {isRenderable(subtitle) && (
           <p className="text-[var(--mantine-color-gray-6)] dark:text-[var(--mantine-color-gray-4)] max-w-md mb-6 font-[var(--mantine-font-family)]">
             {subtitle}
           </p>
         )}
 
         {/* Extra content */}
-        {extra && <div className="mb-6">{extra}</div>}
+        {isRenderable(extra) && <div className="mb-6">{extra}</div>}
 
         {/* Actions */}
         {actions && actions.length > 0 && (

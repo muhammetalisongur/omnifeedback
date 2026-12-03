@@ -20,6 +20,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { ExclamationTriangleIcon } from './icons';
 import type { FeedbackStatus } from '../../core/types';
 import { Z_INDEX } from '../../utils/constants';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Confirm component props
@@ -224,7 +225,7 @@ export const Confirm = memo(
           data-testid={testId ? `${testId}-dialog` : undefined}
         >
           {/* Icon */}
-          {displayIcon && (
+          {isRenderable(displayIcon) && (
             <div
               className="mb-4"
               data-testid={testId ? `${testId}-icon` : undefined}

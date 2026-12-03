@@ -109,7 +109,7 @@ export function useAlert(): IUseAlertReturn {
       return manager.add('alert', {
         ...DEFAULT_OPTIONS,
         ...options,
-      } as IAlertOptions);
+      });
     },
     [manager]
   );
@@ -122,7 +122,7 @@ export function useAlert(): IUseAlertReturn {
           message,
           variant,
           ...options,
-        } as IAlertOptions);
+        });
       },
     [show]
   );

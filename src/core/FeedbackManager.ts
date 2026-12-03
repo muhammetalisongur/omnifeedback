@@ -128,9 +128,7 @@ export class FeedbackManager implements IFeedbackManager {
    * @returns FeedbackManager instance
    */
   static getInstance(config?: Partial<IFeedbackConfig>): FeedbackManager {
-    if (!FeedbackManager.instance) {
-      FeedbackManager.instance = new FeedbackManager(config);
-    }
+    FeedbackManager.instance ??= new FeedbackManager(config);
     return FeedbackManager.instance;
   }
 

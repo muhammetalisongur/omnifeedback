@@ -56,7 +56,7 @@ export const ModalContainer = memo(function ModalContainer({
     const manager = FeedbackManager.getInstance();
     const modal = manager.get(id);
 
-    if (modal && modal.type === 'modal') {
+    if (modal?.type === 'modal') {
       // Start exit animation; the manager calls onClose once
       manager.remove(id);
     }

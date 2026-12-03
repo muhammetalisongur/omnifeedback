@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- tests the deprecated classNames alias */
 /**
  * cn utility unit tests
  */

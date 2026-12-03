@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * ChakraConfirm component
@@ -92,7 +93,7 @@ export const ChakraConfirm = memo(
           )}
           onClick={(e): void => { e.stopPropagation(); }}
         >
-          {icon && <div className="chakra-confirm-icon flex justify-center mb-4">{icon}</div>}
+          {isRenderable(icon) && <div className="chakra-confirm-icon flex justify-center mb-4">{icon}</div>}
 
           <h2
             id={titleId}

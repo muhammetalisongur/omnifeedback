@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   broke type checking without `skipLibCheck`.
 - `usePopconfirm` `target` (and the adapter's `triggerRef`) accepts
   `RefObject<HTMLElement | null>`, the type React 19's `useRef(null)` returns.
+- A title, subtitle, message, icon or extra of `0` renders inside its element
+  in every theme; before, `{title && …}` printed a bare `0` and dropped the
+  element. An empty string still renders nothing.
+- The built-in drawer shows its header with the close button when `closable`
+  is set and the title is an empty string.
+- The built-in sheet clears its 300 ms enter timer when it unmounts.
 
 ## [0.1.0] - 2026-12-03
 

@@ -3,7 +3,7 @@
  * Pure Tailwind CSS implementation with card-deck stacking
  */
 
-import { memo, useState, useRef, Children, isValidElement, type JSX } from 'react';
+import { memo, useState, useReducer, useRef, Children, isValidElement, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { TOAST_DEFAULTS } from '../../utils/constants';
 import type { IAdapterToastContainerProps } from '../types';
@@ -36,11 +36,13 @@ export const HeadlessToastContainer = memo(function HeadlessToastContainer({
   const shouldTrackHover = stacked && expandOnHover;
   // Show collapsed (card-deck) when stacked and not hovering (or expandOnHover disabled)
   const isCollapsed = stacked && (!expandOnHover || !isHovered);
+  // The container receives toasts as children and lays them out as a stack
+  // eslint-disable-next-line @eslint-react/no-children-count
   const childCount = Children.count(children);
 
   // Track first toast height for card-stack overlap calculation
   const firstHeightRef = useRef<number>(0);
-  const [, setHeightTick] = useState(0);
+  const [, bumpHeightTick] = useReducer((tick: number) => tick + 1, 0);
 
   const isBottom = position.includes('bottom');
 
@@ -60,6 +62,7 @@ export const HeadlessToastContainer = memo(function HeadlessToastContainer({
       onMouseEnter={shouldTrackHover ? () => setIsHovered(true) : undefined}
       onMouseLeave={shouldTrackHover ? () => setIsHovered(false) : undefined}
     >
+      {/* eslint-disable-next-line @eslint-react/no-children-map -- each toast gets its stack offset */}
       {Children.map(children, (child, index) => {
         if (!isValidElement(child)) { return child; }
 
@@ -86,7 +89,7 @@ export const HeadlessToastContainer = memo(function HeadlessToastContainer({
                 const h = el.offsetHeight;
                 if (firstHeightRef.current !== h) {
                   firstHeightRef.current = h;
-                  setHeightTick(v => v + 1);
+                  bumpHeightTick();
                 }
               }
             }

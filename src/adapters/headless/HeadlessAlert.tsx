@@ -6,6 +6,7 @@
 import { memo, forwardRef, useState, useEffect } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterAlertProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Variant styles for different alert types
@@ -149,7 +150,7 @@ export const HeadlessAlert = memo(
         style={style}
       >
         <div className="flex">
-          {!hideIcon && displayIcon && (
+          {!hideIcon && isRenderable(displayIcon) && (
             <div className={cn('flex-shrink-0 mr-3', iconStyles[variant])}>{displayIcon}</div>
           )}
 

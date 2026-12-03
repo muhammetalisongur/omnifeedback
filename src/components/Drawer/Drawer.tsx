@@ -23,6 +23,7 @@ import type {
   DrawerSize,
 } from '../../core/types';
 import { Z_INDEX } from '../../utils/constants';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Drawer component props
@@ -311,12 +312,12 @@ export const Drawer = memo(
           style={sizeStyle}
         >
           {/* Header */}
-          {(title ?? closable) && (
+          {(isRenderable(title) || closable) && (
             <div
               className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700"
               data-testid={testId ? `${testId}-header` : undefined}
             >
-              {title && (
+              {isRenderable(title) && (
                 <h2
                   id={testId ? `${testId}-title` : undefined}
                   className="text-lg font-semibold text-gray-900 dark:text-gray-100"
@@ -350,7 +351,7 @@ export const Drawer = memo(
           </div>
 
           {/* Footer */}
-          {footer && (
+          {isRenderable(footer) && (
             <div
               className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50"
               data-testid={testId ? `${testId}-footer` : undefined}

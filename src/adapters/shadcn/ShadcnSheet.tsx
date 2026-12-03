@@ -9,6 +9,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useDrag } from '../../hooks/useDrag';
 import type { IAdapterSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * ShadcnSheet component
@@ -142,7 +143,7 @@ export const ShadcnSheet = memo(
           )}
 
           {/* Title */}
-          {title && (
+          {isRenderable(title) && (
             <div className="flex flex-col space-y-2 px-4 pt-4 text-center sm:text-left">
               <h2 id={titleId} className="text-lg font-semibold">
                 {title}

@@ -6,7 +6,6 @@
 import { useCallback, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { FeedbackContext } from '../providers/FeedbackProvider';
-import type { IConfirmOptions } from '../core/types';
 
 /**
  * Options for showing a confirm dialog
@@ -119,7 +118,7 @@ export function useConfirm(): IUseConfirmReturn {
             safeResolve(false);
             manager.remove(id);
           },
-        } as IConfirmOptions);
+        });
 
         // Listen for external removal to prevent Promise leak
         const unsubscribe = manager.on('feedback:removed', (removedItem) => {

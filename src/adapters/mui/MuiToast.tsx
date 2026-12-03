@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { IAdapterToastProps, FeedbackVariant } from '../types';
 import type { ToastPosition, ToastAnimation } from '../../core/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Default paper card (no theme set)
@@ -244,7 +245,7 @@ export const MuiToast = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && (
+        {isRenderable(displayIcon) && (
           <span className={cn('flex-shrink-0 mt-0.5', isColored ? 'text-white' : iconColors[variant])}>
             {displayIcon}
           </span>

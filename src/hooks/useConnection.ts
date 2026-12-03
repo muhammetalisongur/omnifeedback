@@ -181,6 +181,9 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
   /**
    * Calculate offline duration
    */
+  // Known limitation (design/14): computed at render, does not tick. Only
+  // non-null after going offline in the browser, so it cannot differ on the server
+  // eslint-disable-next-line @eslint-react/purity
   const offlineDuration = offlineStartTime ? Date.now() - offlineStartTime : null;
 
   /**

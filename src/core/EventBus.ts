@@ -129,7 +129,7 @@ export class EventBus<Events extends object> {
    *
    * @param event - Event name to clear listeners for
    */
-  removeListeners<E extends keyof Events>(event: E): void {
+  removeListeners(event: keyof Events): void {
     this.handlers.delete(event);
   }
 
@@ -139,7 +139,7 @@ export class EventBus<Events extends object> {
    * @param event - Event name
    * @returns Number of listeners
    */
-  listenerCount<E extends keyof Events>(event: E): number {
+  listenerCount(event: keyof Events): number {
     return this.handlers.get(event)?.size ?? 0;
   }
 
@@ -149,7 +149,7 @@ export class EventBus<Events extends object> {
    * @param event - Event name
    * @returns True if event has listeners
    */
-  hasListeners<E extends keyof Events>(event: E): boolean {
+  hasListeners(event: keyof Events): boolean {
     return this.listenerCount(event) > 0;
   }
 

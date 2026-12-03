@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterDrawerProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Size styles for different drawer sizes
@@ -155,7 +156,7 @@ export const HeadlessDrawer = memo(
           {/* Header */}
           {header !== undefined
             ? header
-            : title && (
+            : isRenderable(title) && (
                 <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
                   <h2
                     id={titleId}

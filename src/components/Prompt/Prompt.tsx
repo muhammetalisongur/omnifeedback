@@ -11,7 +11,7 @@ import {
   useEffect,
   useCallback,
   useId,
-  type FormEvent,
+  type SyntheticEvent,
   type ChangeEvent,
   type KeyboardEvent,
 } from 'react';
@@ -21,6 +21,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { validatePromptValue } from './validation';
 import type { IPromptOptions, FeedbackStatus, PromptInputType } from '../../core/types';
 import { Z_INDEX } from '../../utils/constants';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Props for the Prompt component
@@ -136,7 +137,7 @@ export const Prompt = memo(
      * Handle form submit
      */
     const handleSubmit = useCallback(
-      async (e: FormEvent) => {
+      async (e: SyntheticEvent) => {
         e.preventDefault();
 
         const validationError = validateValue(value);
@@ -178,7 +179,7 @@ export const Prompt = memo(
       (e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter' && inputType !== 'textarea') {
           e.preventDefault();
-          void handleSubmit(e as unknown as FormEvent);
+          void handleSubmit(e);
         }
       },
       [inputType, handleSubmit]
@@ -236,7 +237,7 @@ export const Prompt = memo(
           ref={panelRef}
           tabIndex={-1}
           data-prompt-panel=""
-          onSubmit={(e: FormEvent): void => { void handleSubmit(e); }}
+          onSubmit={(e: SyntheticEvent): void => { void handleSubmit(e); }}
           data-testid={testId ? `${testId}-form` : undefined}
           className={cn(
             'relative w-full max-w-md bg-white dark:bg-gray-800',
@@ -248,7 +249,7 @@ export const Prompt = memo(
           onClick={(e) => e.stopPropagation()}
         >
           {/* Icon */}
-          {icon && (
+          {isRenderable(icon) && (
             <div
               className="flex justify-center mb-4"
               data-testid={testId ? `${testId}-icon` : undefined}

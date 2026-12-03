@@ -47,6 +47,26 @@ describe('Sheet', () => {
     testId: 'sheet',
   };
 
+  describe('Cleanup', () => {
+    it('leaves no timer behind when it unmounts during the enter animation', () => {
+      vi.useFakeTimers();
+      // Run the enter frame at once; it starts the 300 ms settle timer
+      const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+        callback(0);
+        return 1;
+      });
+      try {
+        const { unmount } = render(<Sheet {...defaultProps} />);
+        expect(vi.getTimerCount()).toBe(1);
+        unmount();
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        raf.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('Rendering', () => {
     it('should render content', () => {
       render(<Sheet {...defaultProps} />);

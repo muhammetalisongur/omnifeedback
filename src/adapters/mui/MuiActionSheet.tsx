@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * MuiActionSheet component
@@ -135,7 +136,7 @@ export const MuiActionSheet = memo(
                       : 'hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600'
                   )}
                 >
-                  {action.icon && (
+                  {isRenderable(action.icon) && (
                     <span className="w-6 h-6 flex-shrink-0">{action.icon}</span>
                   )}
                   <span className="flex-1 text-base">{action.label}</span>

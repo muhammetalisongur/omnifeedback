@@ -8,6 +8,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * ShadcnPrompt component
@@ -153,10 +154,10 @@ export const ShadcnPrompt = memo(
                 data-prompt-title=""
                 className="flex items-center justify-center gap-2 text-lg font-semibold leading-none tracking-tight outline-none sm:justify-start"
               >
-                {icon && <span className="flex-shrink-0">{icon}</span>}
+                {isRenderable(icon) && <span className="flex-shrink-0">{icon}</span>}
                 {title}
               </h2>
-              {message && <p className="text-sm text-muted-foreground">{message}</p>}
+              {isRenderable(message) && <p className="text-sm text-muted-foreground">{message}</p>}
             </div>
 
             {/* Input */}

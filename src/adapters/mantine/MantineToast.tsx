@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { IAdapterToastProps, FeedbackVariant } from '../types';
 import type { ToastPosition, ToastAnimation } from '../../core/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Variant styles for different toast types using Mantine color scheme
@@ -252,7 +253,7 @@ export const MantineToast = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && (
+        {isRenderable(displayIcon) && (
           <span className={cn('flex-shrink-0 mt-0.5', isColored ? 'text-current' : iconStyles[variant])}>
             {displayIcon}
           </span>

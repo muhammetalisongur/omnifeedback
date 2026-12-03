@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef, type ReactElement } from 'react';
+import { type ReactElement, createRef } from 'react';
 import { shadcnAdapter } from './index';
 import type {
   IAdapterConfirmProps,
@@ -140,7 +140,7 @@ describe('shadcn round 2', () => {
           cancelText="No"
           confirmVariant="danger"
           placement="top"
-          triggerRef={triggerRef as React.RefObject<HTMLElement>}
+          triggerRef={triggerRef}
           status="visible"
           onConfirm={vi.fn()}
           onCancel={vi.fn()}

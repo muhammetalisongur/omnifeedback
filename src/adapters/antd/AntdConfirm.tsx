@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Default warning icon (Ant Design style)
@@ -108,7 +109,7 @@ export const AntdConfirm = memo(
           onClick={(e: React.MouseEvent): void => { e.stopPropagation(); }}
         >
           <div className="of-antd-confirm-body flex gap-4">
-            {displayIcon && (
+            {isRenderable(displayIcon) && (
               <div className="of-antd-confirm-icon flex-shrink-0">{displayIcon}</div>
             )}
 

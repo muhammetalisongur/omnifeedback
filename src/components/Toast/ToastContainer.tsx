@@ -3,7 +3,7 @@
  * Renders toasts grouped by position with proper stacking
  */
 
-import { memo, useMemo, useCallback, useState, useRef } from 'react';
+import { memo, useMemo, useCallback, useReducer, useRef, useState } from 'react';
 import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { FeedbackManager } from '../../core/FeedbackManager';
@@ -76,7 +76,7 @@ export const ToastContainer = memo(function ToastContainer({
 
   // Track first toast height per position for card-stack overlap calculation
   const stackHeightsRef = useRef<Record<string, number>>({});
-  const [, setHeightTick] = useState(0);
+  const [, bumpHeightTick] = useReducer((tick: number) => tick + 1, 0);
 
   // Get toasts from store
   const toasts = useFeedbackStore((state) =>
@@ -208,7 +208,7 @@ export const ToastContainer = memo(function ToastContainer({
                       const h = el.offsetHeight;
                       if (stackHeightsRef.current[pos] !== h) {
                         stackHeightsRef.current[pos] = h;
-                        setHeightTick(v => v + 1);
+                        bumpHeightTick();
                       }
                     }
                   } : undefined}

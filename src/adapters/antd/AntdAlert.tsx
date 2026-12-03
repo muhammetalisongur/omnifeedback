@@ -6,6 +6,7 @@
 import { memo, forwardRef, useState, useEffect } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterAlertProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Variant styles following Ant Design alert colors
@@ -128,7 +129,7 @@ export const AntdAlert = memo(
         style={style}
       >
         <div className="of-antd-alert-content flex">
-          {!hideIcon && displayIcon && (
+          {!hideIcon && isRenderable(displayIcon) && (
             <div className={cn('of-antd-alert-icon flex-shrink-0 mr-3 mt-0.5', iconColors[variant])}>
               {displayIcon}
             </div>

@@ -186,7 +186,7 @@ export function useSheet(): IUseSheetReturn {
         closeOnBackdropClick: true,
         showHandle: true,
         ...options,
-      } as ISheetOptions);
+      });
 
       return id;
     },
@@ -271,7 +271,7 @@ export function useSheet(): IUseSheetReturn {
             ...(description !== undefined && { description }),
           },
           ...rest,
-        } as ISheetOptions);
+        });
 
         // Listen for external removal to prevent Promise leak
         unsubscribeRef.current = manager.on('feedback:removed', (removedItem) => {
@@ -335,7 +335,7 @@ export function useSheet(): IUseSheetReturn {
           showHandle: true,
           onClose: handleCancel,
           ...rest,
-        } as ISheetOptions);
+        });
 
         // Listen for external removal to prevent Promise leak
         unsubscribeRef.current = manager.on('feedback:removed', (removedItem) => {

@@ -7,6 +7,7 @@ import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
 import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
 import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Default icons for result statuses (MUI-style filled icons)
@@ -91,7 +92,7 @@ export const MuiResult = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && <div className="mb-8">{displayIcon}</div>}
+        {isRenderable(displayIcon) && <div className="mb-8">{displayIcon}</div>}
 
         {/* Title */}
         <h2 className={cn('font-normal text-gray-900 dark:text-gray-100 mb-3', sizeClasses[size].title)}>
@@ -99,14 +100,14 @@ export const MuiResult = memo(
         </h2>
 
         {/* Subtitle */}
-        {subtitle && (
+        {isRenderable(subtitle) && (
           <p className="text-base text-gray-600 dark:text-gray-400 max-w-md mb-8">
             {subtitle}
           </p>
         )}
 
         {/* Extra content */}
-        {extra && <div className="mb-8">{extra}</div>}
+        {isRenderable(extra) && <div className="mb-8">{extra}</div>}
 
         {/* Actions - MUI Button styling */}
         {actions && actions.length > 0 && (

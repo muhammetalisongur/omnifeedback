@@ -185,7 +185,7 @@ omnifeedback/
 ├── package.json, pnpm-workspace.yaml
 ├── tsconfig.json, tsconfig.build.json
 ├── vite.config.ts, vitest.config.ts, playwright.config.ts
-└── tailwind.config.js, postcss.config.js, .eslintrc.cjs, .prettierrc
+└── tailwind.config.js, postcss.config.js, .prettierrc, eslint.config.js
 ```
 
 ## Feature Map
@@ -201,7 +201,7 @@ Status per feature is tracked in `IMPLEMENTATION.md`.
 
 ## Testing Strategy
 
-Currently: 85 Vitest files (80 co-located in src, 5 under tests/) with 2,865 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
+Currently: 86 Vitest files (81 co-located in src, 5 under tests/) with 2,874 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
 
 ### Unit tests (Vitest + React Testing Library)
 - Co-located with the source (`src/**/*.test.{ts,tsx}`), `happy-dom` environment.

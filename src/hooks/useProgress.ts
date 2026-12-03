@@ -113,7 +113,7 @@ export function useProgress(): IUseProgressReturn {
       return manager.add('progress', {
         ...DEFAULT_OPTIONS,
         ...options,
-      } as IProgressOptions);
+      });
     },
     [manager]
   );

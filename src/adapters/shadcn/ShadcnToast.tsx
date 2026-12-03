@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { IAdapterToastProps, FeedbackVariant } from '../types';
 import type { ToastPosition, ToastAnimation } from '../../core/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Variant styles matching shadcn/ui design language
@@ -286,7 +287,7 @@ export const ShadcnToast = memo(
         style={style}
       >
         <div className="flex items-start gap-3">
-          {displayIcon && (
+          {isRenderable(displayIcon) && (
             <span className={cn('flex-shrink-0', theme && !isColored && iconStyles[variant])}>
               {displayIcon}
             </span>

@@ -173,7 +173,7 @@ export function useBanner(): IUseBannerReturn {
       return manager.add('banner', {
         ...DEFAULT_OPTIONS,
         ...options,
-      } as IBannerOptions);
+      });
     },
     [manager, isDismissed]
   );
@@ -188,7 +188,7 @@ export function useBanner(): IUseBannerReturn {
           message,
           variant,
           ...options,
-        } as IBannerOptions);
+        });
       },
     [show]
   );

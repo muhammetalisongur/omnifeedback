@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { IAdapterToastProps, FeedbackVariant } from '../types';
 import type { ToastPosition, ToastAnimation } from '../../core/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Variant styles for different toast types (Chakra UI "left-accent" look)
@@ -247,7 +248,7 @@ export const ChakraToast = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && (
+        {isRenderable(displayIcon) && (
           <span className={cn('chakra-toast-icon flex-shrink-0 mt-0.5', isColored ? 'text-white' : iconStyles[variant])}>
             {displayIcon}
           </span>

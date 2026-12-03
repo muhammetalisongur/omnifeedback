@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef, useRef, useState, type ReactElement, type JSX } from 'react';
+import { useRef, useState, type ReactElement, type JSX, createRef } from 'react';
 import { headlessAdapter } from './index';
 import type { IAdapterConfirmProps, IAdapterPromptProps, IAdapterPopconfirmProps } from '../types';
 
@@ -119,7 +119,7 @@ describe('headless round 2', () => {
         cancelText: 'No',
         confirmVariant: 'danger',
         placement: 'top',
-        triggerRef: trigger as React.RefObject<HTMLElement>,
+        triggerRef: trigger,
         status: 'visible',
         onConfirm: vi.fn(),
         onCancel: vi.fn(),
@@ -156,11 +156,11 @@ describe('headless round 2', () => {
 
   describe('C: popconfirm focus trap', () => {
     function Harness({ onCancel }: { onCancel: () => void }): JSX.Element {
-      const trigger = useRef<HTMLButtonElement>(null);
+      const triggerRef = useRef<HTMLButtonElement>(null);
       const [open, setOpen] = useState(false);
       return (
         <div>
-          <button ref={trigger} onClick={() => setOpen(true)}>
+          <button ref={triggerRef} onClick={() => setOpen(true)}>
             trigger
           </button>
           <button>after</button>
@@ -171,7 +171,7 @@ describe('headless round 2', () => {
               cancelText="No"
               confirmVariant="danger"
               placement="top"
-              triggerRef={trigger as React.RefObject<HTMLElement>}
+              triggerRef={triggerRef}
               status="visible"
               onConfirm={vi.fn()}
               onCancel={() => {

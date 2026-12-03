@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * AntdActionSheet component
@@ -140,7 +141,7 @@ export const AntdActionSheet = memo(
                       : 'hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-white/5 dark:active:bg-white/10'
                   )}
                 >
-                  {action.icon && (
+                  {isRenderable(action.icon) && (
                     <span className="of-antd-action-sheet-button-icon w-5 h-5">
                       {action.icon}
                     </span>

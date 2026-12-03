@@ -7,6 +7,7 @@ import { memo, forwardRef, useState, useEffect, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterBannerProps } from '../types';
 import type { BannerVariant, IBannerAction } from '../../core/types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Variant styles for different banner types (MUI palette)
@@ -150,7 +151,7 @@ export const MuiBanner = memo(
                 centered ? 'justify-center text-center' : 'flex-1'
               )}
             >
-              {displayIcon && <span className="flex-shrink-0">{displayIcon}</span>}
+              {isRenderable(displayIcon) && <span className="flex-shrink-0">{displayIcon}</span>}
 
               <div className={cn('min-w-0', !centered && 'flex-1')}>
                 {title && <p className="font-medium text-sm">{title}</p>}

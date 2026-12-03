@@ -6,6 +6,7 @@ import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
 import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
 import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Default icons
@@ -126,15 +127,15 @@ export const ShadcnResult = memo(
         )}
         style={style}
       >
-        {displayIcon && <div className="mb-6">{displayIcon}</div>}
+        {isRenderable(displayIcon) && <div className="mb-6">{displayIcon}</div>}
 
         <h2 className={cn('font-semibold mb-2', sizeClasses[size].title)}>{title}</h2>
 
-        {subtitle && (
+        {isRenderable(subtitle) && (
           <p className="text-muted-foreground max-w-md mb-6">{subtitle}</p>
         )}
 
-        {extra && <div className="mb-6">{extra}</div>}
+        {isRenderable(extra) && <div className="mb-6">{extra}</div>}
 
         {actions && actions.length > 0 && (
           <div className="flex flex-wrap gap-3 justify-center">

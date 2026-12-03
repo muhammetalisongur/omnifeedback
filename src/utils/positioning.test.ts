@@ -38,6 +38,8 @@ describe('positioning utility', () => {
       };
 
       return {
+        // defaultRect is a plain object typed as DOMRect, so nothing is lost
+        // eslint-disable-next-line @typescript-eslint/no-misused-spread
         getBoundingClientRect: () => ({ ...defaultRect, ...rect }),
       } as HTMLElement;
     };

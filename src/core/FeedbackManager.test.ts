@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FeedbackManager } from './FeedbackManager';
 import { useFeedbackStore } from './FeedbackStore';
-import type { IToastOptions, IModalOptions } from './types';
+import type { IToastOptions } from './types';
 
 describe('FeedbackManager', () => {
   beforeEach(() => {
@@ -226,7 +226,7 @@ describe('FeedbackManager', () => {
 
       manager.add('toast', { message: 'Toast 1' });
       manager.add('toast', { message: 'Toast 2' });
-      manager.add('modal', { content: 'Modal' } as IModalOptions);
+      manager.add('modal', { content: 'Modal' });
 
       vi.advanceTimersByTime(config.enterAnimationDuration);
       manager.removeAll();
@@ -241,7 +241,7 @@ describe('FeedbackManager', () => {
 
       manager.add('toast', { message: 'Toast 1' });
       manager.add('toast', { message: 'Toast 2' });
-      const modalId = manager.add('modal', { content: 'Modal' } as IModalOptions);
+      const modalId = manager.add('modal', { content: 'Modal' });
 
       vi.advanceTimersByTime(config.enterAnimationDuration);
       manager.removeAll('toast');
@@ -352,7 +352,7 @@ describe('FeedbackManager', () => {
     it('should return items by type', () => {
       const manager = FeedbackManager.getInstance();
       manager.add('toast', { message: 'Toast' });
-      manager.add('modal', { content: 'Modal' } as IModalOptions);
+      manager.add('modal', { content: 'Modal' });
 
       const toasts = manager.getByType('toast');
       expect(toasts).toHaveLength(1);

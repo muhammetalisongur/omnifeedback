@@ -9,6 +9,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import type { IAdapterModalProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Size styles for modal
@@ -109,7 +110,7 @@ export const MantineModal = memo(
           {/* Header */}
           {header !== undefined
             ? header
-            : title && (
+            : isRenderable(title) && (
                 <div className="flex items-center justify-between p-4 border-b border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)]">
                   <h2
                     id={titleId}

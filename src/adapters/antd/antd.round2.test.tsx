@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef, type ReactElement, type JSX } from 'react';
+import { type ReactElement, type JSX, useRef, createRef } from 'react';
 import { AntdConfirm } from './AntdConfirm';
 import { AntdPrompt } from './AntdPrompt';
 import { AntdDrawer } from './AntdDrawer';
@@ -146,7 +146,7 @@ describe('antd round 2: unique dialog ids', () => {
           cancelText="No"
           confirmVariant="danger"
           placement="top"
-          triggerRef={triggerRef as React.RefObject<HTMLElement>}
+          triggerRef={triggerRef}
           status="visible"
           onConfirm={vi.fn()}
           onCancel={vi.fn()}
@@ -212,7 +212,7 @@ describe('antd round 2: Escape only while open', () => {
 
 describe('antd round 2: popconfirm focus trap', () => {
   function Harness(props: { status: FeedbackStatus; extra?: Partial<IAdapterPopconfirmProps> }): JSX.Element {
-    const triggerRef = createRef<HTMLButtonElement>();
+    const triggerRef = useRef<HTMLButtonElement>(null);
     return (
       <div>
         <button ref={triggerRef} data-testid="trigger">
@@ -225,7 +225,7 @@ describe('antd round 2: popconfirm focus trap', () => {
           cancelText="No"
           confirmVariant="danger"
           placement="top"
-          triggerRef={triggerRef as React.RefObject<HTMLElement>}
+          triggerRef={triggerRef}
           status={props.status}
           onConfirm={vi.fn()}
           onCancel={vi.fn()}

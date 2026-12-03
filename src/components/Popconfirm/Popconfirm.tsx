@@ -18,6 +18,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { calculatePosition, getArrowStyles } from '../../utils/positioning';
 import type { FeedbackStatus, PopconfirmPlacement } from '../../core/types';
 import { Z_INDEX } from '../../utils/constants';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Popconfirm component props
@@ -158,7 +159,7 @@ export const Popconfirm = memo(
     const titleId = `${baseId}-title`;
     const messageId = `${baseId}-message`;
 
-    const popconfirmRef = useRef<HTMLDivElement>(null);
+    const popconfirmRef = useRef<HTMLDivElement | null>(null);
     const confirmButtonRef = useRef<HTMLButtonElement>(null);
     const isOpen = status === 'entering' || status === 'visible';
     const [position, setPosition] = useState({ top: 0, left: 0 });
@@ -300,7 +301,7 @@ export const Popconfirm = memo(
       <div
         ref={(node) => {
           // Merge refs
-          (popconfirmRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+          popconfirmRef.current = node;
           if (typeof ref === 'function') {
             ref(node);
           } else if (ref) {
@@ -346,7 +347,7 @@ export const Popconfirm = memo(
         {/* Content */}
         <div className="flex gap-3">
           {/* Icon */}
-          {displayIcon && (
+          {isRenderable(displayIcon) && (
             <span
               className="flex-shrink-0 mt-0.5"
               data-testid={testId ? `${testId}-icon` : undefined}

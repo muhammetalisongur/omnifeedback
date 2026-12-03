@@ -9,6 +9,7 @@ import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /** Delay before focusing the input, so the enter transition has started */
 const AUTO_FOCUS_DELAY_MS = 10;
@@ -151,7 +152,7 @@ export const AntdPrompt = memo(
               tabIndex={-1}
               className="of-antd-prompt-title flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white/85 focus:outline-none"
             >
-              {icon && (
+              {isRenderable(icon) && (
                 <span className="of-antd-prompt-icon flex-shrink-0 text-blue-500 dark:text-[#3c89e8]" aria-hidden="true">
                   {icon}
                 </span>
@@ -163,7 +164,7 @@ export const AntdPrompt = memo(
           {/* Body */}
           <div className="of-antd-prompt-body px-6 py-4">
             {/* Message */}
-            {message && (
+            {isRenderable(message) && (
               <p className="of-antd-prompt-message text-sm text-gray-500 dark:text-white/45 mb-4">{message}</p>
             )}
 

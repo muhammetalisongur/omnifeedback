@@ -122,9 +122,7 @@ export function FeedbackProvider({
   // Initialize manager once and keep stable reference
   const managerRef = useRef<FeedbackManager | null>(null);
 
-  if (managerRef.current === null) {
-    managerRef.current = FeedbackManager.getInstance(config);
-  }
+  managerRef.current ??= FeedbackManager.getInstance(config);
 
   const manager = managerRef.current;
 

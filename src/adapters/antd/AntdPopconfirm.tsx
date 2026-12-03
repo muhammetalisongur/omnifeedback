@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import type { IAdapterPopconfirmProps, PopconfirmPlacement } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Calculate popconfirm position relative to trigger
@@ -321,7 +322,7 @@ export const AntdPopconfirm = memo(
           )}
 
           <div className="of-antd-popconfirm-inner flex gap-2">
-            {displayIcon && (
+            {isRenderable(displayIcon) && (
               <span className="of-antd-popconfirm-icon flex-shrink-0 mt-0.5">
                 {displayIcon}
               </span>

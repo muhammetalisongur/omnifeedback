@@ -6,6 +6,7 @@
 import { memo, forwardRef, useState, useEffect } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterAlertProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Variant styles for different alert types (Chakra UI color scheme)
@@ -150,7 +151,7 @@ export const ChakraAlert = memo(
         style={style}
       >
         <div className="flex">
-          {!hideIcon && displayIcon && (
+          {!hideIcon && isRenderable(displayIcon) && (
             <div className={cn('chakra-alert-icon flex-shrink-0 mr-3', filled ? 'text-white' : iconStyles[variant])}>{displayIcon}</div>
           )}
 

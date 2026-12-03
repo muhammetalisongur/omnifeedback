@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- MediaQueryList mocks must implement the legacy addListener/removeListener */
 /**
  * Toast component unit tests
  */

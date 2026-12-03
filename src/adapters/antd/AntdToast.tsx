@@ -8,6 +8,7 @@ import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { ToastAnimation, ToastPosition } from '../../core/types';
 import type { FeedbackVariant, IAdapterToastProps } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Variant styles following Ant Design color palette
@@ -259,7 +260,7 @@ export const AntdToast = memo(
         style={style}
       >
         {/* Icon */}
-        {displayIcon && (
+        {isRenderable(displayIcon) && (
           <span
             className={cn(
               'of-antd-toast-icon flex-shrink-0 mt-0.5',

@@ -115,7 +115,7 @@ export function useModal(): IUseModalReturn {
     (id: string): void => {
       const modal = manager.get(id);
 
-      if (modal && modal.type === 'modal') {
+      if (modal?.type === 'modal') {
         // The manager calls onClose once, whatever removes the modal
         manager.remove(id);
       }

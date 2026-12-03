@@ -8,6 +8,7 @@ import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { cn } from '../../utils/cn';
 import type { IAdapterPopconfirmProps, PopconfirmPlacement } from '../types';
+import { isRenderable } from '../../utils/isRenderable';
 
 /**
  * Calculate popconfirm position relative to trigger
@@ -317,7 +318,7 @@ export const ChakraPopconfirm = memo(
           )}
 
           <div className="flex gap-3">
-            {icon && <span className="chakra-popover-icon flex-shrink-0 text-orange-500">{icon}</span>}
+            {isRenderable(icon) && <span className="chakra-popover-icon flex-shrink-0 text-orange-500">{icon}</span>}
 
             <div className="chakra-popover-body flex-1">
               {title && (
