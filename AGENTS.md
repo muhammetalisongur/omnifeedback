@@ -193,7 +193,7 @@ omnifeedback/
 - Test hooks with renderHook
 - Test utilities with pure functions
 - Mock adapters for core tests
-- Currently: 52 Vitest files (47 co-located, 4 integration, 1 setup) with 1,875 tests; 4 Playwright specs with 72 E2E tests; 90% coverage threshold on every metric
+- Currently: 53 Vitest files (48 co-located, 4 integration, 1 setup) with 1,884 tests; 4 Playwright specs with 72 E2E tests; 90% coverage threshold on every metric
 
 ### Integration Testing (tests/integration/)
 - Test Core + Adapter combinations

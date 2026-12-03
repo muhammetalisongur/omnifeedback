@@ -49,3 +49,8 @@ Skeleton.Card = SkeletonCard;
 Skeleton.Table = SkeletonTable;
 
 export { Skeleton };
+
+// The parts under their own names too. A Next.js server component gets a
+// client reference for `Skeleton`, which has no `.Text`/`.Card` properties,
+// so `Skeleton.Text` is undefined there; `SkeletonText` works everywhere.
+export { SkeletonText, SkeletonAvatar, SkeletonCard, SkeletonTable };

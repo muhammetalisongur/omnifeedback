@@ -17,6 +17,8 @@ import {
   LoadingSpinner,
 } from './icons';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
+import { useAdapter } from '../../hooks/useAdapter';
+import type { IResultAction as IAdapterResultAction } from '../../adapters/types';
 
 /**
  * Status configuration mapping
@@ -191,6 +193,34 @@ export const Result = memo(
       style,
       testId,
     } = props;
+
+    // Inside a FeedbackProvider with an adapter, render the adapter's themed
+    // result instead of the built-in one
+    const { adapter } = useAdapter();
+    if (adapter) {
+      const AdapterResult = adapter.ResultComponent;
+      const actions: IAdapterResultAction[] = [
+        ...(primaryAction ? [{ label: primaryAction.label, onClick: primaryAction.onClick, variant: 'primary' as const }] : []),
+        ...(secondaryAction ? [{ label: secondaryAction.label, onClick: secondaryAction.onClick, variant: 'secondary' as const }] : []),
+        ...(extraActions ?? []).map((action) => ({ label: action.label, onClick: action.onClick, variant: 'ghost' as const })),
+      ];
+      return (
+        <div {...FEEDBACK_ROOT_PROPS} ref={ref} style={{ display: 'contents' }}>
+          <AdapterResult
+            status="visible"
+            resultStatus={status}
+            title={title}
+            {...(description !== undefined && { subtitle: description })}
+            {...(customIcon !== undefined && { icon: customIcon })}
+            {...(extra !== undefined && { extra })}
+            {...(actions.length > 0 && { actions })}
+            {...(className !== undefined && { className })}
+            {...(style !== undefined && { style })}
+            {...(testId !== undefined && { testId })}
+          />
+        </div>
+      );
+    }
 
     // Get configuration based on status and size
     const config = statusConfig[status];

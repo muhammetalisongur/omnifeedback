@@ -7,6 +7,7 @@ import { memo, forwardRef, type CSSProperties } from 'react';
 import { cn } from '../../utils/cn';
 import type { SkeletonAnimation } from '../../core/types';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
+import { useAdapter } from '../../hooks/useAdapter';
 
 /**
  * Props for the Skeleton component
@@ -83,10 +84,42 @@ export const Skeleton = memo(
       testId,
     } = props;
 
+    const { adapter } = useAdapter();
+
     /**
      * Calculate the final width
      */
     const computedWidth = width ?? (circle ? height : '100%');
+
+    // Inside a FeedbackProvider with an adapter, draw the adapter's themed
+    // skeleton (same size and shape); the wrapper keeps inline placement
+    if (adapter) {
+      const AdapterSkeleton = adapter.SkeletonComponent;
+      return (
+        <span
+          {...FEEDBACK_ROOT_PROPS}
+          ref={ref}
+          className={cn(inline ? 'inline-block align-middle' : 'block', count > 1 && 'skeleton-group')}
+          style={inline ? { width: computedWidth } : undefined}
+          data-testid={testId}
+        >
+          {Array.from({ length: count }, (_, index) => (
+            <AdapterSkeleton
+              key={index}
+              status="visible"
+              shape={circle ? 'circle' : 'rectangle'}
+              width={computedWidth}
+              height={height}
+              animate={animation !== 'none'}
+              animationType={animation}
+              style={{ ...(borderRadius !== undefined && !circle && { borderRadius }), ...style }}
+              {...(className !== undefined && { className })}
+              {...(testId !== undefined && count > 1 && { testId: `${testId}-${String(index)}` })}
+            />
+          ))}
+        </span>
+      );
+    }
 
     /**
      * Calculate the final border radius
