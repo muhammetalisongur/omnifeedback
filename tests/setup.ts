@@ -52,25 +52,29 @@ Object.defineProperty(window, 'matchMedia', {
  * Mock ResizeObserver for components that observe element sizes
  * Required for responsive components and layout calculations
  */
-window.ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-})) as unknown as typeof ResizeObserver;
+// Classes, not vi.fn(() => ({ ... })): since Vitest 4 an arrow-function mock
+// cannot be called with `new`
+class MockResizeObserver {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
+window.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
 
 /**
  * Mock IntersectionObserver for lazy loading and visibility detection
  * Required for components that detect viewport visibility
  */
-window.IntersectionObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-  root: null,
-  rootMargin: '',
-  thresholds: [],
-  takeRecords: vi.fn().mockReturnValue([]),
-})) as unknown as typeof IntersectionObserver;
+class MockIntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = '';
+  readonly thresholds: readonly number[] = [];
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords = vi.fn((): IntersectionObserverEntry[] => []);
+}
+window.IntersectionObserver = MockIntersectionObserver as unknown as typeof IntersectionObserver;
 
 /**
  * Mock requestAnimationFrame for animation testing

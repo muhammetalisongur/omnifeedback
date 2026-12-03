@@ -25,7 +25,8 @@ The current version in `package.json` is `0.1.0`, released on 2026-12-03.
   themes under `omnifeedback/adapters/*` are Tailwind presets that imitate
   the look of those libraries; they do not import them.
 - `engines.node`: `>=18.0.0`. `packageManager`: `pnpm@12.26.0`; dependency build scripts
-  are allowed only for `esbuild` (`allowBuilds` in `pnpm-workspace.yaml`).
+  are allowed only for `esbuild` (`allowBuilds` in `pnpm-workspace.yaml`;
+  only the demo's Vite still installs it).
 
 ### Entry points (`exports`)
 
@@ -57,21 +58,20 @@ The top-level `main` (`dist/index.cjs`), `module` (`dist/index.js`) and
 
 `pnpm build` runs four steps:
 
-1. `vite build` (`vite.config.ts`)
+1. `vite build` (`vite.config.ts`, Vite 8 with Rolldown)
    - Library mode with seven entries: `src/index.ts` and
      `src/adapters/<theme>/index.ts` for each theme.
    - Formats `es` and `cjs`, with `preserveModules` (root `src`), so `dist/`
      mirrors the source tree file by file and bundlers can drop unused
      modules.
-   - Every output module gets the banner `'use client';`, so Next.js server
+   - Every output module gets the banner `"use client";`, so Next.js server
      components can import the package (for example `FeedbackProvider`)
      directly.
-   - `react`, `react-dom`, `react/jsx-runtime` and `zustand` are external.
-     The external list also names `@mantine/core`, `@mantine/hooks`,
-     `@chakra-ui/react`, `@mui/material`, `@emotion/react`,
-     `@emotion/styled` and `antd`; no source file imports them, so these
-     entries have no effect.
-   - Minified with esbuild, with source maps.
+   - `react`, `react-dom`, `react/jsx-runtime` and `zustand` (and its
+     subpaths) are external.
+   - Minified with Vite's default minifier (Oxc), with source maps.
+     Rolldown's plugin-timing report is turned off (`checks.pluginTimings`):
+     declaration generation is always the slow step.
    - `vite-plugin-dts` writes one `.d.ts` per source file
      (`rollupTypes: false`, `tsconfig.build.json`, test files excluded).
 2. `node scripts/fix-dts.mjs`

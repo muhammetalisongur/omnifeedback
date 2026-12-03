@@ -5,7 +5,7 @@ Status: implemented in v0.1.0
 ## Overview
 
 OmniFeedback is a React library published as a single npm package, `omnifeedback`. It is
-written in TypeScript (strict mode), built with Vite in library mode, tested with Vitest
+written in TypeScript (strict mode), built with Vite 8 in library mode, tested with Vitest 5
 and Playwright, and styled with Tailwind CSS v3.
 
 The repository is a pnpm workspace with two packages:
@@ -129,7 +129,7 @@ for optional props.
 `vite.config.ts` builds seven entries (`index` and one per theme) in `es` and `cjs`
 formats with `preserveModules: true`, so the output mirrors the `src/` tree and is
 tree-shakeable. `react`, `react-dom`, `react/jsx-runtime` and `zustand` are external.
-Every output module starts with the banner `'use client';`, so Next.js server components
+Every output module starts with the banner `"use client";`, so Next.js server components
 can import `FeedbackProvider` directly.
 
 Declarations are produced by `vite-plugin-dts` with `rollupTypes: false` (one `.d.ts`
