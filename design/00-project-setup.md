@@ -17,8 +17,9 @@ The only runtime dependency is `zustand` (`^5.1.0`). `react` and `react-dom` (`>
 are peer dependencies. The library has no dependency, peer or optional, on shadcn/ui,
 Radix, Mantine, Chakra UI, MUI or Ant Design. The six built-in themes (see
 `design/17` to `design/22`) are Tailwind class sets that imitate the look of those
-libraries; they do not import them. The demo site installs some of those libraries for its
-own pages; the library does not.
+libraries; they do not import them. The demo site installs Mantine, Chakra UI, MUI and Ant
+Design and renders the playground inside the chosen library's provider (loaded on demand),
+to show a theme next to the real library; the package itself does not.
 
 ### Repository layout
 
@@ -93,7 +94,7 @@ CommonJS (`.cjs`), each with its own declaration files (`.d.ts` / `.d.cts`).
 
 | Script | Command |
 |---|---|
-| `dev` | `vite` |
+| `dev` / `preview` | The demo site (`dev:demo` / `preview:demo`) |
 | `build` | `vite build`, then `scripts/fix-dts.mjs`, then the Tailwind CLI compiles `dist/styles.css`, then `scripts/copy-assets.mjs` |
 | `test` / `test:run` | `vitest` / `vitest run` |
 | `test:coverage` | `vitest run --coverage` |

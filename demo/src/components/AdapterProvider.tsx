@@ -1,28 +1,37 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { Suspense, use, useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { FeedbackProvider } from 'omnifeedback';
-import { MantineProvider } from '@mantine/core';
-import { ChakraProvider } from '@chakra-ui/react';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { ConfigProvider, theme as antdTheme } from 'antd';
 import type { AdapterName } from '../App';
 import { usePlaygroundStore } from '../stores/playground-store';
+import { LIBRARY_PROVIDERS, loadAdapter } from '../lib/theme-loader';
 
-// Import Mantine styles
-import '@mantine/core/styles.css';
+interface ThemedFeedbackProviderProps {
+  adapter: AdapterName;
+  children: ReactNode;
+}
+
+/** FeedbackProvider with the chosen theme; suspends while the theme loads */
+function ThemedFeedbackProvider({ adapter, children }: ThemedFeedbackProviderProps): ReactElement {
+  const { toastConfig } = usePlaygroundStore();
+  return (
+    <FeedbackProvider
+      adapter={use(loadAdapter(adapter))}
+      toastStacked={toastConfig.stacked}
+      toastMaxVisible={toastConfig.maxVisible}
+    >
+      {children}
+    </FeedbackProvider>
+  );
+}
 
 interface AdapterProviderProps {
   adapter: AdapterName;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
-export function AdapterProvider({ adapter, children }: AdapterProviderProps): React.ReactElement {
-  // Get toast config from store
-  const { toastConfig } = usePlaygroundStore();
-
+/** Renders the playground with the chosen OmniFeedback theme */
+export function AdapterProvider({ adapter, children }: AdapterProviderProps): ReactElement {
   // Track dark mode reactively via MutationObserver on <html> class attribute
-  const [isDark, setIsDark] = useState(
-    () => document.documentElement.classList.contains('dark')
-  );
+  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
@@ -35,67 +44,16 @@ export function AdapterProvider({ adapter, children }: AdapterProviderProps): Re
     return () => observer.disconnect();
   }, []);
 
-  // MUI theme — recomputed when dark mode changes
-  const muiThemeObj = useMemo(
-    () =>
-      createTheme({
-        palette: {
-          mode: isDark ? 'dark' : 'light',
-        },
-      }),
-    [isDark]
+  const content = <ThemedFeedbackProvider adapter={adapter}>{children}</ThemedFeedbackProvider>;
+  const LibraryProvider = LIBRARY_PROVIDERS[adapter];
+
+  return (
+    <Suspense fallback={null}>
+      {LibraryProvider === undefined ? (
+        content
+      ) : (
+        <LibraryProvider isDark={isDark}>{content}</LibraryProvider>
+      )}
+    </Suspense>
   );
-
-  // Note: Adapter selection is currently visual only.
-  // The FeedbackProvider uses the default (headless) rendering.
-  // Full adapter switching will be implemented in a future version.
-  const content = (
-    <FeedbackProvider
-      toastStacked={toastConfig.stacked}
-      toastMaxVisible={toastConfig.maxVisible}
-    >
-      {children}
-    </FeedbackProvider>
-  );
-
-  switch (adapter) {
-    case 'mantine':
-      return (
-        <MantineProvider>
-          {content}
-        </MantineProvider>
-      );
-
-    case 'chakra':
-      return (
-        <ChakraProvider resetCSS={false} cssVarsRoot="#chakra-scope">
-          <div id="chakra-scope">
-            {content}
-          </div>
-        </ChakraProvider>
-      );
-
-    case 'mui':
-      return (
-        <ThemeProvider theme={muiThemeObj}>
-          {content}
-        </ThemeProvider>
-      );
-
-    case 'antd':
-      return (
-        <ConfigProvider
-          theme={{
-            algorithm: isDark
-              ? antdTheme.darkAlgorithm
-              : antdTheme.defaultAlgorithm,
-          }}
-        >
-          {content}
-        </ConfigProvider>
-      );
-
-    default:
-      return content;
-  }
 }

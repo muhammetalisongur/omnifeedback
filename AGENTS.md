@@ -369,7 +369,7 @@ When implementing or changing a feature:
 ### Commands
 ```bash
 pnpm install          # Install dependencies
-pnpm dev              # Start the Vite dev server
+pnpm dev              # Start the demo site (alias of dev:demo)
 pnpm dev:demo         # Start the demo site
 pnpm build            # Production build (JS, types, styles.css, Tailwind preset)
 pnpm test             # Unit and integration tests (watch mode)

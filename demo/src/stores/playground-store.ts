@@ -4,6 +4,7 @@
  */
 
 import { create } from 'zustand';
+import { preloadTheme } from '../lib/theme-loader';
 
 // Types
 export type AdapterType = 'headless' | 'shadcn' | 'mantine' | 'chakra' | 'mui' | 'antd';
@@ -162,7 +163,13 @@ interface PlaygroundState {
 export const usePlaygroundStore = create<PlaygroundState>((set) => ({
   // Adapter
   adapterType: 'headless',
-  setAdapterType: (adapter) => set({ adapterType: adapter }),
+  setAdapterType: (adapter) => {
+    // Show the theme once it and its UI library have loaded, so the page does not suspend
+    preloadTheme(adapter).then(
+      () => set({ adapterType: adapter }),
+      () => set({ adapterType: adapter })
+    );
+  },
 
   // Active feedback type
   activeFeedbackType: 'toast',
