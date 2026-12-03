@@ -135,7 +135,7 @@ modifier), which would leave a component unstyled without any test noticing.
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests
-against `main`. Every job uses `ubuntu-latest` (the E2E job `ubuntu-24.04`),
+against `main`. Every job uses `ubuntu-latest`,
 `actions/checkout@v7`, `pnpm/action-setup@v6` (pnpm version from
 `packageManager`), `actions/setup-node@v7` with Node.js 24 and the pnpm cache,
 and `pnpm install --frozen-lockfile`.
