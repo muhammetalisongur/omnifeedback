@@ -66,3 +66,6 @@ yarn.lock
 
 # Misc
 *.local
+
+# Local, per-developer tool settings
+.claude/settings.local.json

@@ -129,7 +129,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/muhammetalisongur/omnifeedback.git"
+    "url": "git+https://github.com/muhammetalisongur/omnifeedback.git"
   },
   "homepage": "https://github.com/muhammetalisongur/omnifeedback#readme",
   "bugs": {
@@ -150,16 +150,16 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "validate": "pnpm lint && pnpm typecheck && pnpm test:run",
-    "ci:local": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm size",
-    "prepublishOnly": "pnpm validate && pnpm build",
+    "ci:local": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm build && pnpm size && pnpm check:package && pnpm test:e2e",
+    "prepublishOnly": "pnpm validate && pnpm build && pnpm check:package",
     "version": "git add CHANGELOG.md",
     "postversion": "git push && git push --tags",
     "size": "size-limit",
     "size:check": "size-limit --why",
+    "check:package": "publint --pack npm --strict && attw --pack . --exclude-entrypoints styles.css styles",
     "dev:demo": "pnpm --filter omnifeedback-demo dev",
     "build:demo": "pnpm --filter omnifeedback-demo build",
-    "preview:demo": "pnpm --filter omnifeedback-demo preview",
-    "build:css": "tailwindcss -c tailwind.config.js -i src/styles/index.css -o dist/styles.css --minify"
+    "preview:demo": "pnpm --filter omnifeedback-demo preview"
   },
   "peerDependencies": {
     "react": ">=18.0.0",
@@ -169,6 +169,7 @@
     "zustand": "^4.5.0"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.2",
     "@playwright/test": "^1.41.0",
     "@size-limit/preset-small-lib": "^12.0.0",
     "@testing-library/jest-dom": "^6.4.0",
@@ -190,6 +191,7 @@
     "jsdom": "^24.0.0",
     "postcss": "^8.4.0",
     "prettier": "^3.2.0",
+    "publint": "^0.3.12",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "size-limit": "^12.0.0",

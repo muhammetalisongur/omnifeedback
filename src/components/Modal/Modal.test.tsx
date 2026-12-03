@@ -180,12 +180,28 @@ describe('Modal', () => {
       expect(onRequestClose).not.toHaveBeenCalled();
     });
 
-    it('should not close on ESC when not visible', () => {
+    it('should close on ESC during the enter animation', () => {
       const onRequestClose = vi.fn();
       render(
         <Modal
           {...defaultProps}
           status="entering"
+          closeOnEscape
+          onRequestClose={onRequestClose}
+        />
+      );
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(onRequestClose).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['pending', 'exiting'] as const)('should not close on ESC while %s', (status) => {
+      const onRequestClose = vi.fn();
+      render(
+        <Modal
+          {...defaultProps}
+          status={status}
           closeOnEscape
           onRequestClose={onRequestClose}
         />

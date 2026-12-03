@@ -7,10 +7,34 @@
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import '../../../src/styles/index.css';
 import { FeedbackProvider } from '@providers/FeedbackProvider';
 import { useToast } from '@hooks/useToast';
 import { useModal } from '@hooks/useModal';
 import { useConfirm } from '@hooks/useConfirm';
+import { usePrompt } from '@hooks/usePrompt';
+import { useDrawer } from '@hooks/useDrawer';
+import { useSheet } from '@hooks/useSheet';
+import { headlessAdapter } from '@adapters/headless';
+import { shadcnAdapter } from '@adapters/shadcn';
+import { mantineAdapter } from '@adapters/mantine';
+import { chakraAdapter } from '@adapters/chakra';
+import { muiAdapter } from '@adapters/mui';
+import { antdAdapter } from '@adapters/antd';
+import type { IFeedbackAdapter } from '@adapters/types';
+
+/**
+ * Adapter chosen with ?adapter=<name>; none renders the built-in components
+ */
+const ADAPTERS: Record<string, IFeedbackAdapter> = {
+  headless: headlessAdapter,
+  shadcn: shadcnAdapter,
+  mantine: mantineAdapter,
+  chakra: chakraAdapter,
+  mui: muiAdapter,
+  antd: antdAdapter,
+};
+const adapter = ADAPTERS[new URLSearchParams(window.location.search).get('adapter') ?? ''];
 
 /**
  * Toast test controls
@@ -287,15 +311,62 @@ function ConfirmControls(): React.ReactElement {
 }
 
 /**
+ * Prompt, drawer and sheet test controls
+ */
+function OverlayControls(): React.ReactElement {
+  const prompt = usePrompt();
+  const drawer = useDrawer();
+  const sheet = useSheet();
+
+  return (
+    <div className="section">
+      <h2>Overlay Controls</h2>
+      <div className="controls">
+        <button
+          data-testid="trigger-prompt"
+          onClick={async () => {
+            const value = await prompt.show({ title: 'Your name', required: true, minLength: 2 });
+            const el = document.getElementById('prompt-result');
+            if (el) el.textContent = value === null ? 'cancelled' : `value:${value}`;
+          }}
+        >
+          Show Prompt
+        </button>
+        <button
+          data-testid="trigger-drawer"
+          onClick={() => {
+            drawer.open({ title: 'Drawer title', content: <p data-testid="drawer-content">Drawer content</p> });
+          }}
+        >
+          Open Drawer
+        </button>
+        <button
+          data-testid="trigger-sheet"
+          onClick={() => {
+            sheet.open({ title: 'Sheet title', content: <p data-testid="sheet-content">Sheet content</p> });
+          }}
+        >
+          Open Sheet
+        </button>
+      </div>
+      <p data-testid="prompt-result" id="prompt-result" style={{ marginTop: '8px' }}>
+        (no result yet)
+      </p>
+    </div>
+  );
+}
+
+/**
  * Main test application
  */
 function TestApp(): React.ReactElement {
   return (
-    <FeedbackProvider toastPosition="top-right">
+    <FeedbackProvider toastPosition="top-right" {...(adapter !== undefined && { adapter })}>
       <h1>OmniFeedback E2E Test Fixture</h1>
       <ToastControls />
       <ModalControls />
       <ConfirmControls />
+      <OverlayControls />
     </FeedbackProvider>
   );
 }

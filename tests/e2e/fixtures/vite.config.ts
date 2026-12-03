@@ -24,8 +24,12 @@ export default defineConfig({
       '@styles': resolve(projectRoot, 'src/styles'),
     },
   },
+  css: {
+    // Compile the library stylesheet the same way the package build does
+    postcss: resolve(projectRoot, 'postcss.config.js'),
+  },
   server: {
-    port: 5173,
+    // The port comes from playwright.config.ts (--port, E2E_PORT)
     strictPort: true,
   },
 });

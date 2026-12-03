@@ -217,7 +217,7 @@ export const Drawer = memo(
     const isExiting = status === 'exiting';
 
     // Focus trap
-    useFocusTrap(contentRef, { enabled: status === 'visible' });
+    useFocusTrap(contentRef, { enabled: status === 'entering' || status === 'visible' });
 
     // Scroll lock
     useScrollLock(preventScroll && (status === 'visible' || status === 'entering'));

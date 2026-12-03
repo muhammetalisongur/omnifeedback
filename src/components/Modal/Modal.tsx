@@ -106,9 +106,9 @@ export const Modal = memo(
       }
     }, [status]);
 
-    // Focus trap - only when visible
+    // Focus trap - while entering or visible (as soon as the dialog shows)
     useFocusTrap(modalPanelRef, {
-      enabled: status === 'visible',
+      enabled: status === 'entering' || status === 'visible',
       initialFocus,
       returnFocus,
     });
@@ -118,9 +118,10 @@ export const Modal = memo(
       preventScroll && (status === 'entering' || status === 'visible')
     );
 
-    // ESC key handler
+    // ESC key handler - also during the enter animation, so a quick Escape
+    // right after opening is not lost
     useEffect(() => {
-      if (!closeOnEscape || status !== 'visible') {
+      if (!closeOnEscape || (status !== 'entering' && status !== 'visible')) {
         return undefined;
       }
 
