@@ -32,7 +32,7 @@ export const MuiToastContainer = memo(function MuiToastContainer({
     <div
       className={cn(
         // Fixed positioning with MUI-style spacing (24px padding)
-        'fixed z-[1400] flex flex-col p-6 pointer-events-none',
+        'fixed z-1400 flex flex-col p-6 pointer-events-none',
         positionStyles[position],
         position.includes('bottom') && 'flex-col-reverse'
       )}

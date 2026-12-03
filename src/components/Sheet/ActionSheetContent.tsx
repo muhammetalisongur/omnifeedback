@@ -148,7 +148,7 @@ export const ActionSheetContent = memo(function ActionSheetContent(
             )}
           >
             {isRenderable(action.icon) && (
-              <span className="w-5 h-5 flex-shrink-0">{action.icon}</span>
+              <span className="w-5 h-5 shrink-0">{action.icon}</span>
             )}
             <span>{action.label}</span>
           </button>

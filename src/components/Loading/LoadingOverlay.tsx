@@ -171,7 +171,7 @@ export const LoadingOverlay = memo(
                 'bg-white/10 text-white',
                 'hover:bg-white/20 transition-colors',
                 'text-sm font-medium',
-                'focus:outline-none focus:ring-2 focus:ring-white/50'
+                'focus:outline-hidden focus:ring-2 focus:ring-white/50'
               )}
               data-testid={testId ? `${testId}-cancel` : undefined}
             >

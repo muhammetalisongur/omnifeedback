@@ -191,7 +191,7 @@ export const Alert = memo(
           {/* Icon */}
           {isRenderable(displayIcon) && (
             <div
-              className={cn('flex-shrink-0', styles.icon)}
+              className={cn('shrink-0', styles.icon)}
               data-testid={testId ? `${testId}-icon` : undefined}
             >
               {displayIcon}
@@ -232,9 +232,9 @@ export const Alert = memo(
                     className={cn(
                       'text-sm font-medium transition-colors',
                       action.variant === 'primary' &&
-                        'px-3 py-1.5 rounded bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)]',
+                        'px-3 py-1.5 rounded-sm bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)]',
                       action.variant === 'secondary' &&
-                        'px-3 py-1.5 rounded border border-[color-mix(in_srgb,currentColor_20%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)]',
+                        'px-3 py-1.5 rounded-sm border border-[color-mix(in_srgb,currentColor_20%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)]',
                       (!action.variant || action.variant === 'link') &&
                         'underline hover:no-underline'
                     )}
@@ -252,7 +252,7 @@ export const Alert = memo(
             <button
               type="button"
               onClick={onRequestDismiss}
-              className="flex-shrink-0 ml-4 p-1 rounded hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)] transition-colors"
+              className="shrink-0 ml-4 p-1 rounded-sm hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)] transition-colors"
               aria-label="Dismiss"
               data-testid={testId ? `${testId}-dismiss` : undefined}
             >

@@ -24,7 +24,7 @@ import 'omnifeedback/styles.css';
 
 It contains every class the components use. Its reset only applies inside
 OmniFeedback's own elements, so your page's styles are not affected. You do
-not need Tailwind. If you build with Tailwind v3 and prefer to generate the
+not need Tailwind. If you build with Tailwind CSS v4 and prefer to generate the
 classes yourself, see [Styles and theming](README.md#styles-and-theming).
 
 ## 3. Add the provider

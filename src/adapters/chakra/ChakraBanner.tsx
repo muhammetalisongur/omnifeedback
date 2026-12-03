@@ -18,7 +18,7 @@ const variantStyles = {
   error: 'chakra-banner-error bg-red-500 text-white',
   warning: 'chakra-banner-warning bg-orange-500 text-white',
   info: 'chakra-banner-info bg-blue-500 text-white',
-  announcement: 'chakra-banner-announcement bg-gradient-to-r from-purple-500 to-blue-500 text-white',
+  announcement: 'chakra-banner-announcement bg-linear-to-r from-purple-500 to-blue-500 text-white',
 };
 
 /**
@@ -33,7 +33,7 @@ const positionStyles = {
  * Action button styles per variant (Chakra solid / outline / link buttons)
  */
 const actionStyles: Record<NonNullable<IBannerAction['variant']>, string> = {
-  primary: 'chakra-btn-solid px-3 h-8 rounded-md font-semibold bg-white text-gray-800 hover:bg-gray-100 shadow-sm',
+  primary: 'chakra-btn-solid px-3 h-8 rounded-md font-semibold bg-white text-gray-800 hover:bg-gray-100 shadow-xs',
   secondary: 'chakra-btn-outline px-3 h-8 rounded-md font-semibold border border-current hover:bg-white/20',
   link: 'chakra-btn-link px-1 h-8 font-semibold underline-offset-2 hover:underline',
 };
@@ -185,7 +185,7 @@ export const ChakraBanner = memo(
                 centered ? 'justify-center text-center' : 'flex-1'
               )}
             >
-              {isRenderable(displayIcon) && <span className="chakra-banner-icon flex-shrink-0">{displayIcon}</span>}
+              {isRenderable(displayIcon) && <span className="chakra-banner-icon shrink-0">{displayIcon}</span>}
 
               <div className={cn('chakra-banner-text min-w-0', !centered && 'flex-1')}>
                 {title && <p className="chakra-banner-title font-semibold text-sm">{title}</p>}
@@ -193,7 +193,7 @@ export const ChakraBanner = memo(
               </div>
             </div>
 
-            <div className="chakra-banner-actions flex items-center gap-2 flex-shrink-0">
+            <div className="chakra-banner-actions flex items-center gap-2 shrink-0">
               {actions?.map((item, index) => (
                 <button
                   key={`${item.label}-${String(index)}`}
@@ -201,7 +201,7 @@ export const ChakraBanner = memo(
                   onClick={item.onClick}
                   className={cn(
                     'chakra-banner-action text-sm',
-                    'focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                    'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60',
                     'transition-colors',
                     actionStyles[item.variant ?? 'secondary']
                   )}
@@ -218,7 +218,7 @@ export const ChakraBanner = memo(
                     'chakra-banner-close',
                     'p-1.5 rounded-md',
                     'hover:bg-black/10 dark:hover:bg-white/10',
-                    'focus:outline-none focus:ring-2 focus:ring-white/50',
+                    'focus:outline-hidden focus:ring-2 focus:ring-white/50',
                     'transition-colors'
                   )}
                   aria-label="Dismiss banner"

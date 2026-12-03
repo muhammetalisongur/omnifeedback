@@ -116,7 +116,7 @@ function ActionButtons({ actions, size }: { actions: IEmptyAction | IEmptyAction
               buttonVariants[variant]
             )}
           >
-            {isRenderable(action.icon) && <span className="flex-shrink-0">{action.icon}</span>}
+            {isRenderable(action.icon) && <span className="shrink-0">{action.icon}</span>}
             {action.label}
           </button>
         );

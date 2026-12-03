@@ -7,7 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** `omnifeedback/tailwind-preset` (the Tailwind CSS v3 preset).
+  Apps that compiled the classes with their own Tailwind v3 build import the
+  prebuilt `omnifeedback/styles.css` instead; it works with any Tailwind
+  version, or none.
+
+### Added
+
+- `omnifeedback/theme.css`, for apps that compile the classes with their own
+  Tailwind CSS v4 build: `@import 'omnifeedback/theme.css'` after
+  `@import 'tailwindcss'` (and `tw-animate-css`), plus
+  `@source '<path to>/node_modules/omnifeedback/dist'`. It adds the
+  animations, easings, `z-*` layers and the `bg-striped` utility.
+
 ### Changed
+
+- The stylesheet is built with Tailwind CSS v4 (CSS-first configuration,
+  `tw-animate-css` instead of `tailwindcss-animate`). It looks the same as
+  0.1.0: it keeps the Tailwind v3 color palette, writes no theme variables to
+  `:root` and keeps its utilities out of cascade layers, so the host page's
+  own CSS does not override them. Hover styles now apply only on devices that
+  can hover (Tailwind v4 `hover:`), so a tap no longer leaves a hover color
+  behind on touch screens.
 
 - The runtime dependency `zustand` moves from 4 to 5 (`^5.1.0`). Nothing changes
   in the API; an app that also uses zustand 4 gets its own copy.

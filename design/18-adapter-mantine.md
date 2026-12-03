@@ -4,7 +4,7 @@ Status: implemented in v0.1.0
 
 ## Overview
 
-`mantineAdapter` is a theme preset modelled on the Mantine v7 design language:
+`mantineAdapter` is a theme modelled on the Mantine v7 design language:
 the Mantine color scale (`blue-6`, `red-6`, `gray-0` ... `dark-9`), the Mantine
 system font stack, `rounded-md` cards with soft shadows, light tinted
 notifications, grey footer bands in dialogs and Mantine's z-index layers.
@@ -47,8 +47,8 @@ Entry point: `omnifeedback/adapters/mantine` (ESM and CJS). It exports
 ## Styling and customisation
 
 Import `omnifeedback/styles.css`, or compile the classes with your own Tailwind
-v3 build through `omnifeedback/tailwind-preset` (add
-`./node_modules/omnifeedback/dist/**/*.js` to `content`). See
+v4 build through `omnifeedback/theme.css` (with
+`@source '<path to>/node_modules/omnifeedback/dist'`). See
 `17-adapter-shadcn.md` for the two options in detail.
 
 **Colors, font and layers** come from Mantine's CSS variables, used as

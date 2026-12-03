@@ -29,7 +29,7 @@ export const ShadcnToastContainer = memo(function ShadcnToastContainer({
   return (
     <div
       className={cn(
-        'fixed z-[100] flex max-h-screen w-full flex-col-reverse p-4 pointer-events-none',
+        'fixed z-100 flex max-h-screen w-full flex-col-reverse p-4 pointer-events-none',
         'sm:flex-col md:max-w-[420px]',
         positionStyles[position],
         position.includes('bottom') && 'flex-col-reverse'

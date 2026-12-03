@@ -80,7 +80,7 @@ export const MantineModal = memo(
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex p-4',
-          'bg-[color-mix(in_srgb,var(--mantine-color-dark-9)_50%,transparent)] backdrop-blur-sm',
+          'bg-[color-mix(in_srgb,var(--mantine-color-dark-9)_50%,transparent)] backdrop-blur-xs',
           'transition-opacity duration-200',
           centered && scrollBehavior !== 'outside' ? 'items-center justify-center' : 'items-start justify-center',
           !centered && 'pt-20',
@@ -94,7 +94,7 @@ export const MantineModal = memo(
         <div
           ref={modalRef}
           className={cn(
-            'relative w-full bg-white dark:bg-[var(--mantine-color-dark-7)]',
+            'relative w-full bg-white dark:bg-(--mantine-color-dark-7)',
             'rounded-md shadow-xl',
             'flex flex-col',
             'transition-all duration-200',
@@ -111,10 +111,10 @@ export const MantineModal = memo(
           {header !== undefined
             ? header
             : isRenderable(title) && (
-                <div className="flex items-center justify-between p-4 border-b border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)]">
+                <div className="flex items-center justify-between p-4 border-b border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4)">
                   <h2
                     id={titleId}
-                    className="text-lg font-semibold text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] font-[var(--mantine-font-family)]"
+                    className="text-lg font-semibold text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0) font-(--mantine-font-family)"
                   >
                     {title}
                   </h2>
@@ -122,7 +122,7 @@ export const MantineModal = memo(
                     <button
                       type="button"
                       onClick={onRequestClose}
-                      className="p-1 rounded hover:bg-[var(--mantine-color-gray-1)] dark:hover:bg-[var(--mantine-color-dark-5)] transition-colors"
+                      className="p-1 rounded-sm hover:bg-(--mantine-color-gray-1) dark:hover:bg-(--mantine-color-dark-5) transition-colors"
                       aria-label="Close modal"
                     >
                       <svg
@@ -149,7 +149,7 @@ export const MantineModal = memo(
               <button
                 type="button"
                 onClick={onRequestClose}
-                className="p-1 rounded hover:bg-[var(--mantine-color-gray-1)] dark:hover:bg-[var(--mantine-color-dark-5)] transition-colors"
+                className="p-1 rounded-sm hover:bg-(--mantine-color-gray-1) dark:hover:bg-(--mantine-color-dark-5) transition-colors"
                 aria-label="Close modal"
               >
                 <svg
@@ -176,7 +176,7 @@ export const MantineModal = memo(
 
           {/* Footer */}
           {footer !== undefined && footer !== null && (
-            <div className="p-4 border-t border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)] bg-[var(--mantine-color-gray-0)] dark:bg-[var(--mantine-color-dark-6)] rounded-b-md">
+            <div className="p-4 border-t border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4) bg-(--mantine-color-gray-0) dark:bg-(--mantine-color-dark-6) rounded-b-md">
               {footer}
             </div>
           )}

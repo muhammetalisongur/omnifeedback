@@ -271,7 +271,7 @@ export const MantinePopconfirm = memo(
         aria-describedby={messageId}
         data-testid={testId}
         className={cn(
-          'fixed z-[var(--mantine-z-index-popover)] transition-opacity duration-150',
+          'fixed z-(--mantine-z-index-popover) transition-opacity duration-150',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
         style={{
@@ -284,7 +284,7 @@ export const MantinePopconfirm = memo(
           ref={popoverRef}
           data-placement={actualPlacement}
           className={cn(
-            'relative bg-white dark:bg-[var(--mantine-color-dark-6)] rounded-md shadow-lg border border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)]',
+            'relative bg-white dark:bg-(--mantine-color-dark-6) rounded-md shadow-lg border border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4)',
             'p-4 min-w-[200px] max-w-[300px]',
             'transition-transform duration-150',
             isVisible && !isExiting ? 'scale-100' : 'scale-95',
@@ -296,7 +296,7 @@ export const MantinePopconfirm = memo(
               aria-hidden="true"
               className={cn(
                 'absolute w-2.5 h-2.5 rotate-45',
-                'bg-white dark:bg-[var(--mantine-color-dark-6)] border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)]',
+                'bg-white dark:bg-(--mantine-color-dark-6) border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4)',
                 arrowStyles[getSide(actualPlacement)]
               )}
             />
@@ -304,21 +304,21 @@ export const MantinePopconfirm = memo(
 
           <div className="flex gap-3">
             {isRenderable(icon) && (
-              <span className="flex-shrink-0 text-[var(--mantine-color-yellow-6)]">{icon}</span>
+              <span className="shrink-0 text-(--mantine-color-yellow-6)">{icon}</span>
             )}
 
             <div className="flex-1">
               {title && (
                 <h3
                   id={titleId}
-                  className="text-sm font-semibold text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] mb-1 font-[var(--mantine-font-family)]"
+                  className="text-sm font-semibold text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0) mb-1 font-(--mantine-font-family)"
                 >
                   {title}
                 </h3>
               )}
               <p
                 id={messageId}
-                className="text-sm text-[var(--mantine-color-gray-6)] dark:text-[var(--mantine-color-gray-4)] mb-4 font-[var(--mantine-font-family)]"
+                className="text-sm text-(--mantine-color-gray-6) dark:text-(--mantine-color-gray-4) mb-4 font-(--mantine-font-family)"
               >
                 {message}
               </p>
@@ -329,12 +329,12 @@ export const MantinePopconfirm = memo(
                   onClick={onCancel}
                   disabled={loading}
                   className={cn(
-                    'px-3 py-1.5 text-sm rounded',
-                    'border border-[var(--mantine-color-gray-4)] dark:border-[var(--mantine-color-dark-4)]',
-                    'text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)]',
-                    'hover:bg-[var(--mantine-color-gray-0)] dark:hover:bg-[var(--mantine-color-dark-5)]',
+                    'px-3 py-1.5 text-sm rounded-sm',
+                    'border border-(--mantine-color-gray-4) dark:border-(--mantine-color-dark-4)',
+                    'text-(--mantine-color-gray-7) dark:text-(--mantine-color-gray-3)',
+                    'hover:bg-(--mantine-color-gray-0) dark:hover:bg-(--mantine-color-dark-5)',
                     'transition-colors disabled:opacity-50',
-                    'font-[var(--mantine-font-family)]'
+                    'font-(--mantine-font-family)'
                   )}
                 >
                   {cancelText}
@@ -347,12 +347,12 @@ export const MantinePopconfirm = memo(
                   onClick={(): void => { void handleConfirm(); }}
                   disabled={loading}
                   className={cn(
-                    'px-3 py-1.5 text-sm font-medium rounded',
+                    'px-3 py-1.5 text-sm font-medium rounded-sm',
                     'transition-colors disabled:opacity-50',
-                    'font-[var(--mantine-font-family)]',
+                    'font-(--mantine-font-family)',
                     confirmVariant === 'danger'
-                      ? 'bg-[var(--mantine-color-red-6)] text-white hover:bg-[var(--mantine-color-red-7)]'
-                      : 'bg-[var(--mantine-color-blue-6)] text-white hover:bg-[var(--mantine-color-blue-7)]'
+                      ? 'bg-(--mantine-color-red-6) text-white hover:bg-(--mantine-color-red-7)'
+                      : 'bg-(--mantine-color-blue-6) text-white hover:bg-(--mantine-color-blue-7)'
                   )}
                 >
                   {loading ? '...' : confirmText}

@@ -345,8 +345,9 @@ layer and cannot reorder layers. The theme loading overlay is portalled to
 constants instead of literal values.
 
 The `--of-z-*` CSS variables in `base.css` and the `z-banner` ... `z-toast`
-utilities of the Tailwind preset carry the same values (plus `modal-backdrop`,
-9299). `src/utils/zIndexScale.test.tsx` checks the order, that the preset and
+utilities of the Tailwind theme (`src/styles/theme.css`) carry the same values
+(plus `modal-backdrop`, 9299). `src/utils/zIndexScale.test.tsx` checks the order,
+that the theme utilities and
 the variables match `Z_INDEX`, and that every container applies the scale on the
 built-in path and under every theme; `tests/e2e/layering.spec.ts` opens a
 drawer, a modal from it and a toast for every theme and hit-tests with

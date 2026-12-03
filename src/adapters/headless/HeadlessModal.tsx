@@ -80,7 +80,7 @@ export const HeadlessModal = memo(
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex p-4',
-          'bg-black/50 backdrop-blur-sm',
+          'bg-black/50 backdrop-blur-xs',
           'transition-opacity duration-200',
           centered && scrollBehavior !== 'outside' ? 'items-center justify-center' : 'items-start justify-center',
           !centered && 'pt-20',
@@ -122,7 +122,7 @@ export const HeadlessModal = memo(
                     <button
                       type="button"
                       onClick={onRequestClose}
-                      className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                      className="p-1 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                       aria-label="Close modal"
                     >
                       <svg
@@ -149,7 +149,7 @@ export const HeadlessModal = memo(
               <button
                 type="button"
                 onClick={onRequestClose}
-                className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                className="p-1 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
                 aria-label="Close modal"
               >
                 <svg

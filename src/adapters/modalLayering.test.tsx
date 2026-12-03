@@ -201,7 +201,7 @@ describe('Chakra modal overlay', () => {
 
     const overlay = screen.getByTestId('chakra-modal');
     expect(overlay.className).not.toContain('blackAlpha');
-    expect(overlay).toHaveClass('bg-black/[0.48]', 'dark:bg-black/60');
+    expect(overlay).toHaveClass('bg-black/48', 'dark:bg-black/60');
     expect(overlay.style.backgroundColor).toBe('');
   });
 });

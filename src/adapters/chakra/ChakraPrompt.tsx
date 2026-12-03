@@ -107,7 +107,7 @@ export const ChakraPrompt = memo(
       'bg-white dark:bg-gray-800',
       'text-gray-900 dark:text-white',
       'placeholder:text-gray-400 dark:placeholder:text-gray-500',
-      'focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500',
+      'focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500',
       'transition-colors',
       error && 'border-red-500 focus:border-red-500 focus:ring-red-500'
     );
@@ -143,7 +143,7 @@ export const ChakraPrompt = memo(
         >
           {/* Title */}
           <div className="chakra-prompt-header flex items-center gap-3 mb-2">
-            {isRenderable(icon) && <span className="chakra-prompt-icon flex-shrink-0 text-blue-500">{icon}</span>}
+            {isRenderable(icon) && <span className="chakra-prompt-icon shrink-0 text-blue-500">{icon}</span>}
             <h2
               id={titleId}
               className="text-lg font-semibold text-gray-900 dark:text-white"
@@ -224,7 +224,7 @@ export const ChakraPrompt = memo(
                 'border-2 border-gray-300 dark:border-gray-500',
                 'text-gray-700 dark:text-gray-200',
                 'hover:bg-gray-100 dark:hover:bg-gray-700',
-                'focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2',
+                'focus:outline-hidden focus:ring-2 focus:ring-gray-500 focus:ring-offset-2',
                 'transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
               )}
             >
@@ -239,7 +239,7 @@ export const ChakraPrompt = memo(
                 'chakra-btn chakra-btn-primary',
                 'flex-1 px-4 py-2 rounded-md font-medium',
                 'bg-blue-500 text-white hover:bg-blue-600',
-                'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
+                'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
                 'transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
               )}
             >

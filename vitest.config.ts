@@ -28,7 +28,6 @@ export default defineConfig({
         'playwright.config.ts',
         'vite.config.ts',
         'vitest.config.ts',
-        'tailwind.config.js',
         'postcss.config.js',
         'eslint.config.js',
       ],

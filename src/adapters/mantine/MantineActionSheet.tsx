@@ -68,7 +68,7 @@ export const MantineActionSheet = memo(
         aria-describedby={description ? descriptionId : undefined}
         data-testid={testId}
         className={cn(
-          'fixed inset-0 z-[var(--mantine-z-index-modal)]',
+          'fixed inset-0 z-(--mantine-z-index-modal)',
           'transition-opacity duration-300',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -96,20 +96,20 @@ export const MantineActionSheet = memo(
           )}
         >
           {/* Actions container */}
-          <div className="bg-white dark:bg-[var(--mantine-color-dark-6)] rounded-lg min-h-0 overflow-y-auto overscroll-contain mb-2">
+          <div className="bg-white dark:bg-(--mantine-color-dark-6) rounded-lg min-h-0 overflow-y-auto overscroll-contain mb-2">
             {/* Header */}
             {(title ?? description) && (
-              <div className="px-4 py-3 border-b border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)] text-center">
+              <div className="px-4 py-3 border-b border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4) text-center">
                 {title && (
                   <h2
                     id={titleId}
-                    className="text-sm font-semibold text-[var(--mantine-color-gray-5)] dark:text-[var(--mantine-color-gray-4)] font-[var(--mantine-font-family)]"
+                    className="text-sm font-semibold text-(--mantine-color-gray-5) dark:text-(--mantine-color-gray-4) font-(--mantine-font-family)"
                   >
                     {title}
                   </h2>
                 )}
                 {description && (
-                  <p id={descriptionId} className="text-xs text-[var(--mantine-color-gray-4)] dark:text-[var(--mantine-color-gray-5)] mt-1 font-[var(--mantine-font-family)]">
+                  <p id={descriptionId} className="text-xs text-(--mantine-color-gray-4) dark:text-(--mantine-color-gray-5) mt-1 font-(--mantine-font-family)">
                     {description}
                   </p>
                 )}
@@ -127,15 +127,15 @@ export const MantineActionSheet = memo(
                   'w-full flex items-center justify-center gap-3 px-4 py-3',
                   'text-center text-lg',
                   'transition-colors',
-                  'font-[var(--mantine-font-family)]',
+                  'font-(--mantine-font-family)',
                   index > 0 &&
-                    'border-t border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)]',
+                    'border-t border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4)',
                   action.destructive
-                    ? 'text-[var(--mantine-color-red-6)] dark:text-[var(--mantine-color-red-5)]'
-                    : 'text-[var(--mantine-color-blue-6)] dark:text-[var(--mantine-color-blue-4)]',
+                    ? 'text-(--mantine-color-red-6) dark:text-(--mantine-color-red-5)'
+                    : 'text-(--mantine-color-blue-6) dark:text-(--mantine-color-blue-4)',
                   action.disabled
                     ? 'opacity-50 cursor-not-allowed'
-                    : 'hover:bg-[var(--mantine-color-gray-0)] dark:hover:bg-[var(--mantine-color-dark-5)] active:bg-[var(--mantine-color-gray-1)] dark:active:bg-[var(--mantine-color-dark-4)]'
+                    : 'hover:bg-(--mantine-color-gray-0) dark:hover:bg-(--mantine-color-dark-5) active:bg-(--mantine-color-gray-1) dark:active:bg-(--mantine-color-dark-4)'
                 )}
               >
                 {isRenderable(action.icon) && <span className="w-5 h-5">{action.icon}</span>}
@@ -151,12 +151,12 @@ export const MantineActionSheet = memo(
               onClick={(): void => { onSelect(null); }}
               className={cn(
                 'w-full px-4 py-3 rounded-lg',
-                'bg-white dark:bg-[var(--mantine-color-dark-6)]',
+                'bg-white dark:bg-(--mantine-color-dark-6)',
                 'text-center text-lg font-semibold',
-                'text-[var(--mantine-color-blue-6)] dark:text-[var(--mantine-color-blue-4)]',
+                'text-(--mantine-color-blue-6) dark:text-(--mantine-color-blue-4)',
                 'transition-colors',
-                'font-[var(--mantine-font-family)]',
-                'hover:bg-[var(--mantine-color-gray-0)] dark:hover:bg-[var(--mantine-color-dark-5)] active:bg-[var(--mantine-color-gray-1)] dark:active:bg-[var(--mantine-color-dark-4)]'
+                'font-(--mantine-font-family)',
+                'hover:bg-(--mantine-color-gray-0) dark:hover:bg-(--mantine-color-dark-5) active:bg-(--mantine-color-gray-1) dark:active:bg-(--mantine-color-dark-4)'
               )}
             >
               {cancelText}

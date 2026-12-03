@@ -276,7 +276,7 @@ export const ShadcnToast = memo(
         onTransitionEnd={handleTransitionEnd}
         className={cn(
           'group pointer-events-auto relative flex w-full items-center justify-between',
-          'space-x-4 overflow-hidden rounded-md border p-4 pr-8 shadow-lg',
+          'gap-4 overflow-hidden rounded-md border p-4 pr-8 shadow-lg',
           getTransitionClasses(animation),
           getOriginClass(position),
           getAnimationClasses(position, animation, isVisible),
@@ -288,7 +288,7 @@ export const ShadcnToast = memo(
       >
         <div className="flex items-start gap-3">
           {isRenderable(displayIcon) && (
-            <span className={cn('flex-shrink-0', theme && !isColored && iconStyles[variant])}>
+            <span className={cn('shrink-0', theme && !isColored && iconStyles[variant])}>
               {displayIcon}
             </span>
           )}
@@ -305,7 +305,7 @@ export const ShadcnToast = memo(
             className={cn(
               'inline-flex h-8 shrink-0 items-center justify-center rounded-md',
               'border bg-transparent px-3 text-sm font-medium',
-              'transition-colors hover:bg-secondary focus:outline-none focus:ring-2'
+              'transition-colors hover:bg-secondary focus:outline-hidden focus:ring-2 focus:ring-blue-500/50'
             )}
           >
             {action.label}
@@ -320,7 +320,7 @@ export const ShadcnToast = memo(
               'absolute right-2 top-2 rounded-md p-1',
               'opacity-0 transition-opacity',
               isColored ? 'text-current' : 'text-foreground/50 hover:text-foreground',
-              'focus:opacity-100 focus:outline-none',
+              'focus:opacity-100 focus:outline-hidden',
               'group-hover:opacity-100'
             )}
             aria-label="Dismiss"

@@ -2,10 +2,10 @@
  * Check that every Tailwind utility used in src has a rule in dist/styles.css.
  *
  * Tailwind silently emits nothing for a class it cannot resolve: a typo, a
- * step that does not exist (`h-18`), an opacity modifier it cannot apply
- * (`bg-[var(--x)]/50`, `bg-current/10`), or an arbitrary value two plugins
- * both claim (`duration-[225ms]` with tailwindcss-animate). The component then
- * renders without that style and no test notices. Run after `pnpm build`.
+ * name that does not exist (`bg-notacolor-500`), a v3 name that v4 dropped
+ * (`flex-shrink-0` still works, `bg-opacity-50` does not), or a theme value
+ * that is not defined. The component then renders without that style and no
+ * test notices. Run after `pnpm build`.
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';

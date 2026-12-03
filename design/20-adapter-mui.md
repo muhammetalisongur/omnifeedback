@@ -4,7 +4,7 @@ Status: implemented in v0.1.0
 
 ## Overview
 
-`muiAdapter` is a theme preset modelled on Material Design as implemented by
+`muiAdapter` is a theme modelled on Material Design as implemented by
 MUI: white "Paper" surfaces with elevation shadows, small (4px) radius,
 uppercase button labels, text / outlined / contained button variants, standard
 and filled alerts, an outlined text field, a 50% black backdrop and MUI's
@@ -47,8 +47,8 @@ Entry point: `omnifeedback/adapters/mui` (ESM and CJS). It exports `muiAdapter`,
 ## Styling and customisation
 
 Import `omnifeedback/styles.css`, or compile the classes with your own Tailwind
-v3 build through `omnifeedback/tailwind-preset` (add
-`./node_modules/omnifeedback/dist/**/*.js` to `content`). See
+v4 build through `omnifeedback/theme.css` (with
+`@source '<path to>/node_modules/omnifeedback/dist'`). See
 `17-adapter-shadcn.md` for the two options in detail.
 
 **Colors** are fixed Tailwind palette classes close to MUI's default palette:

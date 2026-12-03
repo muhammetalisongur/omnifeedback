@@ -117,7 +117,7 @@ export const MuiAlert = memo(
         data-testid={testId}
         className={cn(
           // MUI Alert styling
-          'relative rounded p-4',
+          'relative rounded-sm p-4',
           bordered ? 'border' : 'border-0',
           'transition-all duration-225',
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2',
@@ -128,7 +128,7 @@ export const MuiAlert = memo(
       >
         <div className="flex">
           {!hideIcon && isRenderable(displayIcon) && (
-            <div className={cn('flex-shrink-0 mr-3', filled ? 'text-white' : iconColors[variant])}>
+            <div className={cn('shrink-0 mr-3', filled ? 'text-white' : iconColors[variant])}>
               {displayIcon}
             </div>
           )}
@@ -147,7 +147,7 @@ export const MuiAlert = memo(
                     type="button"
                     onClick={action.onClick}
                     className={cn(
-                      'text-sm font-medium px-3 py-1.5 rounded transition-colors',
+                      'text-sm font-medium px-3 py-1.5 rounded-sm transition-colors',
                       action.variant === 'primary' &&
                         'bg-blue-600 text-white hover:bg-blue-700',
                       action.variant === 'secondary' &&
@@ -172,7 +172,7 @@ export const MuiAlert = memo(
               type="button"
               onClick={onRequestDismiss}
               className={cn(
-                'flex-shrink-0 ml-4 p-1 rounded-full',
+                'shrink-0 ml-4 p-1 rounded-full',
                 'hover:bg-black/10 dark:hover:bg-white/10',
                 'transition-colors duration-150'
               )}

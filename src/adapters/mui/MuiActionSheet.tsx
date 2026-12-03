@@ -68,7 +68,7 @@ export const MuiActionSheet = memo(
         aria-describedby={description ? descriptionId : undefined}
         data-testid={testId}
         className={cn(
-          'fixed inset-0 z-[1200]',
+          'fixed inset-0 z-1200',
           'transition-opacity duration-225',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -137,7 +137,7 @@ export const MuiActionSheet = memo(
                   )}
                 >
                   {isRenderable(action.icon) && (
-                    <span className="w-6 h-6 flex-shrink-0">{action.icon}</span>
+                    <span className="w-6 h-6 shrink-0">{action.icon}</span>
                   )}
                   <span className="flex-1 text-base">{action.label}</span>
                 </button>

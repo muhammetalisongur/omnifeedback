@@ -92,14 +92,14 @@ export const MantinePrompt = memo(
 
     const inputClassName = cn(
       'w-full px-3 py-2 rounded-md',
-      'border border-[var(--mantine-color-gray-4)] dark:border-[var(--mantine-color-dark-4)]',
-      'bg-white dark:bg-[var(--mantine-color-dark-6)]',
-      'text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)]',
-      'placeholder:text-[var(--mantine-color-gray-5)] dark:placeholder:text-[var(--mantine-color-gray-5)]',
-      'focus:outline-none focus:ring-2 focus:ring-[var(--mantine-color-blue-5)] focus:border-transparent',
+      'border border-(--mantine-color-gray-4) dark:border-(--mantine-color-dark-4)',
+      'bg-white dark:bg-(--mantine-color-dark-6)',
+      'text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0)',
+      'placeholder:text-(--mantine-color-gray-5) dark:placeholder:text-(--mantine-color-gray-5)',
+      'focus:outline-hidden focus:ring-2 focus:ring-(--mantine-color-blue-5) focus:border-transparent',
       'transition-colors',
-      'font-[var(--mantine-font-family)]',
-      error && 'border-[var(--mantine-color-red-5)] focus:ring-[var(--mantine-color-red-5)]'
+      'font-(--mantine-font-family)',
+      error && 'border-(--mantine-color-red-5) focus:ring-(--mantine-color-red-5)'
     );
 
     return (
@@ -111,7 +111,7 @@ export const MantinePrompt = memo(
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
-          'bg-[color-mix(in_srgb,var(--mantine-color-dark-9)_50%,transparent)] backdrop-blur-sm',
+          'bg-[color-mix(in_srgb,var(--mantine-color-dark-9)_50%,transparent)] backdrop-blur-xs',
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -121,7 +121,7 @@ export const MantinePrompt = memo(
         <div
           ref={dialogRef}
           className={cn(
-            'relative w-full max-w-md bg-white dark:bg-[var(--mantine-color-dark-7)]',
+            'relative w-full max-w-md bg-white dark:bg-(--mantine-color-dark-7)',
             'rounded-md shadow-xl p-6',
             'transition-all duration-200',
             isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
@@ -132,11 +132,11 @@ export const MantinePrompt = memo(
           {/* Title */}
           <div className="flex items-center gap-2 mb-2">
             {isRenderable(icon) && (
-              <span className="flex-shrink-0 text-[var(--mantine-color-blue-6)]">{icon}</span>
+              <span className="shrink-0 text-(--mantine-color-blue-6)">{icon}</span>
             )}
             <h2
               id={titleId}
-              className="text-lg font-semibold text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] font-[var(--mantine-font-family)]"
+              className="text-lg font-semibold text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0) font-(--mantine-font-family)"
             >
               {title}
             </h2>
@@ -144,7 +144,7 @@ export const MantinePrompt = memo(
 
           {/* Message */}
           {isRenderable(message) && (
-            <p className="text-[var(--mantine-color-gray-6)] dark:text-[var(--mantine-color-gray-4)] text-sm mb-4 font-[var(--mantine-font-family)]">
+            <p className="text-(--mantine-color-gray-6) dark:text-(--mantine-color-gray-4) text-sm mb-4 font-(--mantine-font-family)">
               {message}
             </p>
           )}
@@ -154,11 +154,11 @@ export const MantinePrompt = memo(
             {label && (
               <label
                 htmlFor={inputId}
-                className="block mb-1 text-sm font-medium text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)] font-[var(--mantine-font-family)]"
+                className="block mb-1 text-sm font-medium text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0) font-(--mantine-font-family)"
               >
                 {label}
                 {required && (
-                  <span className="ml-1 text-[var(--mantine-color-red-6)]" aria-hidden="true">
+                  <span className="ml-1 text-(--mantine-color-red-6)" aria-hidden="true">
                     *
                   </span>
                 )}
@@ -199,7 +199,7 @@ export const MantinePrompt = memo(
             {error && (
               <p
                 id={errorId}
-                className="mt-2 text-sm text-[var(--mantine-color-red-6)] dark:text-[var(--mantine-color-red-4)] font-[var(--mantine-font-family)]"
+                className="mt-2 text-sm text-(--mantine-color-red-6) dark:text-(--mantine-color-red-4) font-(--mantine-font-family)"
               >
                 {error}
               </p>
@@ -215,11 +215,11 @@ export const MantinePrompt = memo(
               disabled={loading}
               className={cn(
                 'flex-1 px-4 py-2 rounded-md',
-                'border border-[var(--mantine-color-gray-4)] dark:border-[var(--mantine-color-dark-4)]',
-                'text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)]',
-                'hover:bg-[var(--mantine-color-gray-0)] dark:hover:bg-[var(--mantine-color-dark-6)]',
+                'border border-(--mantine-color-gray-4) dark:border-(--mantine-color-dark-4)',
+                'text-(--mantine-color-gray-7) dark:text-(--mantine-color-gray-3)',
+                'hover:bg-(--mantine-color-gray-0) dark:hover:bg-(--mantine-color-dark-6)',
                 'transition-colors disabled:opacity-50',
-                'font-[var(--mantine-font-family)]'
+                'font-(--mantine-font-family)'
               )}
             >
               {cancelText}
@@ -231,9 +231,9 @@ export const MantinePrompt = memo(
               disabled={loading}
               className={cn(
                 'flex-1 px-4 py-2 rounded-md font-medium',
-                'bg-[var(--mantine-color-blue-6)] text-white hover:bg-[var(--mantine-color-blue-7)]',
+                'bg-(--mantine-color-blue-6) text-white hover:bg-(--mantine-color-blue-7)',
                 'transition-colors disabled:opacity-50',
-                'font-[var(--mantine-font-family)]'
+                'font-(--mantine-font-family)'
               )}
             >
               {loading ? 'Loading...' : confirmText}

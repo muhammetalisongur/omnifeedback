@@ -13,14 +13,14 @@ import { isRenderable } from '../../utils/isRenderable';
  */
 const variantStyles = {
   default:
-    'bg-[var(--mantine-color-gray-0)] dark:bg-[var(--mantine-color-dark-6)] border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)] text-[var(--mantine-color-gray-8)] dark:text-[var(--mantine-color-gray-2)]',
+    'bg-(--mantine-color-gray-0) dark:bg-(--mantine-color-dark-6) border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4) text-(--mantine-color-gray-8) dark:text-(--mantine-color-gray-2)',
   success:
-    'bg-[var(--mantine-color-green-0)] dark:bg-[color-mix(in_srgb,var(--mantine-color-green-9)_20%,transparent)] border-[var(--mantine-color-green-4)] dark:border-[var(--mantine-color-green-8)] text-[var(--mantine-color-green-9)] dark:text-[var(--mantine-color-green-1)]',
+    'bg-(--mantine-color-green-0) dark:bg-[color-mix(in_srgb,var(--mantine-color-green-9)_20%,transparent)] border-(--mantine-color-green-4) dark:border-(--mantine-color-green-8) text-(--mantine-color-green-9) dark:text-(--mantine-color-green-1)',
   error:
-    'bg-[var(--mantine-color-red-0)] dark:bg-[color-mix(in_srgb,var(--mantine-color-red-9)_20%,transparent)] border-[var(--mantine-color-red-4)] dark:border-[var(--mantine-color-red-8)] text-[var(--mantine-color-red-9)] dark:text-[var(--mantine-color-red-1)]',
+    'bg-(--mantine-color-red-0) dark:bg-[color-mix(in_srgb,var(--mantine-color-red-9)_20%,transparent)] border-(--mantine-color-red-4) dark:border-(--mantine-color-red-8) text-(--mantine-color-red-9) dark:text-(--mantine-color-red-1)',
   warning:
-    'bg-[var(--mantine-color-yellow-0)] dark:bg-[color-mix(in_srgb,var(--mantine-color-yellow-9)_20%,transparent)] border-[var(--mantine-color-yellow-4)] dark:border-[var(--mantine-color-yellow-8)] text-[var(--mantine-color-yellow-9)] dark:text-[var(--mantine-color-yellow-1)]',
-  info: 'bg-[var(--mantine-color-blue-0)] dark:bg-[color-mix(in_srgb,var(--mantine-color-blue-9)_20%,transparent)] border-[var(--mantine-color-blue-4)] dark:border-[var(--mantine-color-blue-8)] text-[var(--mantine-color-blue-9)] dark:text-[var(--mantine-color-blue-1)]',
+    'bg-(--mantine-color-yellow-0) dark:bg-[color-mix(in_srgb,var(--mantine-color-yellow-9)_20%,transparent)] border-(--mantine-color-yellow-4) dark:border-(--mantine-color-yellow-8) text-(--mantine-color-yellow-9) dark:text-(--mantine-color-yellow-1)',
+  info: 'bg-(--mantine-color-blue-0) dark:bg-[color-mix(in_srgb,var(--mantine-color-blue-9)_20%,transparent)] border-(--mantine-color-blue-4) dark:border-(--mantine-color-blue-8) text-(--mantine-color-blue-9) dark:text-(--mantine-color-blue-1)',
 };
 
 /**
@@ -28,25 +28,25 @@ const variantStyles = {
  */
 const filledStyles = {
   default:
-    'bg-[var(--mantine-color-gray-2)] dark:bg-[var(--mantine-color-dark-5)] text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)]',
+    'bg-(--mantine-color-gray-2) dark:bg-(--mantine-color-dark-5) text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0)',
   success:
-    'bg-[var(--mantine-color-green-2)] dark:bg-[color-mix(in_srgb,var(--mantine-color-green-9)_50%,transparent)] text-[var(--mantine-color-green-9)] dark:text-[var(--mantine-color-green-0)]',
+    'bg-(--mantine-color-green-2) dark:bg-[color-mix(in_srgb,var(--mantine-color-green-9)_50%,transparent)] text-(--mantine-color-green-9) dark:text-(--mantine-color-green-0)',
   error:
-    'bg-[var(--mantine-color-red-2)] dark:bg-[color-mix(in_srgb,var(--mantine-color-red-9)_50%,transparent)] text-[var(--mantine-color-red-9)] dark:text-[var(--mantine-color-red-0)]',
+    'bg-(--mantine-color-red-2) dark:bg-[color-mix(in_srgb,var(--mantine-color-red-9)_50%,transparent)] text-(--mantine-color-red-9) dark:text-(--mantine-color-red-0)',
   warning:
-    'bg-[var(--mantine-color-yellow-2)] dark:bg-[color-mix(in_srgb,var(--mantine-color-yellow-9)_50%,transparent)] text-[var(--mantine-color-yellow-9)] dark:text-[var(--mantine-color-yellow-0)]',
-  info: 'bg-[var(--mantine-color-blue-2)] dark:bg-[color-mix(in_srgb,var(--mantine-color-blue-9)_50%,transparent)] text-[var(--mantine-color-blue-9)] dark:text-[var(--mantine-color-blue-0)]',
+    'bg-(--mantine-color-yellow-2) dark:bg-[color-mix(in_srgb,var(--mantine-color-yellow-9)_50%,transparent)] text-(--mantine-color-yellow-9) dark:text-(--mantine-color-yellow-0)',
+  info: 'bg-(--mantine-color-blue-2) dark:bg-[color-mix(in_srgb,var(--mantine-color-blue-9)_50%,transparent)] text-(--mantine-color-blue-9) dark:text-(--mantine-color-blue-0)',
 };
 
 /**
  * Icon styles for different variants
  */
 const iconStyles = {
-  default: 'text-[var(--mantine-color-gray-5)]',
-  success: 'text-[var(--mantine-color-green-6)]',
-  error: 'text-[var(--mantine-color-red-6)]',
-  warning: 'text-[var(--mantine-color-yellow-6)]',
-  info: 'text-[var(--mantine-color-blue-6)]',
+  default: 'text-(--mantine-color-gray-5)',
+  success: 'text-(--mantine-color-green-6)',
+  error: 'text-(--mantine-color-red-6)',
+  warning: 'text-(--mantine-color-yellow-6)',
+  info: 'text-(--mantine-color-blue-6)',
 };
 
 /**
@@ -152,16 +152,16 @@ export const MantineAlert = memo(
       >
         <div className="flex">
           {!hideIcon && isRenderable(displayIcon) && (
-            <div className={cn('flex-shrink-0 mr-3', iconStyles[variant])}>{displayIcon}</div>
+            <div className={cn('shrink-0 mr-3', iconStyles[variant])}>{displayIcon}</div>
           )}
 
           <div className="flex-1">
             {title && (
-              <h3 className="text-sm font-semibold mb-1 font-[var(--mantine-font-family)]">
+              <h3 className="text-sm font-semibold mb-1 font-(--mantine-font-family)">
                 {title}
               </h3>
             )}
-            <div className="text-sm font-[var(--mantine-font-family)]">{message}</div>
+            <div className="text-sm font-(--mantine-font-family)">{message}</div>
 
             {actions && actions.length > 0 && (
               <div className="mt-3 flex gap-2">
@@ -171,12 +171,12 @@ export const MantineAlert = memo(
                     type="button"
                     onClick={action.onClick}
                     className={cn(
-                      'text-sm font-medium px-3 py-1.5 rounded transition-colors font-[var(--mantine-font-family)]',
+                      'text-sm font-medium px-3 py-1.5 rounded-sm transition-colors font-(--mantine-font-family)',
                       action.variant === 'primary' && 'bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)]',
                       action.variant === 'secondary' && 'border hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)]',
                       action.variant === 'link' && 'underline hover:no-underline',
                       action.variant === 'danger' &&
-                        'text-[var(--mantine-color-red-6)] hover:text-[var(--mantine-color-red-7)]'
+                        'text-(--mantine-color-red-6) hover:text-(--mantine-color-red-7)'
                     )}
                   >
                     {action.label}
@@ -190,7 +190,7 @@ export const MantineAlert = memo(
             <button
               type="button"
               onClick={onRequestDismiss}
-              className="flex-shrink-0 ml-4 p-1 rounded hover:bg-[var(--mantine-color-gray-1)] dark:hover:bg-[var(--mantine-color-dark-5)] transition-colors"
+              className="shrink-0 ml-4 p-1 rounded-sm hover:bg-(--mantine-color-gray-1) dark:hover:bg-(--mantine-color-dark-5) transition-colors"
               aria-label="Dismiss"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

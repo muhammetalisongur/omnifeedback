@@ -32,7 +32,7 @@ export const AntdToastContainer = memo(function AntdToastContainer({
     <div
       className={cn(
         'of-antd-toast-container',
-        'fixed z-[1010] flex flex-col p-0 pointer-events-none',
+        'fixed z-1010 flex flex-col p-0 pointer-events-none',
         positionStyles[position],
         position.includes('bottom') && 'flex-col-reverse'
       )}

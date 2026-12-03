@@ -307,7 +307,7 @@ export const HeadlessPopconfirm = memo(
           )}
 
           <div className="flex gap-3">
-            {isRenderable(icon) && <span className="flex-shrink-0 text-yellow-500">{icon}</span>}
+            {isRenderable(icon) && <span className="shrink-0 text-yellow-500">{icon}</span>}
 
             <div className="flex-1">
               {title && (
@@ -331,7 +331,7 @@ export const HeadlessPopconfirm = memo(
                   onClick={onCancel}
                   disabled={loading}
                   className={cn(
-                    'px-3 py-1.5 text-sm rounded',
+                    'px-3 py-1.5 text-sm rounded-sm',
                     'border border-gray-300 dark:border-gray-600',
                     'text-gray-700 dark:text-gray-300',
                     'hover:bg-gray-50 dark:hover:bg-gray-700',
@@ -347,7 +347,7 @@ export const HeadlessPopconfirm = memo(
                   onClick={() => void handleConfirm()}
                   disabled={loading}
                   className={cn(
-                    'px-3 py-1.5 text-sm font-medium rounded',
+                    'px-3 py-1.5 text-sm font-medium rounded-sm',
                     'transition-colors disabled:opacity-50',
                     confirmVariant === 'danger'
                       ? 'bg-red-600 text-white hover:bg-red-700'

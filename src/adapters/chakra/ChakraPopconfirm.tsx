@@ -318,7 +318,7 @@ export const ChakraPopconfirm = memo(
           )}
 
           <div className="flex gap-3">
-            {isRenderable(icon) && <span className="chakra-popover-icon flex-shrink-0 text-orange-500">{icon}</span>}
+            {isRenderable(icon) && <span className="chakra-popover-icon shrink-0 text-orange-500">{icon}</span>}
 
             <div className="chakra-popover-body flex-1">
               {title && (
@@ -347,7 +347,7 @@ export const ChakraPopconfirm = memo(
                     'border border-gray-300 dark:border-gray-500',
                     'text-gray-700 dark:text-gray-200',
                     'hover:bg-gray-100 dark:hover:bg-gray-600',
-                    'focus:outline-none focus:ring-2 focus:ring-gray-500',
+                    'focus:outline-hidden focus:ring-2 focus:ring-gray-500',
                     'transition-colors disabled:opacity-50'
                   )}
                 >
@@ -363,7 +363,7 @@ export const ChakraPopconfirm = memo(
                   className={cn(
                     'chakra-btn chakra-btn-sm',
                     'px-3 py-1.5 text-sm font-medium rounded-md',
-                    'focus:outline-none focus:ring-2 focus:ring-offset-2',
+                    'focus:outline-hidden focus:ring-2 focus:ring-offset-2',
                     'transition-colors disabled:opacity-50',
                     confirmVariant === 'danger'
                       ? 'chakra-btn-danger bg-red-500 text-white hover:bg-red-600 focus:ring-red-500'

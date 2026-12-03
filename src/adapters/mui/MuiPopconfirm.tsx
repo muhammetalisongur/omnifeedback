@@ -280,7 +280,7 @@ export const MuiPopconfirm = memo(
         aria-describedby={messageId}
         data-testid={testId}
         className={cn(
-          'fixed z-[1500] transition-opacity duration-150',
+          'fixed z-1500 transition-opacity duration-150',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
         style={{
@@ -305,7 +305,7 @@ export const MuiPopconfirm = memo(
             <span
               aria-hidden="true"
               className={cn(
-                'absolute w-2.5 h-2.5 rotate-45 bg-white dark:bg-gray-800 shadow-sm',
+                'absolute w-2.5 h-2.5 rotate-45 bg-white dark:bg-gray-800 shadow-xs',
                 arrowStyles[getSide(actualPlacement)]
               )}
             />
@@ -313,7 +313,7 @@ export const MuiPopconfirm = memo(
 
           <div className="relative flex gap-3">
             {isRenderable(icon) && (
-              <span className="flex-shrink-0 text-orange-500">
+              <span className="shrink-0 text-orange-500">
                 {icon}
               </span>
             )}
@@ -341,7 +341,7 @@ export const MuiPopconfirm = memo(
                   onClick={onCancel}
                   disabled={loading}
                   className={cn(
-                    'px-3 py-1.5 text-sm font-medium uppercase tracking-wide rounded',
+                    'px-3 py-1.5 text-sm font-medium uppercase tracking-wide rounded-sm',
                     'text-gray-700 dark:text-gray-300',
                     'hover:bg-gray-100 dark:hover:bg-gray-700',
                     'transition-colors duration-150',
@@ -357,7 +357,7 @@ export const MuiPopconfirm = memo(
                   onClick={(): void => { void handleConfirm(); }}
                   disabled={loading}
                   className={cn(
-                    'px-3 py-1.5 text-sm font-medium uppercase tracking-wide rounded',
+                    'px-3 py-1.5 text-sm font-medium uppercase tracking-wide rounded-sm',
                     'transition-colors duration-150',
                     'disabled:opacity-50',
                     confirmVariant === 'danger'

@@ -111,7 +111,7 @@ export const AntdSheet = memo(
         data-testid={testId}
         className={cn(
           'of-antd-sheet-wrapper',
-          'fixed inset-0 z-[1000]',
+          'fixed inset-0 z-1000',
           'transition-opacity duration-300',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}

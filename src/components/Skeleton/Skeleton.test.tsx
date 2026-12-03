@@ -6,7 +6,8 @@
  * Skeleton component unit tests
  */
 
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -15,12 +16,6 @@ import { SkeletonText } from './SkeletonText';
 import { SkeletonAvatar } from './SkeletonAvatar';
 import { SkeletonCard } from './SkeletonCard';
 import { SkeletonTable } from './SkeletonTable';
-
-interface IPresetShape {
-  theme: { extend: { keyframes: Record<string, unknown>; animation: Record<string, string> } };
-}
-
-const loadPreset = createRequire(import.meta.url);
 
 describe('Skeleton', () => {
   describe('Base Skeleton', () => {
@@ -109,11 +104,11 @@ describe('Skeleton', () => {
       expect(screen.getByTestId('skeleton').style.animationDuration).toBe('');
     });
 
-    it('should ship the wave keyframes in the Tailwind preset', () => {
-      const preset = loadPreset('../../tailwind/preset.cjs') as IPresetShape;
+    it('should ship the wave keyframes in the Tailwind theme', () => {
+      const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf-8');
 
-      expect(preset.theme.extend.keyframes['skeleton-wave']).toBeDefined();
-      expect(preset.theme.extend.animation['skeleton-wave']).toMatch(/^skeleton-wave /);
+      expect(css).toContain('@keyframes skeleton-wave {');
+      expect(css).toMatch(/--animate-skeleton-wave: skeleton-wave /);
     });
 
     it('should apply no animation', () => {

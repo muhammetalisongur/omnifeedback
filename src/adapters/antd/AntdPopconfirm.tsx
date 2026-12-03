@@ -289,7 +289,7 @@ export const AntdPopconfirm = memo(
         data-testid={testId}
         className={cn(
           'of-antd-popconfirm-wrapper',
-          'fixed z-[1050] transition-opacity duration-150',
+          'fixed z-1050 transition-opacity duration-150',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
         style={{
@@ -323,7 +323,7 @@ export const AntdPopconfirm = memo(
 
           <div className="of-antd-popconfirm-inner flex gap-2">
             {isRenderable(displayIcon) && (
-              <span className="of-antd-popconfirm-icon flex-shrink-0 mt-0.5">
+              <span className="of-antd-popconfirm-icon shrink-0 mt-0.5">
                 {displayIcon}
               </span>
             )}
@@ -351,7 +351,7 @@ export const AntdPopconfirm = memo(
                   disabled={loading}
                   className={cn(
                     'of-antd-btn of-antd-btn-sm',
-                    'px-2 py-1 text-xs rounded',
+                    'px-2 py-1 text-xs rounded-sm',
                     'border border-gray-300 dark:border-[#424242]',
                     'text-gray-700 bg-white dark:text-white/85 dark:bg-transparent',
                     'hover:text-blue-500 hover:border-blue-500 dark:hover:text-[#3c89e8] dark:hover:border-[#3c89e8]',
@@ -368,7 +368,7 @@ export const AntdPopconfirm = memo(
                   disabled={loading}
                   className={cn(
                     'of-antd-btn of-antd-btn-sm',
-                    'px-2 py-1 text-xs font-medium rounded',
+                    'px-2 py-1 text-xs font-medium rounded-sm',
                     'transition-colors disabled:opacity-50',
                     confirmVariant === 'danger'
                       ? 'bg-red-500 text-white hover:bg-red-600 dark:bg-[#dc4446] dark:hover:bg-[#e86e6b]'

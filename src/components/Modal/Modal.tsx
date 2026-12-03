@@ -177,7 +177,7 @@ export const Modal = memo(
           // Outside scrolling: the backdrop scrolls, so tall content stays reachable
           scrollBehavior === 'outside' && 'overflow-y-auto',
           'justify-center',
-          'bg-black/50 backdrop-blur-sm',
+          'bg-black/50 backdrop-blur-xs',
           // Animation
           'transition-opacity duration-200 ease-out',
           isShowing ? 'opacity-100' : 'opacity-0'
@@ -224,7 +224,7 @@ export const Modal = memo(
                 <button
                   type="button"
                   onClick={handleCloseClick}
-                  className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1"
+                  className="p-1 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 focus:ring-offset-1"
                   aria-label="Close modal"
                 >
                   <CloseIcon className="w-5 h-5 text-gray-500 dark:text-gray-400" />
@@ -240,7 +240,7 @@ export const Modal = memo(
               <button
                 type="button"
                 onClick={handleCloseClick}
-                className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1"
+                className="p-1 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 focus:ring-offset-1"
                 aria-label="Close modal"
               >
                 <CloseIcon className="w-5 h-5 text-gray-500 dark:text-gray-400" />

@@ -1,0 +1,149 @@
+/**
+ * OmniFeedback theme for Tailwind CSS v4 (published as `omnifeedback/theme.css`).
+ *
+ * Use it when your app compiles OmniFeedback's classes with its own Tailwind v4
+ * build instead of importing `omnifeedback/styles.css`:
+ *
+ *   @import 'tailwindcss';
+ *   @import 'tw-animate-css';            // enter/exit animations (shadcn apps have it)
+ *   @import 'omnifeedback/theme.css';
+ *   @source '../node_modules/omnifeedback/dist';
+ *
+ * It adds the animations, easings and utilities the components use. The shadcn
+ * theme also expects the shadcn color tokens (border, primary, muted, ...),
+ * which every shadcn/ui project already defines.
+ */
+
+@theme {
+  --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out-back: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+
+  --animate-slide-in-right: slide-in-right 0.2s ease-out;
+  --animate-slide-out-right: slide-out-right 0.2s ease-in;
+  --animate-slide-in-left: slide-in-left 0.2s ease-out;
+  --animate-slide-out-left: slide-out-left 0.2s ease-in;
+  --animate-slide-in-top: slide-in-top 0.2s ease-out;
+  --animate-slide-out-top: slide-out-top 0.2s ease-in;
+  --animate-slide-in-bottom: slide-in-bottom 0.2s ease-out;
+  --animate-slide-out-bottom: slide-out-bottom 0.2s ease-in;
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-fade-out: fade-out 0.2s ease-in;
+  --animate-scale-in: scale-in 0.2s ease-out;
+  --animate-scale-out: scale-out 0.2s ease-in;
+  --animate-shimmer: shimmer 2s infinite;
+  --animate-skeleton-wave: skeleton-wave 1.5s ease-in-out infinite;
+  --animate-progress-indeterminate: progress-indeterminate 1.5s ease-in-out infinite;
+  --animate-bounce-in: bounce-in 0.5s ease-out;
+  --animate-indeterminate: indeterminate 1.5s ease-in-out infinite;
+  --animate-striped: striped 1s linear infinite;
+
+  @keyframes slide-in-right {
+    0% { transform: translateX(100%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes slide-out-right {
+    0% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+  }
+  @keyframes slide-in-left {
+    0% { transform: translateX(-100%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes slide-out-left {
+    0% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(-100%); opacity: 0; }
+  }
+  @keyframes slide-in-top {
+    0% { transform: translateY(-100%); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes slide-out-top {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-100%); opacity: 0; }
+  }
+  @keyframes slide-in-bottom {
+    0% { transform: translateY(100%); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes slide-out-bottom {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(100%); opacity: 0; }
+  }
+  @keyframes fade-in {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes fade-out {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes scale-in {
+    0% { transform: scale(0.95); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes scale-out {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.95); opacity: 0; }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  /* The built-in Skeleton: a highlight band sweeps over a 200%-wide gradient */
+  @keyframes skeleton-wave {
+    0% { background-position: 200% 0; }
+    100% { background-position: -100% 0; }
+  }
+  @keyframes progress-indeterminate {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(400%); }
+  }
+  /* Indeterminate bar used by LinearProgress and the themes */
+  @keyframes indeterminate {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+  }
+  /* Moving stripes for striped progress bars */
+  @keyframes striped {
+    0% { background-position: 1rem 0; }
+    100% { background-position: 0 0; }
+  }
+  @keyframes bounce-in {
+    0% { transform: scale(0.3); opacity: 0; }
+    50% { transform: scale(1.05); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+}
+
+/* Diagonal stripes for striped progress bars */
+@utility bg-striped {
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.15) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.15) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 1rem 1rem;
+}
+
+/*
+ * Named layers, the same scale as Z_INDEX in src/utils/constants.ts (a test
+ * keeps them equal). Low to high: banner < drawer < sheet < modal < popconfirm
+ * < confirm = prompt < result < loading < toast, 100 apart.
+ */
+@utility z-banner { z-index: 9000; }
+@utility z-drawer { z-index: 9100; }
+@utility z-sheet { z-index: 9200; }
+@utility z-modal-backdrop { z-index: 9299; }
+@utility z-modal { z-index: 9300; }
+@utility z-popconfirm { z-index: 9400; }
+@utility z-confirm { z-index: 9500; }
+@utility z-prompt { z-index: 9500; }
+@utility z-result { z-index: 9600; }
+@utility z-loading { z-index: 9700; }
+@utility z-toast { z-index: 9800; }

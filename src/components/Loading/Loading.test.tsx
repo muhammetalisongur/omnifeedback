@@ -119,7 +119,7 @@ describe('Loading', () => {
       expect(bars).toBeInTheDocument();
     });
 
-    it('should render ring spinner type', () => {
+    it('should render ring-3 spinner type', () => {
       const { container } = render(<Loading {...defaultProps} spinner="ring" />);
 
       const ring = container.querySelector('[data-spinner="ring"]');

@@ -78,7 +78,7 @@ function BarsSpinner({ className }: { className?: string }): JSX.Element {
       {[0, 1, 2, 3, 4].map((i) => (
         <div
           key={i}
-          className="w-1 bg-current animate-pulse rounded-sm"
+          className="w-1 bg-current animate-pulse rounded-xs"
           style={{
             height: '16px',
             animationDelay: `${String(i * 0.1)}s`,
@@ -207,7 +207,7 @@ export const AntdLoading = memo(
         <div
           className={cn(
             'of-antd-loading-fullscreen',
-            'fixed inset-0 flex items-center justify-center z-[1010]',
+            'fixed inset-0 flex items-center justify-center z-1010',
             'bg-[rgb(255_255_255/var(--of-antd-backdrop-alpha))]',
             'dark:bg-[rgb(20_20_20/var(--of-antd-backdrop-alpha))]',
             'transition-opacity duration-200',

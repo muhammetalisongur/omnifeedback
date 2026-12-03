@@ -13,9 +13,6 @@
       "adapters/*": [
         "./dist/adapters/*/index.d.ts"
       ],
-      "tailwind-preset": [
-        "./dist/tailwind-preset.d.cts"
-      ],
       "styles.css": [
         "./dist/styles.css.d.ts"
       ],
@@ -103,10 +100,7 @@
       "types": "./dist/styles.css.d.ts",
       "default": "./dist/styles.css"
     },
-    "./tailwind-preset": {
-      "types": "./dist/tailwind-preset.d.cts",
-      "default": "./dist/tailwind-preset.cjs"
-    },
+    "./theme.css": "./dist/theme.css",
     "./package.json": "./package.json"
   },
   "files": [
@@ -149,7 +143,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/fix-dts.mjs && tailwindcss -c tailwind.config.js -i src/styles/index.css -o dist/styles.css --minify && node scripts/copy-preset.mjs",
+    "build": "vite build && node scripts/fix-dts.mjs && tailwindcss -i src/styles/index.css -o dist/styles.css --minify && node scripts/copy-assets.mjs",
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
@@ -169,7 +163,7 @@
     "size": "size-limit",
     "size:check": "size-limit --why",
     "check:css": "node scripts/check-css.mjs",
-    "check:package": "publint --pack npm --strict && attw --pack . --exclude-entrypoints styles.css styles",
+    "check:package": "publint --pack npm --strict && attw --pack . --exclude-entrypoints styles.css styles theme.css",
     "dev:demo": "pnpm --filter omnifeedback-demo dev",
     "build:demo": "pnpm --filter omnifeedback-demo build",
     "preview:demo": "pnpm --filter omnifeedback-demo preview"
@@ -187,6 +181,8 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "@size-limit/preset-small-lib": "^14.3.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -197,7 +193,6 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",
-    "autoprefixer": "^10.7.1",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
@@ -209,8 +204,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "size-limit": "^14.3.0",
-    "tailwindcss": "^3.4.0",
-    "tailwindcss-animate": "^1.0.7",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.4.0",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.74.0",
     "typescript7": "npm:typescript@7.0.2",

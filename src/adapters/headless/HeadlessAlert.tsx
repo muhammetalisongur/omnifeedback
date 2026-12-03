@@ -151,7 +151,7 @@ export const HeadlessAlert = memo(
       >
         <div className="flex">
           {!hideIcon && isRenderable(displayIcon) && (
-            <div className={cn('flex-shrink-0 mr-3', iconStyles[variant])}>{displayIcon}</div>
+            <div className={cn('shrink-0 mr-3', iconStyles[variant])}>{displayIcon}</div>
           )}
 
           <div className="flex-1">
@@ -166,7 +166,7 @@ export const HeadlessAlert = memo(
                     type="button"
                     onClick={action.onClick}
                     className={cn(
-                      'text-sm font-medium px-3 py-1.5 rounded transition-colors',
+                      'text-sm font-medium px-3 py-1.5 rounded-sm transition-colors',
                       action.variant === 'primary' && 'bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)]',
                       action.variant === 'secondary' && 'border hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)]',
                       action.variant === 'link' && 'underline hover:no-underline',
@@ -184,7 +184,7 @@ export const HeadlessAlert = memo(
             <button
               type="button"
               onClick={onRequestDismiss}
-              className="flex-shrink-0 ml-4 p-1 rounded hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              className="shrink-0 ml-4 p-1 rounded-sm hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
               aria-label="Dismiss"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

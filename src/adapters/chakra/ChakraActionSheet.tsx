@@ -137,7 +137,7 @@ export const ChakraActionSheet = memo(
                   action.disabled
                     ? 'opacity-50 cursor-not-allowed'
                     : 'hover:bg-gray-100 dark:hover:bg-gray-600 active:bg-gray-200 dark:active:bg-gray-500',
-                  'focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-600'
+                  'focus:outline-hidden focus:bg-gray-100 dark:focus:bg-gray-600'
                 )}
               >
                 {isRenderable(action.icon) && <span className="chakra-menu-icon w-5 h-5">{action.icon}</span>}
@@ -159,7 +159,7 @@ export const ChakraActionSheet = memo(
                 'text-blue-500 dark:text-blue-400',
                 'transition-colors',
                 'hover:bg-gray-100 dark:hover:bg-gray-600 active:bg-gray-200 dark:active:bg-gray-500',
-                'focus:outline-none focus:ring-2 focus:ring-blue-500'
+                'focus:outline-hidden focus:ring-2 focus:ring-blue-500'
               )}
             >
               {cancelText}

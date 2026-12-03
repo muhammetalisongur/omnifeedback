@@ -17,7 +17,7 @@ const variantStyles = {
   error: 'of-antd-banner-error bg-red-500 text-white dark:bg-[#dc4446]',
   warning: 'of-antd-banner-warning bg-yellow-500 text-gray-900 dark:bg-[#d89614]',
   info: 'of-antd-banner-info bg-blue-500 text-white dark:bg-[#1668dc]',
-  announcement: 'of-antd-banner-announcement bg-gradient-to-r from-[#722ed1] to-[#1677ff] text-white',
+  announcement: 'of-antd-banner-announcement bg-linear-to-r from-[#722ed1] to-[#1677ff] text-white',
 };
 
 /**
@@ -71,15 +71,15 @@ function getActionClasses(actionVariant: IBannerAction['variant'], variant: Bann
   const onLight = variant === 'default' || variant === 'warning';
   if (actionVariant === 'primary') {
     return onLight
-      ? 'of-antd-btn-primary px-3 py-1 rounded bg-[#1677ff] text-white hover:bg-[#4096ff] dark:bg-[#1668dc] dark:hover:bg-[#3c89e8]'
-      : 'of-antd-btn-primary px-3 py-1 rounded bg-white text-gray-900 hover:bg-white/90';
+      ? 'of-antd-btn-primary px-3 py-1 rounded-sm bg-[#1677ff] text-white hover:bg-[#4096ff] dark:bg-[#1668dc] dark:hover:bg-[#3c89e8]'
+      : 'of-antd-btn-primary px-3 py-1 rounded-sm bg-white text-gray-900 hover:bg-white/90';
   }
   if (actionVariant === 'link') {
     return 'of-antd-btn-link px-1 py-1 underline underline-offset-2 hover:no-underline';
   }
   return onLight
-    ? 'of-antd-btn-default px-3 py-1 rounded border border-gray-400 hover:border-[#1677ff] hover:text-[#1677ff] dark:border-[#424242] dark:hover:border-[#3c89e8] dark:hover:text-[#3c89e8]'
-    : 'of-antd-btn-default px-3 py-1 rounded border border-white/60 bg-white/10 hover:bg-white/20';
+    ? 'of-antd-btn-default px-3 py-1 rounded-sm border border-gray-400 hover:border-[#1677ff] hover:text-[#1677ff] dark:border-[#424242] dark:hover:border-[#3c89e8] dark:hover:text-[#3c89e8]'
+    : 'of-antd-btn-default px-3 py-1 rounded-sm border border-white/60 bg-white/10 hover:bg-white/20';
 }
 
 /**
@@ -87,12 +87,12 @@ function getActionClasses(actionVariant: IBannerAction['variant'], variant: Bann
  */
 function getStickyClasses(sticky: boolean | undefined, position: 'top' | 'bottom'): string {
   if (sticky === true) {
-    return cn('sticky z-[1001]', positionStyles[position]);
+    return cn('sticky z-1001', positionStyles[position]);
   }
   if (sticky === false) {
     return 'relative';
   }
-  return cn('fixed left-0 right-0 z-[1001]', positionStyles[position]);
+  return cn('fixed left-0 right-0 z-1001', positionStyles[position]);
 }
 
 /**
@@ -175,7 +175,7 @@ export const AntdBanner = memo(
               )}
             >
               {!hideIcon && (
-                <span className="of-antd-banner-icon flex-shrink-0">{icon ?? defaultIcons[variant]}</span>
+                <span className="of-antd-banner-icon shrink-0">{icon ?? defaultIcons[variant]}</span>
               )}
 
               <div className={cn('min-w-0', centered ? 'text-center' : 'flex-1')}>
@@ -186,7 +186,7 @@ export const AntdBanner = memo(
               </div>
             </div>
 
-            <div className="of-antd-banner-extra flex items-center gap-3 flex-shrink-0">
+            <div className="of-antd-banner-extra flex items-center gap-3 shrink-0">
               {actions?.map((item, index) => (
                 <button
                   key={`${item.label}-${String(index)}`}
@@ -205,7 +205,7 @@ export const AntdBanner = memo(
                 <button
                   type="button"
                   onClick={onDismiss}
-                  className="of-antd-banner-close p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+                  className="of-antd-banner-close p-1 rounded-sm hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                   aria-label="Close banner"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">

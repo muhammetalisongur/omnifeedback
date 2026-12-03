@@ -18,7 +18,7 @@ const variantStyles = {
   error: 'bg-red-500 text-white',
   warning: 'bg-yellow-500 text-black',
   info: 'bg-blue-500 text-white',
-  announcement: 'bg-gradient-to-r from-purple-600 to-blue-600 text-white',
+  announcement: 'bg-linear-to-r from-purple-600 to-blue-600 text-white',
 };
 
 /**
@@ -33,8 +33,8 @@ const positionStyles = {
  * Action button styles by action variant
  */
 const actionStyles: Record<NonNullable<IBannerAction['variant']>, string> = {
-  primary: 'px-3 py-1 rounded bg-white/90 text-gray-900 hover:bg-white shadow-sm',
-  secondary: 'px-3 py-1 rounded border border-[color-mix(in_srgb,currentColor_40%,transparent)] bg-white/20 hover:bg-white/30',
+  primary: 'px-3 py-1 rounded-sm bg-white/90 text-gray-900 hover:bg-white shadow-xs',
+  secondary: 'px-3 py-1 rounded-sm border border-[color-mix(in_srgb,currentColor_40%,transparent)] bg-white/20 hover:bg-white/30',
   link: 'px-1 py-1 underline underline-offset-2 hover:no-underline',
 };
 
@@ -159,7 +159,7 @@ export const HeadlessBanner = memo(
                 centered && 'justify-center text-center'
               )}
             >
-              {isRenderable(displayIcon) && <span className="flex-shrink-0">{displayIcon}</span>}
+              {isRenderable(displayIcon) && <span className="shrink-0">{displayIcon}</span>}
 
               <div className={cn('min-w-0', !centered && 'flex-1')}>
                 {title && <p className="font-semibold text-sm">{title}</p>}
@@ -168,7 +168,7 @@ export const HeadlessBanner = memo(
             </div>
 
             {(hasActions || dismissible) && (
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
                 {actions?.map((action, index) => (
                   <button
                     key={`${action.label}-${String(index)}`}
@@ -176,7 +176,7 @@ export const HeadlessBanner = memo(
                     onClick={action.onClick}
                     className={cn(
                       'text-sm font-medium transition-colors',
-                      'focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
+                      'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70',
                       actionStyles[action.variant ?? 'secondary']
                     )}
                   >
@@ -188,7 +188,7 @@ export const HeadlessBanner = memo(
                   <button
                     type="button"
                     onClick={onDismiss}
-                    className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+                    className="p-1 rounded-sm hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                     aria-label="Dismiss banner"
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -109,7 +109,7 @@ export const HeadlessPrompt = memo(
       'bg-white dark:bg-gray-800',
       'text-gray-900 dark:text-gray-100',
       'placeholder:text-gray-500 dark:placeholder:text-gray-400',
-      'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
+      'focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-transparent',
       'transition-colors',
       error && 'border-red-500 focus:ring-red-500'
     );
@@ -123,7 +123,7 @@ export const HeadlessPrompt = memo(
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
-          'bg-black/50 backdrop-blur-sm',
+          'bg-black/50 backdrop-blur-xs',
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -147,12 +147,12 @@ export const HeadlessPrompt = memo(
             data-prompt-title=""
             tabIndex={-1}
             className={cn(
-              'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 focus:outline-none',
+              'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 focus:outline-hidden',
               icon !== undefined && icon !== null && 'flex items-center gap-2'
             )}
           >
             {icon !== undefined && icon !== null && (
-              <span className="flex-shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true">
+              <span className="shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true">
                 {icon}
               </span>
             )}

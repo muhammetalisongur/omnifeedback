@@ -331,7 +331,7 @@ export const Drawer = memo(
                 <button
                   type="button"
                   onClick={onRequestClose}
-                  className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-500 dark:text-gray-400"
+                  className="p-1 rounded-sm hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-gray-500 dark:text-gray-400"
                   aria-label="Close drawer"
                   data-testid={testId ? `${testId}-close` : undefined}
                 >

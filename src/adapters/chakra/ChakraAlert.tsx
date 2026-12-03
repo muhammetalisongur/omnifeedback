@@ -152,7 +152,7 @@ export const ChakraAlert = memo(
       >
         <div className="flex">
           {!hideIcon && isRenderable(displayIcon) && (
-            <div className={cn('chakra-alert-icon flex-shrink-0 mr-3', filled ? 'text-white' : iconStyles[variant])}>{displayIcon}</div>
+            <div className={cn('chakra-alert-icon shrink-0 mr-3', filled ? 'text-white' : iconStyles[variant])}>{displayIcon}</div>
           )}
 
           <div className="chakra-alert-content flex-1">
@@ -168,7 +168,7 @@ export const ChakraAlert = memo(
                     onClick={action.onClick}
                     className={cn(
                       'chakra-alert-action text-sm font-medium px-3 py-1.5 rounded-md transition-colors',
-                      'focus:outline-none focus:ring-2 focus:ring-offset-2',
+                      'focus:outline-hidden focus:ring-2 focus:ring-offset-2',
                       action.variant === 'primary' && 'bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)] focus:ring-current',
                       action.variant === 'secondary' && 'border hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)] focus:ring-gray-500',
                       action.variant === 'link' && 'underline hover:no-underline focus:ring-blue-500',
@@ -187,9 +187,9 @@ export const ChakraAlert = memo(
               type="button"
               onClick={onRequestDismiss}
               className={cn(
-                'chakra-alert-close flex-shrink-0 ml-4 p-1 rounded-md',
+                'chakra-alert-close shrink-0 ml-4 p-1 rounded-md',
                 'hover:bg-black/10 dark:hover:bg-white/10',
-                'focus:outline-none focus:ring-2 focus:ring-current',
+                'focus:outline-hidden focus:ring-2 focus:ring-current',
                 'transition-colors'
               )}
               aria-label="Dismiss"

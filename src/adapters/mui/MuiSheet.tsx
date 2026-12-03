@@ -110,7 +110,7 @@ export const MuiSheet = memo(
         aria-labelledby={title ? titleId : undefined}
         data-testid={testId}
         className={cn(
-          'fixed inset-0 z-[1200]',
+          'fixed inset-0 z-1200',
           'transition-opacity duration-225',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}

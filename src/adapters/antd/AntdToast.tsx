@@ -263,7 +263,7 @@ export const AntdToast = memo(
         {isRenderable(displayIcon) && (
           <span
             className={cn(
-              'of-antd-toast-icon flex-shrink-0 mt-0.5',
+              'of-antd-toast-icon shrink-0 mt-0.5',
               theme === 'colored' ? 'text-white' : iconColors[variant]
             )}
           >
@@ -296,7 +296,7 @@ export const AntdToast = memo(
             onClick={onDismiss}
             className={cn(
               'of-antd-toast-close',
-              'flex-shrink-0 p-1 rounded',
+              'shrink-0 p-1 rounded-sm',
               theme === 'colored' || theme === 'dark'
                 ? 'text-white/70 hover:text-white hover:bg-white/10'
                 : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100',

@@ -146,7 +146,7 @@ describe('LoadingOverlay', () => {
       expect(backdrop.getAttribute('style')).toContain('opacity');
     });
 
-    it('should apply blur when enabled', () => {
+    it('should apply blur-sm when enabled', () => {
       render(<LoadingOverlay {...defaultProps} blur testId="overlay" />);
       const backdrop = screen.getByTestId('overlay-backdrop');
       // Check data-blur attribute since jsdom doesn't render backdropFilter properly

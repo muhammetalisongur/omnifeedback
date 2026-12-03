@@ -86,7 +86,7 @@ export const HeadlessSkeleton = memo(
           <div
             ref={ref}
             data-testid={testId}
-            className={cn(baseClass, 'rounded', className)}
+            className={cn(baseClass, 'rounded-sm', className)}
             style={{ ...paint,
               width: widthValue ?? '100%',
               height: heightValue ?? '100px',
@@ -105,18 +105,18 @@ export const HeadlessSkeleton = memo(
             style={style}
           >
             <div
-              className={cn(baseClass, 'rounded-full flex-shrink-0')}
+              className={cn(baseClass, 'rounded-full shrink-0')}
               style={{ ...paint, width: '40px', height: '40px' }}
               aria-hidden="true"
             />
             <div className="flex-1 space-y-2">
               <div
-                className={cn(baseClass, 'rounded h-4')}
+                className={cn(baseClass, 'rounded-sm h-4')}
                 style={{ ...paint, width: '60%' }}
                 aria-hidden="true"
               />
               <div
-                className={cn(baseClass, 'rounded h-3')}
+                className={cn(baseClass, 'rounded-sm h-3')}
                 style={{ ...paint, width: '40%' }}
                 aria-hidden="true"
               />
@@ -155,15 +155,15 @@ export const HeadlessSkeleton = memo(
             />
             {/* Title */}
             <div
-              className={cn(baseClass, 'rounded h-5')}
+              className={cn(baseClass, 'rounded-sm h-5')}
               style={{ ...paint, width: '70%' }}
               aria-hidden="true"
             />
             {/* Description lines */}
             <div className="space-y-2">
-              <div className={cn(baseClass, 'rounded h-3 w-full')} style={paint}
+              <div className={cn(baseClass, 'rounded-sm h-3 w-full')} style={paint}
               aria-hidden="true" />
-              <div className={cn(baseClass, 'rounded h-3 w-4/5')} style={paint}
+              <div className={cn(baseClass, 'rounded-sm h-3 w-4/5')} style={paint}
               aria-hidden="true" />
             </div>
           </div>
@@ -181,7 +181,7 @@ export const HeadlessSkeleton = memo(
             {Array.from({ length: lines }).map((_, index) => (
               <div
                 key={index}
-                className={cn(baseClass, 'rounded h-4')}
+                className={cn(baseClass, 'rounded-sm h-4')}
                 style={{ ...paint,
                   width: index === lines - 1 && lines > 1 ? '80%' : '100%',
                   height: heightValue,

@@ -55,7 +55,7 @@ export const MantineSkeleton = memo(
 
     });
     const baseClass = cn(
-      'bg-[var(--mantine-color-gray-2)] dark:bg-[var(--mantine-color-dark-5)]',
+      'bg-(--mantine-color-gray-2) dark:bg-(--mantine-color-dark-5)',
       animate && animationClasses[animationType],
       !isVisible && 'opacity-0'
     );
@@ -86,7 +86,7 @@ export const MantineSkeleton = memo(
           <div
             ref={ref}
             data-testid={testId}
-            className={cn(baseClass, 'rounded', className)}
+            className={cn(baseClass, 'rounded-sm', className)}
             style={{ ...paint,
               width: widthValue ?? '100%',
               height: heightValue ?? '100px',
@@ -105,18 +105,18 @@ export const MantineSkeleton = memo(
             style={style}
           >
             <div
-              className={cn(baseClass, 'rounded-full flex-shrink-0')}
+              className={cn(baseClass, 'rounded-full shrink-0')}
               style={{ ...paint, width: '40px', height: '40px' }}
               aria-hidden="true"
             />
             <div className="flex-1 space-y-2">
               <div
-                className={cn(baseClass, 'rounded h-4')}
+                className={cn(baseClass, 'rounded-sm h-4')}
                 style={{ ...paint, width: '60%' }}
                 aria-hidden="true"
               />
               <div
-                className={cn(baseClass, 'rounded h-3')}
+                className={cn(baseClass, 'rounded-sm h-3')}
                 style={{ ...paint, width: '40%' }}
                 aria-hidden="true"
               />
@@ -145,7 +145,7 @@ export const MantineSkeleton = memo(
             ref={ref}
             data-testid={testId}
             className={cn(
-              'rounded-md border border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)] p-4 space-y-4',
+              'rounded-md border border-(--mantine-color-gray-3) dark:border-(--mantine-color-dark-4) p-4 space-y-4',
               className
             )}
             style={{ width: widthValue ?? '100%', ...style }}
@@ -158,15 +158,15 @@ export const MantineSkeleton = memo(
             />
             {/* Title */}
             <div
-              className={cn(baseClass, 'rounded h-5')}
+              className={cn(baseClass, 'rounded-sm h-5')}
               style={{ ...paint, width: '70%' }}
               aria-hidden="true"
             />
             {/* Description lines */}
             <div className="space-y-2">
-              <div className={cn(baseClass, 'rounded h-3 w-full')} style={paint}
+              <div className={cn(baseClass, 'rounded-sm h-3 w-full')} style={paint}
               aria-hidden="true" />
-              <div className={cn(baseClass, 'rounded h-3 w-4/5')} style={paint}
+              <div className={cn(baseClass, 'rounded-sm h-3 w-4/5')} style={paint}
               aria-hidden="true" />
             </div>
           </div>
@@ -184,7 +184,7 @@ export const MantineSkeleton = memo(
             {Array.from({ length: lines }).map((_, index) => (
               <div
                 key={index}
-                className={cn(baseClass, 'rounded h-4')}
+                className={cn(baseClass, 'rounded-sm h-4')}
                 style={{ ...paint,
                   width: index === lines - 1 && lines > 1 ? '80%' : '100%',
                   height: heightValue,

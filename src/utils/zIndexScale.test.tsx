@@ -1,11 +1,10 @@
 /**
- * One z-index scale: ordered, shared by the preset and the CSS variables,
+ * One z-index scale: ordered, shared by the Tailwind theme and the CSS variables,
  * and applied by every container on the built-in and the theme path
  */
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createRequire } from 'node:module';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, act, cleanup } from '@testing-library/react';
 import { Z_INDEX } from './constants';
@@ -34,8 +33,6 @@ const ORDER = [
   'TOAST',
 ] as const;
 
-const loadPreset = createRequire(import.meta.url);
-
 describe('Z_INDEX scale', () => {
   it('is strictly ordered, 100 apart, within 9000-10200', () => {
     for (let i = 1; i < ORDER.length; i++) {
@@ -52,13 +49,12 @@ describe('Z_INDEX scale', () => {
     expect(packageRoot.Z_INDEX).toBe(Z_INDEX);
   });
 
-  it('matches the Tailwind preset zIndex values', () => {
-    const preset = loadPreset('../tailwind/preset.cjs') as {
-      theme: { extend: { zIndex: Record<string, string> } };
-    };
-    const zIndex = preset.theme.extend.zIndex;
+  it('matches the z-* utilities of the Tailwind theme', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf-8');
     for (const [name, value] of Object.entries(Z_INDEX)) {
-      expect(zIndex[name.toLowerCase()], name).toBe(String(value));
+      const utility = name.toLowerCase().replace('_', '-');
+      const match = new RegExp(`@utility z-${utility} \\{ z-index: (\\d+); \\}`).exec(css);
+      expect(match?.[1], name).toBe(String(value));
     }
   });
 

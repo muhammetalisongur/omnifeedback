@@ -14,12 +14,12 @@ import { isRenderable } from '../../utils/isRenderable';
  */
 const variantStyles: Record<BannerVariant, string> = {
   default:
-    'bg-[var(--mantine-color-gray-1)] dark:bg-[var(--mantine-color-dark-6)] text-[var(--mantine-color-gray-9)] dark:text-[var(--mantine-color-gray-0)]',
-  success: 'bg-[var(--mantine-color-green-6)] text-white',
-  error: 'bg-[var(--mantine-color-red-6)] text-white',
-  warning: 'bg-[var(--mantine-color-yellow-5)] text-[var(--mantine-color-dark-9)]',
-  info: 'bg-[var(--mantine-color-blue-6)] text-white',
-  announcement: 'bg-gradient-to-r from-[var(--mantine-color-violet-6)] to-[var(--mantine-color-blue-6)] text-white',
+    'bg-(--mantine-color-gray-1) dark:bg-(--mantine-color-dark-6) text-(--mantine-color-gray-9) dark:text-(--mantine-color-gray-0)',
+  success: 'bg-(--mantine-color-green-6) text-white',
+  error: 'bg-(--mantine-color-red-6) text-white',
+  warning: 'bg-(--mantine-color-yellow-5) text-(--mantine-color-dark-9)',
+  info: 'bg-(--mantine-color-blue-6) text-white',
+  announcement: 'bg-linear-to-r from-(--mantine-color-violet-6) to-(--mantine-color-blue-6) text-white',
 };
 
 /**
@@ -35,8 +35,8 @@ const positionStyles = {
  */
 const actionStyles: Record<NonNullable<IBannerAction['variant']>, string> = {
   primary:
-    'px-3 py-1 rounded bg-white text-[var(--mantine-color-dark-9)] hover:bg-[var(--mantine-color-gray-0)] shadow-sm',
-  secondary: 'px-3 py-1 rounded bg-white/20 hover:bg-white/30',
+    'px-3 py-1 rounded-sm bg-white text-(--mantine-color-dark-9) hover:bg-(--mantine-color-gray-0) shadow-xs',
+  secondary: 'px-3 py-1 rounded-sm bg-white/20 hover:bg-white/30',
   link: 'px-1 py-1 underline underline-offset-2 hover:no-underline',
 };
 
@@ -77,7 +77,7 @@ function getStickyClasses(sticky: boolean | undefined, position: 'top' | 'bottom
   if (sticky === false) {
     return 'relative';
   }
-  return cn('fixed left-0 right-0 z-[var(--mantine-z-index-app)]', positionStyles[position]);
+  return cn('fixed left-0 right-0 z-(--mantine-z-index-app)', positionStyles[position]);
 }
 
 /**
@@ -159,24 +159,24 @@ export const MantineBanner = memo(
                 centered ? 'justify-center text-center' : 'flex-1'
               )}
             >
-              {isRenderable(displayIcon) && <span className="flex-shrink-0">{displayIcon}</span>}
+              {isRenderable(displayIcon) && <span className="shrink-0">{displayIcon}</span>}
 
               <div className={cn('min-w-0', !centered && 'flex-1')}>
                 {title && (
-                  <p className="font-semibold text-sm font-[var(--mantine-font-family)]">{title}</p>
+                  <p className="font-semibold text-sm font-(--mantine-font-family)">{title}</p>
                 )}
-                <p className="text-sm truncate font-[var(--mantine-font-family)]">{message}</p>
+                <p className="text-sm truncate font-(--mantine-font-family)">{message}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               {actions?.map((action, index) => (
                 <button
                   key={index}
                   type="button"
                   onClick={action.onClick}
                   className={cn(
-                    'text-sm font-medium transition-colors font-[var(--mantine-font-family)]',
+                    'text-sm font-medium transition-colors font-(--mantine-font-family)',
                     actionStyles[action.variant ?? 'secondary']
                   )}
                 >
@@ -188,7 +188,7 @@ export const MantineBanner = memo(
                 <button
                   type="button"
                   onClick={onDismiss}
-                  className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+                  className="p-1 rounded-sm hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
                   aria-label="Dismiss banner"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

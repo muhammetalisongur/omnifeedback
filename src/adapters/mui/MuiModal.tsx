@@ -97,7 +97,7 @@ export const MuiModal = memo(
           className={cn(
             // MUI Paper/Dialog styling
             'relative w-full bg-white dark:bg-gray-900',
-            'rounded shadow-2xl',
+            'rounded-sm shadow-2xl',
             'flex flex-col',
             // MUI-style transitions
             'transition-all duration-225 ease-out',

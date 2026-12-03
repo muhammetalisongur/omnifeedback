@@ -82,7 +82,7 @@ describe('ProgressRing', () => {
     expect(screen.getByText('Upload')).toBeInTheDocument();
   });
 
-  it('sizes the ring', () => {
+  it('sizes the ring-3', () => {
     const { container } = render(<ProgressRing {...base} size="lg" />);
     expect(container.querySelector('svg')).toHaveAttribute('width', '64');
   });
