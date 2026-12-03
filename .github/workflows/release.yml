@@ -24,11 +24,10 @@ jobs:
       - run: pnpm lint && pnpm typecheck && pnpm test:coverage
       - run: pnpm build
       - run: pnpm check:css && pnpm size && pnpm check:package
-      # npm uses trusted publishing (OIDC, id-token: write) when the package is
-      # linked to this workflow on npmjs.com; NPM_TOKEN is only the fallback
+      # Trusted publishing: npm exchanges GitHub's OIDC token (id-token: write)
+      # for a short-lived publish token; the package is linked to this
+      # repository and workflow on npmjs.com. No npm token is stored.
       - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:

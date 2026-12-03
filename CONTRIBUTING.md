@@ -149,7 +149,7 @@ matching `v*` is pushed. Maintainers:
 4. The workflow then runs lint, type check and tests with coverage, builds,
    runs `check:css`, the size budgets and `check:package`, publishes with
    `npm publish --provenance --access public` (trusted publishing through
-   GitHub's OIDC token; the `NPM_TOKEN` secret is only a fallback), and creates
+   GitHub's OIDC token; no npm token is stored), and creates
    a GitHub Release with generated notes.
 
 The release workflow does not run the Playwright suite; CI on `main` does,
