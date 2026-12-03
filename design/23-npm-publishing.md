@@ -1,6 +1,6 @@
 # Design: Package and Release
 
-Status: implemented; v0.2.0 released on 2026-12-03
+Status: implemented; v0.2.1 released on 2026-12-03
 
 ## Overview
 
@@ -11,10 +11,11 @@ point per theme, a precompiled stylesheet and a Tailwind CSS v4 theme.
 Releases are meant to be published by the GitHub Actions workflow
 `.github/workflows/release.yml`, which runs when a `v*` tag is pushed. npm
 authenticates it through trusted publishing (GitHub's OIDC token, no stored
-secret); the `NPM_TOKEN` repository secret is only a fallback.
+secret). 0.1.0 and 0.2.0 were published with an npm token; 0.2.1 is the first
+release through trusted publishing, and the token was then removed.
 
-The current version in `package.json` is `0.2.0`, released on 2026-12-03 (0.1.0 the
-same day). The package root exports it as `VERSION`, read from `package.json` at build
+The current version in `package.json` is `0.2.1`, released on 2026-12-03 (0.1.0 and
+0.2.0 the same day). The package root exports it as `VERSION`, read from `package.json` at build
 time, so it cannot drift from the published version.
 
 ## Package layout
@@ -170,7 +171,8 @@ starts its own Vite server for the fixture app in `tests/e2e/fixtures`.
 5. `pnpm check:css`, `pnpm size` and `pnpm check:package`.
 6. `npm publish --provenance --access public`. npm signs in with trusted
    publishing (the package is linked to this repository and workflow on
-   npmjs.com) and falls back to `NODE_AUTH_TOKEN` from the `NPM_TOKEN` secret.
+   npmjs.com); there is no token fallback. Trusted publishing needs npm 11.5.1
+   or newer (Node 24 ships it).
    `prepublishOnly` runs first, so lint, type check, unit tests, build and
    package checks run a second time. npm processes a new version for a few
    minutes before `npm view` and installs see it.
@@ -199,9 +201,9 @@ E2E suite; it runs in CI on `main`, so tag only a commit whose CI run passed.
 ### Prerequisites
 
 - A trusted publisher on npmjs.com (package settings → Trusted Publisher →
-  GitHub Actions: `muhammetalisongur` / `omnifeedback` / `release.yml`).
-  Without it, a granular publish token stored as the repository secret
-  `NPM_TOKEN` (npm limits these to 90 days).
+  GitHub Actions: `muhammetalisongur` / `omnifeedback` / `release.yml`, no
+  environment, "Allow npm publish" checked). Its fields cannot be edited: to
+  change one, delete the connection and create a new one.
 - Optionally `CODECOV_TOKEN` for coverage uploads in CI.
 
 ## Not implemented / possible future work
