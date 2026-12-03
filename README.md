@@ -101,13 +101,16 @@ import 'omnifeedback/styles.css';
 | Ant Design look | `omnifeedback/adapters/antd` |
 
 Without `adapter`, the built-in components are used. Each adapter entry also
-exports its themed standalone components (`ShadcnSkeleton`, `MuiResult`, …).
+exports its themed components for direct use (`ShadcnSkeleton`, `MuiResult`,
+`AntdConnection`, …).
 
 ### Next.js (App Router)
 
 The package's modules are marked `'use client'`, so `FeedbackProvider` can be
 rendered from a server `layout.tsx`. Import `omnifeedback/styles.css` in that
-layout.
+layout. In server components use `SkeletonText` / `SkeletonCard` / … rather
+than `Skeleton.Text`: properties of a client component are not available
+across the server/client boundary.
 
 ## Styles
 
@@ -302,12 +305,15 @@ const ok = await popconfirm.show({
 ### Standalone components
 
 Skeleton, result pages and empty states are page content, not overlays, so
-you render them yourself:
+you render them yourself. Inside a `FeedbackProvider` with an adapter,
+`Skeleton` (and `SkeletonText`, `SkeletonCard`, `SkeletonAvatar`, `SkeletonTable`) and `Result`
+take that theme's look; `Empty` has one look for every theme.
 
 ```tsx
-import { Skeleton, Result, Empty } from 'omnifeedback';
+import { Skeleton, SkeletonText, Result, Empty } from 'omnifeedback';
 
-<Skeleton.Text lines={3} />
+<Skeleton width={120} height={20} />
+<SkeletonText lines={3} />
 <Result status="success" title="Payment received" />
 <Empty title="No orders yet" />
 ```
@@ -320,10 +326,21 @@ do not render anything.
 ```tsx
 import { useConnection } from 'omnifeedback';
 
-const { isOnline } = useConnection();
+const { isOnline, queueAction } = useConnection();
+
+const save = async () => {
+  if (isOnline) {
+    await saveDraft();
+  } else {
+    queueAction(() => saveDraft()); // runs when the connection is back
+  }
+};
 ```
 
-`useConnection` is a hook only; show the status however you like.
+While a component using `useConnection` is mounted, going offline shows a
+banner (in the active theme), and coming back shows "Connection restored!"
+for 3 seconds. Pass `{ enabled: false }` to only track the state, or change
+the texts with `offlineMessage` / `onlineMessage`.
 
 ## Provider options
 

@@ -59,7 +59,7 @@ library whose look it follows.
 - Drawer `push` option (moves the page content with the drawer)
 - Portal-based rendering for all overlay components
 - TypeScript strict mode with exactOptionalPropertyTypes
-- 52 Vitest files (1,875 tests), adapters and containers included in coverage
+- 53 Vitest files (1,884 tests), adapters and containers included in coverage
 - 90% coverage threshold on statements, branches, functions and lines
 - Playwright E2E suite (72 tests) that runs every theme in Chromium
 - CI: lint, typecheck, coverage, build, package checks (publint, arethetypeswrong), bundle size, E2E
@@ -86,4 +86,6 @@ library whose look it follows.
 - Escape pressed during a modal's enter animation was ignored
 - Progress `info` and banner `announcement` variants rendered unstyled in every theme
 - The Mantine theme had no colors unless Mantine's own CSS was loaded
+- `Result` and `Skeleton` (with its composites) ignored the provider's adapter; they now take the theme's look
+- `Skeleton.Text` and the other parts were undefined in Next.js server components; they are also exported as `SkeletonText`, `SkeletonAvatar`, `SkeletonCard`, `SkeletonTable`
 - Test setup with DOM mocks (matchMedia, ResizeObserver, IntersectionObserver)

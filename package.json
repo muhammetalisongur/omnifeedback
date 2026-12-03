@@ -216,6 +216,19 @@
   },
   "size-limit": [
     {
+      "name": "core (FeedbackManager, store, queue, events)",
+      "path": "dist/index.js",
+      "import": "{ FeedbackManager }",
+      "limit": "10 KB"
+    },
+    {
+      "name": "FeedbackProvider + useToast",
+      "path": "dist/index.js",
+      "import": "{ FeedbackProvider, useToast }",
+      "limit": "23 KB"
+    },
+    {
+      "name": "everything (index)",
       "path": "dist/index.js",
       "limit": "30 KB"
     },

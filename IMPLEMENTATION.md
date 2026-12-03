@@ -197,7 +197,7 @@ OmniFeedback is a universal React feedback management library that provides 15 f
 ### Phase 5: Quality & Publishing
 
 #### Testing ✅ COMPLETED (2026-02-04)
-- [x] Vitest: 52 files, 1,875 tests passing; adapters and containers included in coverage
+- [x] Vitest: 53 files, 1,884 tests passing; adapters and containers included in coverage
 - [x] Co-located test strategy (tests alongside source files in src/)
 - [x] Test setup infrastructure (tests/setup.ts with DOM mocks)
 - [x] Integration tests (tests/integration/) - 4 test files: provider-hooks, toast-lifecycle, confirm-promise, queue-overflow
@@ -294,10 +294,10 @@ Lines        : >= 90%
 ### Adapters (6 adapters × 16 components + 6 index + types.ts + adapters/index.ts = 104 files)
 - headless, shadcn, mantine, chakra, mui, antd
 
-### Tests (52 Vitest files, 1,875 tests; 72 E2E tests)
+### Tests (53 Vitest files, 1,884 tests; 72 E2E tests)
 - Core: 4 test files
 - Hooks: 18 test files
-- Components: 20 test files
+- Components: 21 test files
 - Utils: 4 test files
 - Adapters: 1 test file (every adapter × every component)
 - Setup: 1 test file
