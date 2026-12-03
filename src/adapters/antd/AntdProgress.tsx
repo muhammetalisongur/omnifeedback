@@ -12,6 +12,7 @@ import type { IAdapterProgressProps } from '../types';
  */
 const variantColors = {
   default: 'bg-blue-500',
+  info: 'bg-blue-500',
   success: 'bg-green-500',
   warning: 'bg-yellow-500',
   error: 'bg-red-500',
@@ -22,6 +23,7 @@ const variantColors = {
  */
 const trackColors = {
   default: 'bg-gray-200',
+  info: 'bg-blue-100',
   success: 'bg-green-100',
   warning: 'bg-yellow-100',
   error: 'bg-red-100',

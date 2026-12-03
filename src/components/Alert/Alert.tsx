@@ -18,6 +18,7 @@ import type {
   FeedbackVariant,
   IAlertAction,
 } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Alert component props
@@ -166,7 +167,7 @@ export const Alert = memo(
     const displayIcon = hideIcon ? null : (icon ?? defaultIcons[variant]);
 
     return (
-      <div
+      <div {...FEEDBACK_ROOT_PROPS}
         ref={ref}
         role="alert"
         data-testid={testId}

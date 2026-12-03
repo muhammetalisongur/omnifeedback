@@ -4,12 +4,12 @@
  */
 
 import { memo, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Confirm } from './Confirm';
 import type { IFeedbackItem } from '../../core/types';
-import type { IAdapterConfirmProps, ConfirmVariant } from '../../adapters/types';
+import type { IAdapterConfirmProps } from '../../adapters/types';
 
 /**
  * Z-index for confirm dialogs (above modals)
@@ -89,7 +89,7 @@ export const ConfirmContainer = memo(function ConfirmContainer() {
     ...(options.style !== undefined && { style: options.style }),
   };
 
-  return createPortal(
+  return createFeedbackPortal(
     <div
       style={{ zIndex: Z_INDEX_CONFIRM }}
       data-testid="confirm-container"
@@ -101,7 +101,7 @@ export const ConfirmContainer = memo(function ConfirmContainer() {
           title: options.title ?? 'Confirm',
           confirmText: options.confirmText ?? 'Confirm',
           cancelText: options.cancelText ?? 'Cancel',
-          confirmVariant: (options.confirmVariant ?? 'primary') as ConfirmVariant,
+          confirmVariant: options.confirmVariant ?? 'primary',
           status: latestConfirm.status,
           onConfirm: options.onConfirm,
           onCancel: options.onCancel ?? ((): void => { /* noop */ }),

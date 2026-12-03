@@ -12,6 +12,7 @@ import type { IAdapterProgressProps } from '../types';
  */
 const variantColors = {
   default: 'bg-[var(--mantine-color-blue-6)]',
+  info: 'bg-[var(--mantine-color-blue-6)]',
   success: 'bg-[var(--mantine-color-green-6)]',
   warning: 'bg-[var(--mantine-color-yellow-5)]',
   error: 'bg-[var(--mantine-color-red-6)]',

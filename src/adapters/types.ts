@@ -7,7 +7,7 @@
  */
 
 import type { ComponentType, ReactNode, CSSProperties } from 'react';
-import type { FeedbackStatus, ToastPosition, ToastAnimation, ButtonVariant, ResultStatus } from '../core/types';
+import type { FeedbackStatus, ToastPosition, ToastAnimation, ButtonVariant, ResultStatus, BannerVariant } from '../core/types';
 
 // Re-export shared types from core for consumers
 export type { ButtonVariant, ResultStatus };
@@ -214,7 +214,7 @@ export interface IAdapterAlertProps extends IAdapterBaseProps {
 /**
  * Progress variant
  */
-export type ProgressVariant = 'default' | 'success' | 'warning' | 'error';
+export type ProgressVariant = 'default' | 'info' | 'success' | 'warning' | 'error';
 
 /**
  * Progress adapter component props
@@ -285,7 +285,7 @@ export interface IAdapterBannerProps extends IAdapterBaseProps {
   /** Banner title */
   title?: string;
   /** Banner variant */
-  variant: FeedbackVariant;
+  variant: BannerVariant;
   /** Banner position */
   position: BannerPosition;
   /** Whether dismissible */

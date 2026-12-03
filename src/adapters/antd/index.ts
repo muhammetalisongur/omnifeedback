@@ -191,8 +191,6 @@ export const antdAdapter: IFeedbackAdapter = {
   },
 };
 
-// Default export
-export default antdAdapter;
 
 // Re-export individual components for customization
 export { AntdToast } from './AntdToast';

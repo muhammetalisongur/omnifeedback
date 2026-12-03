@@ -1,7 +1,15 @@
 /**
- * OmniFeedback Styles Entry Point
- * Import this file to include all OmniFeedback styles
+ * OmniFeedback stylesheet entry (compiled to dist/styles.css).
+ *
+ * Usage in an application:  import 'omnifeedback/styles.css';
+ *
+ * Tailwind's preflight is disabled in tailwind.config.js, so `@tailwind base`
+ * only emits the --tw-* variable defaults the utilities rely on.
  */
 
 @import './base.css';
 @import './animations.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

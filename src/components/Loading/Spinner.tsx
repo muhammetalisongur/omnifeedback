@@ -7,6 +7,7 @@ import { memo } from 'react';
 import type React from 'react';
 import { cn } from '../../utils/cn';
 import type { SpinnerType } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Spinner component props
@@ -25,7 +26,7 @@ export interface ISpinnerProps {
  */
 function DefaultSpinner({ className }: { className?: string }): React.ReactElement {
   return (
-    <svg
+    <svg {...FEEDBACK_ROOT_PROPS}
       className={cn('animate-spin', className)}
       viewBox="0 0 24 24"
       fill="none"
@@ -53,7 +54,7 @@ function DefaultSpinner({ className }: { className?: string }): React.ReactEleme
  */
 function DotsSpinner({ className }: { className?: string }): React.ReactElement {
   return (
-    <div className={cn('flex gap-1 items-center', className)} data-spinner="dots">
+    <div {...FEEDBACK_ROOT_PROPS} className={cn('flex gap-1 items-center', className)} data-spinner="dots">
       {[0, 1, 2].map((i) => (
         <span
           key={i}
@@ -70,7 +71,7 @@ function DotsSpinner({ className }: { className?: string }): React.ReactElement 
  */
 function BarsSpinner({ className }: { className?: string }): React.ReactElement {
   return (
-    <div className={cn('flex gap-1 items-end h-full', className)} data-spinner="bars">
+    <div {...FEEDBACK_ROOT_PROPS} className={cn('flex gap-1 items-end h-full', className)} data-spinner="bars">
       {[0, 1, 2, 3].map((i) => (
         <span
           key={i}

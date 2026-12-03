@@ -6,6 +6,7 @@
 import { memo, forwardRef, type CSSProperties } from 'react';
 import { cn } from '../../utils/cn';
 import type { SkeletonAnimation } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Props for the Skeleton component
@@ -141,7 +142,7 @@ export const Skeleton = memo(
 
     if (count === 1) {
       return (
-        <span
+        <span {...FEEDBACK_ROOT_PROPS}
           ref={ref}
           className={skeletonClassName}
           style={skeletonStyle}
@@ -152,7 +153,7 @@ export const Skeleton = memo(
     }
 
     return (
-      <span className="skeleton-group" data-testid={testId}>
+      <span {...FEEDBACK_ROOT_PROPS} className="skeleton-group" data-testid={testId}>
         {elements}
       </span>
     );

@@ -139,8 +139,6 @@ export const chakraAdapter: IFeedbackAdapter = {
   },
 };
 
-// Default export
-export default chakraAdapter;
 
 // Re-export individual components for customization
 export { ChakraToast } from './ChakraToast';

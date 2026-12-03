@@ -113,8 +113,6 @@ export const shadcnAdapter: IFeedbackAdapter = {
   },
 };
 
-// Default export
-export default shadcnAdapter;
 
 // Re-export individual components for customization
 export { ShadcnToast } from './ShadcnToast';

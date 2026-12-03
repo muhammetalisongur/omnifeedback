@@ -9,7 +9,7 @@ import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useAdapter } from '../../hooks/useAdapter';
 import { LoadingOverlay } from './LoadingOverlay';
 import type { IFeedbackItem } from '../../core/types';
-import type { IAdapterLoadingProps, SpinnerType, SizeVariant } from '../../adapters/types';
+import type { IAdapterLoadingProps } from '../../adapters/types';
 
 /**
  * LoadingContainer component
@@ -88,8 +88,8 @@ export const LoadingContainer = memo(function LoadingContainer(): React.ReactEle
         if (adapter) {
           const AdapterLoading = adapter.LoadingComponent;
           const adapterProps: IAdapterLoadingProps = {
-            spinner: (options.spinner ?? 'default') as SpinnerType,
-            size: (options.size ?? 'md') as SizeVariant,
+            spinner: options.spinner ?? 'default',
+            size: options.size ?? 'md',
             variant: 'primary',
             fullscreen: true,
             backdropOpacity: options.overlayOpacity ?? 0.5,

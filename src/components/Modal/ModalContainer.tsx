@@ -4,7 +4,7 @@
  */
 
 import { memo, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { FeedbackManager } from '../../core/FeedbackManager';
 import { useAdapter } from '../../hooks/useAdapter';
@@ -83,7 +83,7 @@ export const ModalContainer = memo(function ModalContainer({
 
   const portalContainer = container ?? document.body;
 
-  return createPortal(
+  return createFeedbackPortal(
     <>
       {modals.map((modal, index) => (
         <div

@@ -16,6 +16,7 @@ const variantStyles = {
   error: 'of-antd-banner-error bg-red-500 text-white',
   warning: 'of-antd-banner-warning bg-yellow-500 text-gray-900',
   info: 'of-antd-banner-info bg-blue-500 text-white',
+  announcement: 'of-antd-banner-announcement bg-gradient-to-r from-[#722ed1] to-[#1677ff] text-white',
 };
 
 /**

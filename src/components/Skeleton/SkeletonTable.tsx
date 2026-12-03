@@ -6,6 +6,7 @@
 import { memo, useMemo } from 'react';
 import { Skeleton } from './Skeleton';
 import type { SkeletonAnimation } from '../../core/types';
+import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 
 /**
  * Props for SkeletonTable component
@@ -93,7 +94,7 @@ export const SkeletonTable = memo(function SkeletonTable({
   };
 
   return (
-    <div className={`w-full ${className ?? ''}`} data-testid={testId}>
+    <div {...FEEDBACK_ROOT_PROPS} className={`w-full ${className ?? ''}`} data-testid={testId}>
       {/* Header row */}
       {showHeader && (
         <div

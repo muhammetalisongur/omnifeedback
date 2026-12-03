@@ -17,6 +17,7 @@ const variantStyles = {
   error: 'bg-[var(--mantine-color-red-6)] text-white',
   warning: 'bg-[var(--mantine-color-yellow-5)] text-[var(--mantine-color-dark-9)]',
   info: 'bg-[var(--mantine-color-blue-6)] text-white',
+  announcement: 'bg-gradient-to-r from-[var(--mantine-color-violet-6)] to-[var(--mantine-color-blue-6)] text-white',
 };
 
 /**

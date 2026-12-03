@@ -1,121 +1,47 @@
-/** @type {import('tailwindcss').Config} */
+import omnifeedbackPreset from './src/tailwind/preset.cjs';
+import tailwindcssAnimate from 'tailwindcss-animate';
+
+/**
+ * Tailwind config that compiles the shipped stylesheet (dist/styles.css).
+ *
+ * - No preflight: the stylesheet must not reset the host application.
+ *   A small reset scoped to [data-omnifeedback] lives in src/styles/base.css.
+ * - Dark mode follows a `.dark` ancestor, or the OS setting unless a `.light`
+ *   ancestor opts out.
+ * - The shadcn theme's color tokens read --of-* variables (defaults in
+ *   base.css), so they do not depend on the host's shadcn variable format.
+ *
+ * @type {import('tailwindcss').Config}
+ */
+const token = (name) => `hsl(var(--of-${name}) / <alpha-value>)`;
+
 export default {
-  content: ['./src/**/*.{ts,tsx}'],
+  presets: [omnifeedbackPreset],
+  content: ['./src/**/*.{ts,tsx}', '!./src/**/*.test.{ts,tsx}'],
+  darkMode: [
+    'variant',
+    ['@media (prefers-color-scheme: dark) { &:not(.light *) }', '&:is(.dark *)'],
+  ],
+  corePlugins: {
+    preflight: false,
+  },
   theme: {
     extend: {
-      keyframes: {
-        // Slide animations
-        'slide-in-right': {
-          '0%': { transform: 'translateX(100%)', opacity: '0' },
-          '100%': { transform: 'translateX(0)', opacity: '1' },
-        },
-        'slide-out-right': {
-          '0%': { transform: 'translateX(0)', opacity: '1' },
-          '100%': { transform: 'translateX(100%)', opacity: '0' },
-        },
-        'slide-in-left': {
-          '0%': { transform: 'translateX(-100%)', opacity: '0' },
-          '100%': { transform: 'translateX(0)', opacity: '1' },
-        },
-        'slide-out-left': {
-          '0%': { transform: 'translateX(0)', opacity: '1' },
-          '100%': { transform: 'translateX(-100%)', opacity: '0' },
-        },
-        'slide-in-top': {
-          '0%': { transform: 'translateY(-100%)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
-        'slide-out-top': {
-          '0%': { transform: 'translateY(0)', opacity: '1' },
-          '100%': { transform: 'translateY(-100%)', opacity: '0' },
-        },
-        'slide-in-bottom': {
-          '0%': { transform: 'translateY(100%)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
-        'slide-out-bottom': {
-          '0%': { transform: 'translateY(0)', opacity: '1' },
-          '100%': { transform: 'translateY(100%)', opacity: '0' },
-        },
-        // Fade animations
-        'fade-in': {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
-        'fade-out': {
-          '0%': { opacity: '1' },
-          '100%': { opacity: '0' },
-        },
-        // Scale animations
-        'scale-in': {
-          '0%': { transform: 'scale(0.95)', opacity: '0' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
-        },
-        'scale-out': {
-          '0%': { transform: 'scale(1)', opacity: '1' },
-          '100%': { transform: 'scale(0.95)', opacity: '0' },
-        },
-        // Spin animation for loading
-        spin: {
-          from: { transform: 'rotate(0deg)' },
-          to: { transform: 'rotate(360deg)' },
-        },
-        // Pulse animation for skeleton
-        pulse: {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.5' },
-        },
-        // Shimmer animation for skeleton
-        shimmer: {
-          '0%': { backgroundPosition: '-200% 0' },
-          '100%': { backgroundPosition: '200% 0' },
-        },
-        // Progress bar indeterminate animation
-        'progress-indeterminate': {
-          '0%': { transform: 'translateX(-100%)' },
-          '100%': { transform: 'translateX(400%)' },
-        },
-        // Bounce animation for alerts
-        'bounce-in': {
-          '0%': { transform: 'scale(0.3)', opacity: '0' },
-          '50%': { transform: 'scale(1.05)' },
-          '70%': { transform: 'scale(0.9)' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
-        },
-      },
-      animation: {
-        'slide-in-right': 'slide-in-right 0.2s ease-out',
-        'slide-out-right': 'slide-out-right 0.2s ease-in',
-        'slide-in-left': 'slide-in-left 0.2s ease-out',
-        'slide-out-left': 'slide-out-left 0.2s ease-in',
-        'slide-in-top': 'slide-in-top 0.2s ease-out',
-        'slide-out-top': 'slide-out-top 0.2s ease-in',
-        'slide-in-bottom': 'slide-in-bottom 0.2s ease-out',
-        'slide-out-bottom': 'slide-out-bottom 0.2s ease-in',
-        'fade-in': 'fade-in 0.2s ease-out',
-        'fade-out': 'fade-out 0.2s ease-in',
-        'scale-in': 'scale-in 0.2s ease-out',
-        'scale-out': 'scale-out 0.2s ease-in',
-        spin: 'spin 1s linear infinite',
-        pulse: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        shimmer: 'shimmer 2s infinite',
-        'progress-indeterminate': 'progress-indeterminate 1.5s ease-in-out infinite',
-        'bounce-in': 'bounce-in 0.5s ease-out',
-      },
-      zIndex: {
-        toast: '9999',
-        modal: '10000',
-        'modal-backdrop': '9998',
-        loading: '10001',
-        drawer: '9997',
-        popconfirm: '9996',
-        banner: '9995',
-        sheet: '9997',
-      },
-      transitionTimingFunction: {
-        'ease-out-back': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      colors: {
+        border: token('border'),
+        input: token('input'),
+        ring: token('ring'),
+        background: token('background'),
+        foreground: token('foreground'),
+        primary: { DEFAULT: token('primary'), foreground: token('primary-foreground') },
+        secondary: { DEFAULT: token('secondary'), foreground: token('secondary-foreground') },
+        destructive: { DEFAULT: token('destructive'), foreground: token('destructive-foreground') },
+        muted: { DEFAULT: token('muted'), foreground: token('muted-foreground') },
+        accent: { DEFAULT: token('accent'), foreground: token('accent-foreground') },
+        popover: { DEFAULT: token('popover'), foreground: token('popover-foreground') },
+        card: { DEFAULT: token('card'), foreground: token('card-foreground') },
       },
     },
   },
-  plugins: [],
+  plugins: [tailwindcssAnimate],
 };

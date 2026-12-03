@@ -4,14 +4,14 @@
  */
 
 import { memo, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { FeedbackManager } from '../../core/FeedbackManager';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Drawer } from './Drawer';
 import type { IDrawerProps } from './Drawer';
 import type { IFeedbackItem } from '../../core/types';
-import type { IAdapterDrawerProps, DrawerPlacement, DrawerSize } from '../../adapters/types';
+import type { IAdapterDrawerProps } from '../../adapters/types';
 
 /**
  * Build drawer props from feedback item
@@ -81,7 +81,7 @@ export const DrawerContainer = memo(function DrawerContainer() {
     return null;
   }
 
-  return createPortal(
+  return createFeedbackPortal(
     <>
       {drawers.map((drawer, index) => {
         if (adapter) {
@@ -90,8 +90,8 @@ export const DrawerContainer = memo(function DrawerContainer() {
           const coreProps = buildDrawerProps(drawer, index);
           const adapterProps: IAdapterDrawerProps = {
             content: opts.content,
-            placement: (opts.position ?? 'right') as DrawerPlacement,
-            size: (opts.size ?? 'md') as DrawerSize,
+            placement: opts.position ?? 'right',
+            size: opts.size ?? 'md',
             closable: opts.closable ?? true,
             closeOnBackdropClick: opts.closeOnOverlayClick ?? true,
             closeOnEscape: opts.closeOnEscape ?? true,

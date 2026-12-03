@@ -16,6 +16,7 @@ const variantStyles = {
   error: 'bg-red-500 text-white',
   warning: 'bg-yellow-500 text-black',
   info: 'bg-blue-500 text-white',
+  announcement: 'bg-gradient-to-r from-purple-600 to-blue-600 text-white',
 };
 
 /**
