@@ -13,6 +13,7 @@ import { Modal } from './Modal';
 import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterModalProps } from '../../adapters/types';
 import { pickDefined } from '../../utils/pickDefined';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * ModalContainer props
@@ -44,12 +45,12 @@ export const ModalContainer = memo(function ModalContainer({
 }: IModalContainerProps) {
   const { adapter } = useAdapter();
   // Get all modal items from store (excluding removed)
-  const modals = useFeedbackStore((state) =>
+  const modals = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IFeedbackItem<'modal'> =>
         item.type === 'modal' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Handle modal close request
   const handleRequestClose = useCallback((id: string): void => {

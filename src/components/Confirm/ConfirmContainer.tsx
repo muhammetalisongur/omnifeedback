@@ -12,6 +12,7 @@ import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterConfirmProps } from '../../adapters/types';
 import { pickDefined } from '../../utils/pickDefined';
 import { Z_INDEX } from '../../utils/constants';
+import { useShallow } from 'zustand/react/shallow';
 
 
 /**
@@ -32,12 +33,12 @@ export const ConfirmContainer = memo(function ConfirmContainer() {
   const { adapter } = useAdapter();
 
   // Get all confirm items from store
-  const confirms = useFeedbackStore((state) =>
+  const confirms = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IFeedbackItem<'confirm'> =>
         item.type === 'confirm' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Lock body scroll when confirm is visible
   useEffect(() => {

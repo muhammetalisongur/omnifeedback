@@ -13,7 +13,7 @@ The repository is a pnpm workspace with two packages:
 - `.` - the library itself (`omnifeedback`)
 - `demo/` - the demo site with the Playground (`omnifeedback-demo`, private, not published)
 
-The only runtime dependency is `zustand` (`^4.5.0`). `react` and `react-dom` (`>=18.0.0`)
+The only runtime dependency is `zustand` (`^5.1.0`). `react` and `react-dom` (`>=18.0.0`)
 are peer dependencies. The library has no dependency, peer or optional, on shadcn/ui,
 Radix, Mantine, Chakra UI, MUI or Ant Design. The six built-in themes (see
 `design/17` to `design/22`) are Tailwind class sets that imitate the look of those

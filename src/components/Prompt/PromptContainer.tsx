@@ -11,6 +11,7 @@ import { Prompt } from './Prompt';
 import { AdapterPrompt } from './AdapterPrompt';
 import type { IFeedbackItem } from '../../core/types';
 import { Z_INDEX } from '../../utils/constants';
+import { useShallow } from 'zustand/react/shallow';
 
 
 /**
@@ -31,12 +32,12 @@ export const PromptContainer = memo(function PromptContainer() {
   const { adapter } = useAdapter();
 
   // Get all prompt items from store
-  const prompts = useFeedbackStore((state) =>
+  const prompts = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IFeedbackItem<'prompt'> =>
         item.type === 'prompt' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Lock body scroll when prompt is visible
   useEffect(() => {

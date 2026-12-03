@@ -179,7 +179,7 @@
     "react-dom": ">=18.0.0"
   },
   "dependencies": {
-    "zustand": "^4.5.0"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.2",

@@ -13,6 +13,7 @@ import type { IAdapterLoadingProps } from '../../adapters/types';
 import { pickDefined } from '../../utils/pickDefined';
 import { Z_INDEX } from '../../utils/constants';
 import { createFeedbackPortal, FeedbackLayer } from '../../utils/portal';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * LoadingContainer component
@@ -35,12 +36,12 @@ export const LoadingContainer = memo(function LoadingContainer(): React.ReactEle
   const { adapter } = useAdapter();
 
   // Get overlay loadings from store
-  const loadings = useFeedbackStore((state) =>
+  const loadings = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IFeedbackItem<'loading'> =>
         item.type === 'loading' && item.status !== 'removed'
     )
-  );
+  ));
 
   const store = useFeedbackStore();
 

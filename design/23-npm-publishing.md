@@ -20,7 +20,8 @@ The current version in `package.json` is `0.1.0`, released on 2026-12-03.
 ### Dependencies
 
 - `peerDependencies`: `react >=18.0.0`, `react-dom >=18.0.0`.
-- `dependencies`: `zustand ^4.5.0`.
+- `dependencies`: `zustand ^5.1.0`. Store selectors that build a new array use
+  `useShallow` (zustand 5 requires a stable snapshot).
 - No dependency on shadcn/ui, Mantine, Chakra UI, MUI or Ant Design. The
   themes under `omnifeedback/adapters/*` are Tailwind presets that imitate
   the look of those libraries; they do not import them.

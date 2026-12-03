@@ -13,6 +13,7 @@ import type { IAlertOptions } from '../../core/types';
 import type { IAdapterAlertProps } from '../../adapters/types';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 import { pickDefined } from '../../utils/pickDefined';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * AlertContainer props
@@ -55,11 +56,11 @@ export const AlertContainer = memo(function AlertContainer({
   const { adapter } = useAdapter();
 
   // Get alerts from store
-  const alerts = useFeedbackStore((state) =>
+  const alerts = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values())
       .filter((item) => item.type === 'alert' && item.status !== 'removed')
       .slice(0, maxAlerts)
-  );
+  ));
 
   // Handle alert dismissal
   const handleDismiss = useCallback(

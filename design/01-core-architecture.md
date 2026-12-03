@@ -127,8 +127,13 @@ const getFeedbackManager: () => FeedbackManager;   // FeedbackManager.getInstanc
 `items: Map<string, IFeedbackItem>` plus `add`, `remove`, `update` (merges and refreshes
 `updatedAt`), `clear`, `get`, `getAll`, `getByType`, `getByStatus`. Every write replaces
 the `Map`, so selectors see a new reference. Containers and hooks subscribe with a
-selector, for example
-`useFeedbackStore((s) => Array.from(s.items.values()).filter((i) => i.type === 'toast'))`.
+selector. A selector that builds a new array is wrapped in `useShallow`
+(`zustand/react/shallow`), for example
+`useFeedbackStore(useShallow((s) => Array.from(s.items.values()).filter((i) => i.type === 'toast')))`:
+zustand 5 passes the selector straight to React's `useSyncExternalStore`, which loops
+forever on a snapshot that is a new reference on every call. `useShallow` keeps the
+previous array while its elements are the same items, so a container also skips the
+render when another type's item changes.
 
 ### FeedbackQueue
 

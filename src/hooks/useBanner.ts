@@ -11,6 +11,7 @@ import type {
   IFeedbackItem,
   BannerVariant,
 } from '../core/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * localStorage prefix for remember dismiss feature
@@ -125,12 +126,12 @@ export function useBanner(): IUseBannerReturn {
   const { manager } = context;
 
   // Get banners from store
-  const banners = useFeedbackStore((state) =>
+  const banners = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IBannerItem =>
         item.type === 'banner' && item.status !== 'removed'
     )
-  );
+  ));
 
   /**
    * Check if a banner was previously dismissed

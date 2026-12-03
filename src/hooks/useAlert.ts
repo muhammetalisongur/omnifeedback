@@ -11,6 +11,7 @@ import type {
   IFeedbackItem,
   FeedbackVariant,
 } from '../core/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * Alert item from the store
@@ -96,12 +97,12 @@ export function useAlert(): IUseAlertReturn {
   const { manager } = context;
 
   // Get alerts from store
-  const alerts = useFeedbackStore((state) =>
+  const alerts = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IAlertItem =>
         item.type === 'alert' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Show alert with full options
   const show = useCallback(
