@@ -12,8 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - README: two GIFs, the same confirm dialog and toasts in all six themes, and
-  eight feedback types (drawer, sheet, banner, prompt, progress, popconfirm,
-  result, loading). The package code is the same as 0.2.1.
+  all 15 feedback types with the call that shows each. The package code is the
+  same as 0.2.1.
 
 ## [0.2.1] - 2026-12-03
 

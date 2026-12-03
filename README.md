@@ -26,7 +26,7 @@ Toasts, dialogs, drawers, sheets, banners, alerts, progress, loading and page st
 
 ## Features
 
-![Drawer, sheet, banner, prompt, progress, popconfirm, result and loading, each opened with one call](https://raw.githubusercontent.com/muhammetalisongur/omnifeedback/main/docs/media/omnifeedback-types.gif)
+![All 15 feedback types, from toast to connection status, each with the call that shows it](https://raw.githubusercontent.com/muhammetalisongur/omnifeedback/main/docs/media/omnifeedback-types.gif)
 
 - **One API for every kind of feedback**: `toast.success()`, `await confirm.show()`, `await prompt.show()`, `modal.open()`, `loading.wrap()` and more, from a single `useFeedback()` hook or one hook per feature.
 - **Promise-based dialogs**: `confirm` and `popconfirm` resolve to `true`/`false`, `prompt` to the entered value or `null`. Every promise settles, also when the dialog is replaced or removed.
