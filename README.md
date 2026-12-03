@@ -6,6 +6,8 @@ Toasts, dialogs, drawers, sheets, banners, alerts, progress, loading and page st
 [![CI](https://github.com/muhammetalisongur/omnifeedback/actions/workflows/ci.yml/badge.svg)](https://github.com/muhammetalisongur/omnifeedback/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/omnifeedback.svg)](https://github.com/muhammetalisongur/omnifeedback/blob/main/LICENSE)
 
+![The same confirm dialog and toasts in the six themes: shadcn/ui, Mantine, Chakra UI, MUI, Ant Design and headless](https://raw.githubusercontent.com/muhammetalisongur/omnifeedback/main/docs/media/omnifeedback-themes.gif)
+
 ## Contents
 
 - [Features](#features)
