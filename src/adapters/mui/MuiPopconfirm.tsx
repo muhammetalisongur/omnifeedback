@@ -3,7 +3,7 @@
  * Material Design popover confirmation with positioning
  */
 
-import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback, type JSX } from 'react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { cn } from '../../utils/cn';

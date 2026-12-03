@@ -3,7 +3,7 @@
  * Material Design dialog with elevation and proper focus management
  */
 
-import { memo, forwardRef, useRef, useCallback, useId } from 'react';
+import { memo, forwardRef, useRef, useCallback, useId, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';

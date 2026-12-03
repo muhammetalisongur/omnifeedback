@@ -454,7 +454,7 @@ export interface IAdapterPopconfirmProps extends IAdapterBaseProps {
   /** Placement relative to trigger */
   placement: PopconfirmPlacement;
   /** Trigger element ref */
-  triggerRef: React.RefObject<HTMLElement>;
+  triggerRef: React.RefObject<HTMLElement | null>;
   /** Confirm handler */
   onConfirm: () => void | Promise<void>;
   /** Cancel handler */

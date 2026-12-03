@@ -3,7 +3,7 @@
  */
 
 import { createPortal } from 'react-dom';
-import type { ReactNode, ReactPortal } from 'react';
+import type { ReactNode, ReactPortal, JSX } from 'react';
 
 /**
  * Attribute that marks OmniFeedback's DOM. The shipped stylesheet scopes its

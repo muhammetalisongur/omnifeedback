@@ -2,7 +2,7 @@
  * AdapterDrawerFrame - renders an adapter drawer with the `push` option
  */
 
-import { memo, type ComponentType } from 'react';
+import { memo, type ComponentType, type JSX } from 'react';
 import { useDrawerPush } from '../../hooks/useDrawerPush';
 import type { IAdapterDrawerProps } from '../../adapters/types';
 

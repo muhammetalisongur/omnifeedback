@@ -9,7 +9,7 @@
  * description for its countdown bar.
  */
 
-import { memo, useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ComponentType, type JSX } from 'react';
 import type { FeedbackStatus, IToastOptions } from '../../core/types';
 import type { IAdapterToastProps } from '../../adapters/types';
 import { resolveToastTheme } from './resolveToastTheme';

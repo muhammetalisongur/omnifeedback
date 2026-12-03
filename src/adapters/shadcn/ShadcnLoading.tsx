@@ -2,7 +2,7 @@
  * ShadcnLoading - shadcn/ui adapter loading component
  */
 
-import { memo, forwardRef } from 'react';
+import { memo, forwardRef, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterLoadingProps, LoadingVariant, SizeVariant, SpinnerType } from '../types';
 

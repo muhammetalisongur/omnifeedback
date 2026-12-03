@@ -80,7 +80,7 @@ export const PopconfirmContainer = memo(function PopconfirmContainer() {
     // Convert HTMLElement target to a ref-like object for adapter compatibility
     const triggerRef = 'current' in opts.target
       ? opts.target
-      : { current: opts.target } as React.RefObject<HTMLElement>;
+      : { current: opts.target } as React.RefObject<HTMLElement | null>;
     const adapterProps: IAdapterPopconfirmProps = {
       message: opts.message,
       confirmText: opts.confirmText ?? 'Confirm',

@@ -3,7 +3,7 @@
  * Styled like shadcn AlertDialog
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback, useId } from 'react';
+import { memo, forwardRef, useEffect, useRef, useState, useCallback, useId, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';

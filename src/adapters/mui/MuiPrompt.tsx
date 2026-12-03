@@ -3,7 +3,7 @@
  * Material Design text field and dialog styling with validation
  */
 
-import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';

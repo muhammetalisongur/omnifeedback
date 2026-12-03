@@ -3,7 +3,7 @@
  * Styled like shadcn Sheet component
  */
 
-import { memo, forwardRef, useRef, useCallback, useId } from 'react';
+import { memo, forwardRef, useRef, useCallback, useId, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';

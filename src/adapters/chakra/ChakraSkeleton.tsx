@@ -3,7 +3,7 @@
  * Chakra UI-specific styling with multiple shapes
  */
 
-import { memo, forwardRef } from 'react';
+import { memo, forwardRef, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { getSkeletonPaintStyle } from '../../components/Skeleton/skeletonPaint';
 import type { IAdapterSkeletonProps } from '../types';

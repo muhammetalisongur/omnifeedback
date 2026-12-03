@@ -6,7 +6,7 @@
  * disabled and busy state the built-in Result uses.
  */
 
-import { memo } from 'react';
+import { memo, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IResultAction } from '../types';
 

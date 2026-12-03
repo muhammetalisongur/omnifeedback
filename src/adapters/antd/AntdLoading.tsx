@@ -3,7 +3,7 @@
  * Tailwind spinners styled after the Ant Design Spin indicator
  */
 
-import { memo, forwardRef, type CSSProperties } from 'react';
+import { memo, forwardRef, type CSSProperties, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterLoadingProps, SpinnerType } from '../types';
 

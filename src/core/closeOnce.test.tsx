@@ -5,7 +5,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, renderHook, act, cleanup, fireEvent, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ReactNode, JSX } from 'react';
 import { FeedbackProvider } from '../providers/FeedbackProvider';
 import { FeedbackManager } from './FeedbackManager';
 import { useFeedbackStore } from './FeedbackStore';

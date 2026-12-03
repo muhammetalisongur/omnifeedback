@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, type JSX } from 'react';
 import { chakraAdapter } from './index';
 import type { IAdapterConfirmProps, IAdapterPromptProps, IAdapterPopconfirmProps } from '../types';
 

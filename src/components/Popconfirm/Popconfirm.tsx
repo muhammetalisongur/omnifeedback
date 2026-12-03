@@ -24,7 +24,7 @@ import { Z_INDEX } from '../../utils/constants';
  */
 export interface IPopconfirmProps {
   /** Target element to attach to */
-  target: HTMLElement | React.RefObject<HTMLElement>;
+  target: HTMLElement | React.RefObject<HTMLElement | null>;
   /** Confirmation message */
   message: string;
   /** Title (optional) */

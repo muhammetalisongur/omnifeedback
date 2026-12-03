@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef, type ReactElement } from 'react';
+import { createRef, type ReactElement, type JSX } from 'react';
 import { AntdConfirm } from './AntdConfirm';
 import { AntdPrompt } from './AntdPrompt';
 import { AntdDrawer } from './AntdDrawer';

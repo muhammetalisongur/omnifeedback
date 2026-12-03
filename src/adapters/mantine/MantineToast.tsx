@@ -3,7 +3,7 @@
  * Styled with Mantine color variables and design patterns
  */
 
-import { memo, forwardRef, useState, useEffect, useCallback } from 'react';
+import { memo, forwardRef, useState, useEffect, useCallback, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { IAdapterToastProps, FeedbackVariant } from '../types';

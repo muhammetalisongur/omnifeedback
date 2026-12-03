@@ -2,7 +2,7 @@
  * ShadcnAlert - shadcn/ui adapter alert component
  */
 
-import { memo, forwardRef, useState, useEffect } from 'react';
+import { memo, forwardRef, useState, useEffect, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterAlertProps, FeedbackVariant } from '../types';
 

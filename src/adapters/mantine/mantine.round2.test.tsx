@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, type JSX } from 'react';
 import { MantineConfirm } from './MantineConfirm';
 import { MantinePrompt } from './MantinePrompt';
 import { MantineDrawer } from './MantineDrawer';

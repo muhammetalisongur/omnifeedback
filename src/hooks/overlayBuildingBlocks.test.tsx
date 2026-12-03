@@ -6,7 +6,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { useRef } from 'react';
+import { useRef, type JSX } from 'react';
 import * as packageRoot from '../index';
 import { FeedbackProvider } from '../providers/FeedbackProvider';
 import { FeedbackManager } from '../core/FeedbackManager';

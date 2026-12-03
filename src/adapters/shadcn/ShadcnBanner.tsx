@@ -2,7 +2,7 @@
  * ShadcnBanner - shadcn/ui adapter banner component
  */
 
-import { memo, forwardRef, useState, useEffect } from 'react';
+import { memo, forwardRef, useState, useEffect, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterBannerProps } from '../types';
 import type { BannerVariant, IBannerAction } from '../../core/types';

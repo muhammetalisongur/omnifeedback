@@ -3,7 +3,7 @@
  * Chakra UI-specific styling for iOS-style action lists
  */
 
-import { memo, forwardRef, useId, useRef, useCallback } from 'react';
+import { memo, forwardRef, useId, useRef, useCallback, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';

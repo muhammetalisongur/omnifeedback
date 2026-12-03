@@ -3,7 +3,7 @@
  * Pure Tailwind CSS implementation with dark mode support
  */
 
-import { memo, forwardRef, useState, useEffect, useCallback } from 'react';
+import { memo, forwardRef, useState, useEffect, useCallback, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { IAdapterToastProps, FeedbackVariant } from '../types';
