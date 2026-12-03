@@ -108,6 +108,18 @@ function CircleSpinner({ className }: { className?: string }): JSX.Element {
 }
 
 /**
+ * Pulse spinner - a breathing dot with an expanding halo
+ */
+function PulseSpinner({ className }: { className?: string }): JSX.Element {
+  return (
+    <div className={cn('relative flex items-center justify-center', className)}>
+      <div className="absolute inset-0 rounded-full bg-current opacity-30 animate-ping" />
+      <div className="w-1/2 h-1/2 rounded-full bg-current animate-pulse" />
+    </div>
+  );
+}
+
+/**
  * Get spinner component based on type
  */
 const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> = {
@@ -115,7 +127,7 @@ const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> =
   dots: DotsSpinner,
   bars: BarsSpinner,
   ring: CircleSpinner,
-  pulse: DefaultSpinner,
+  pulse: PulseSpinner,
 };
 
 /**
@@ -131,6 +143,11 @@ export const HeadlessLoading = memo(
       variant = 'primary',
       fullscreen = false,
       backdropOpacity = 0.5,
+      blur = false,
+      blurAmount,
+      cancellable = false,
+      cancelText,
+      onCancel,
       status,
       className,
       style,
@@ -162,6 +179,23 @@ export const HeadlessLoading = memo(
         )}
 
         <span className="sr-only">Loading{message ? `: ${message}` : ''}</span>
+
+        {cancellable && onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className={cn(
+              'px-3 py-1.5 text-sm font-medium rounded-md',
+              'border border-gray-300 dark:border-gray-600',
+              'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200',
+              'hover:bg-gray-50 dark:hover:bg-gray-700',
+              'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
+              'transition-colors'
+            )}
+          >
+            {cancelText ?? 'Cancel'}
+          </button>
+        )}
       </div>
     );
 
@@ -176,6 +210,12 @@ export const HeadlessLoading = memo(
           )}
           style={{
             backgroundColor: `rgba(0, 0, 0, ${String(backdropOpacity)})`,
+            ...(blur
+              ? {
+                  backdropFilter: `blur(${blurAmount ?? '4px'})`,
+                  WebkitBackdropFilter: `blur(${blurAmount ?? '4px'})`,
+                }
+              : {}),
             ...style,
           }}
         >

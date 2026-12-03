@@ -3,8 +3,9 @@
  * Pure Tailwind CSS implementation for iOS-style action lists
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
+import { memo, forwardRef, useId, useRef, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
@@ -29,26 +30,20 @@ export const HeadlessActionSheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+
+    // Unique per instance, so two open sheets never share an id
+
+    const titleId = useId();
+
+    const descriptionId = useId();
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
     useFocusTrap(sheetRef, { enabled: isVisible });
     useScrollLock(isVisible);
 
-    // Handle escape key
-    useEffect(() => {
-      if (!isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onSelect(null);
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [isVisible, onSelect]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, true, () => onSelect(null));
 
     const handleBackdropClick = useCallback((): void => {
       onSelect(null);
@@ -68,7 +63,8 @@ export const HeadlessActionSheet = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'action-sheet-title' : undefined}
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descriptionId : undefined}
         data-testid={testId}
         className={cn(
           'fixed inset-0 z-50',
@@ -92,26 +88,27 @@ export const HeadlessActionSheet = memo(
           ref={sheetRef}
           className={cn(
             'absolute bottom-0 left-0 right-0 p-2',
+            'flex flex-col max-h-[85vh]',
             'transition-transform duration-300 ease-out',
             isVisible && !isExiting ? 'translate-y-0' : 'translate-y-full',
             className
           )}
         >
           {/* Actions container */}
-          <div className="bg-white dark:bg-gray-800 rounded-xl overflow-hidden mb-2">
+          <div className="bg-white dark:bg-gray-800 rounded-xl min-h-0 overflow-y-auto overscroll-contain mb-2">
             {/* Header */}
             {(title ?? description) && (
               <div className="px-4 py-3 border-b dark:border-gray-700 text-center">
                 {title && (
                   <h2
-                    id="action-sheet-title"
+                    id={titleId}
                     className="text-sm font-semibold text-gray-500 dark:text-gray-400"
                   >
                     {title}
                   </h2>
                 )}
                 {description && (
-                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{description}</p>
+                  <p id={descriptionId} className="text-xs text-gray-400 dark:text-gray-500 mt-1">{description}</p>
                 )}
               </div>
             )}

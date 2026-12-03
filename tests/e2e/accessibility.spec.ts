@@ -101,10 +101,11 @@ test.describe('Accessibility - Modal', () => {
 
     // aria-labelledby should reference the title element
     const labelledBy = await modal.getAttribute('aria-labelledby');
-    expect(labelledBy).toBe('modal-title');
+    // A unique React useId, so two open modals never share a title id
+    expect(labelledBy).toBeTruthy();
 
     // The referenced element should exist and contain the title
-    const titleElement = modal.locator(`#${labelledBy}`);
+    const titleElement = page.locator(`[id="${labelledBy ?? ''}"]`);
     await expect(titleElement).toBeVisible();
     await expect(titleElement).toContainText('Test Modal');
   });
@@ -210,10 +211,11 @@ test.describe('Accessibility - Confirm', () => {
 
     // aria-describedby should reference the message element
     const describedBy = await confirm.getAttribute('aria-describedby');
-    expect(describedBy).toBe('confirm-message');
+    // The id comes from useId (unique per dialog), so check its shape, not a fixed value
+    expect(describedBy).toMatch(/-message$/);
 
     // The referenced element should contain the message
-    const messageElement = confirm.locator(`#${describedBy}`);
+    const messageElement = confirm.locator(`[id="${String(describedBy)}"]`);
     await expect(messageElement).toBeVisible();
     await expect(messageElement).toContainText('Are you sure you want to proceed?');
   });
@@ -226,9 +228,9 @@ test.describe('Accessibility - Confirm', () => {
 
     // aria-labelledby should reference the title
     const labelledBy = await confirm.getAttribute('aria-labelledby');
-    expect(labelledBy).toBe('confirm-title');
+    expect(labelledBy).toMatch(/-title$/);
 
-    const titleElement = confirm.locator(`#${labelledBy}`);
+    const titleElement = confirm.locator(`[id="${String(labelledBy)}"]`);
     await expect(titleElement).toContainText('Confirm Action');
   });
 

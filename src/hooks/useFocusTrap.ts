@@ -1,6 +1,10 @@
 /**
  * useFocusTrap hook - Traps focus within a container element
- * Essential for modal accessibility - prevents focus from escaping
+ * Essential for modal accessibility - prevents focus from escaping.
+ *
+ * Public building block for custom adapters and custom overlays: traps nest,
+ * and only the newest active trap handles focus and Tab, so an overlay built
+ * with it works over the library's modals, drawers and sheets.
  */
 
 import { useEffect, type RefObject } from 'react';
@@ -103,9 +107,13 @@ export function useFocusTrap(
     const setInitialFocus = (): void => {
       const focusableElements = getFocusableElements(container);
 
-      // Try to focus element matching initialFocus selector
+      // Try to focus element matching initialFocus selector (the container
+      // itself may match, e.g. a panel that should take focus instead of
+      // its first control)
       if (initialFocus) {
-        const target = container.querySelector<HTMLElement>(initialFocus);
+        const target = container.matches(initialFocus)
+          ? container
+          : container.querySelector<HTMLElement>(initialFocus);
         if (target) {
           target.focus();
           return;

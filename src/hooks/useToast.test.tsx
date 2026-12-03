@@ -409,4 +409,59 @@ describe('useToast', () => {
       }).toThrow('useFeedbackContext must be used within a FeedbackProvider');
     });
   });
+
+  describe('onDismiss rule (explicit dismissal only)', () => {
+    it('calls onDismiss once from dismiss(id)', () => {
+      const onDismiss = vi.fn();
+      const { result } = renderHook(() => useToast(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.show({ message: 'x', duration: 0, onDismiss });
+      });
+      act(() => {
+        result.current.dismiss(id);
+        result.current.dismiss(id);
+      });
+
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not call onDismiss on auto-dismiss or dismissAll()', () => {
+      const autoDismissed = vi.fn();
+      const cleared = vi.fn();
+      const { result } = renderHook(() => useToast(), { wrapper: createWrapper() });
+
+      act(() => {
+        result.current.show({ message: 'auto', duration: 1000, onDismiss: autoDismissed });
+        result.current.show({ message: 'kept', duration: 0, onDismiss: cleared });
+      });
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      act(() => {
+        result.current.dismissAll();
+        vi.runAllTimers();
+      });
+
+      expect(autoDismissed).not.toHaveBeenCalled();
+      expect(cleared).not.toHaveBeenCalled();
+    });
+
+    it('does not call onDismiss when promise() clears its loading toast', async () => {
+      const onDismiss = vi.fn();
+      const { result } = renderHook(() => useToast(), { wrapper: createWrapper() });
+
+      await act(async () => {
+        await result.current.promise(Promise.resolve(1), {
+          loading: 'Loading',
+          success: 'Done',
+          error: 'Failed',
+          options: { onDismiss },
+        });
+      });
+
+      expect(onDismiss).not.toHaveBeenCalled();
+    });
+  });
 });

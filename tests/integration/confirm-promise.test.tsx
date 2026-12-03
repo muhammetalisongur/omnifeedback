@@ -14,7 +14,7 @@ import { FeedbackProvider } from '@providers/FeedbackProvider';
 import { FeedbackManager } from '@core/FeedbackManager';
 import { useFeedbackStore } from '@core/FeedbackStore';
 import { useConfirm } from '@hooks/useConfirm';
-import type { IConfirmOptions } from '@core/types';
+import type { IConfirmOptions, IFeedbackItem } from '@core/types';
 
 /**
  * Wrapper component that disables all container rendering
@@ -41,7 +41,7 @@ function createWrapper() {
 /**
  * Helper to extract the first confirm item from the store
  */
-function getFirstConfirmFromStore() {
+function getFirstConfirmFromStore(): IFeedbackItem | undefined {
   const store = useFeedbackStore.getState();
   const confirms = Array.from(store.items.values()).filter(
     (item) => item.type === 'confirm' && item.status !== 'removed'
@@ -85,7 +85,7 @@ describe('Integration: Confirm Promise Flow', () => {
       });
 
       act(() => {
-        result.current.show({ message: 'Store addition test' });
+        void result.current.show({ message: 'Store addition test' });
       });
 
       const confirm = getFirstConfirmFromStore();
@@ -99,7 +99,7 @@ describe('Integration: Confirm Promise Flow', () => {
       });
 
       act(() => {
-        result.current.show({
+        void result.current.show({
           message: 'Do you want to proceed?',
           title: 'Confirmation Required',
         });
@@ -121,7 +121,7 @@ describe('Integration: Confirm Promise Flow', () => {
 
       let resolved = false;
       act(() => {
-        result.current.show({ message: 'Pending test' }).then(() => {
+        void result.current.show({ message: 'Pending test' }).then(() => {
           resolved = true;
         });
       });
@@ -149,7 +149,7 @@ describe('Integration: Confirm Promise Flow', () => {
       const options = confirm?.options as IConfirmOptions;
 
       act(() => {
-        options.onConfirm();
+        void options.onConfirm();
       });
 
       // Wait for exit animation to complete
@@ -161,20 +161,20 @@ describe('Integration: Confirm Promise Flow', () => {
       expect(resolvedValue).toBe(true);
     });
 
-    it('should remove the confirm from the store after confirming', async () => {
+    it('should remove the confirm from the store after confirming', () => {
       const { result } = renderHook(() => useConfirm(), {
         wrapper: createWrapper(),
       });
 
       act(() => {
-        result.current.show({ message: 'Cleanup after confirm' });
+        void result.current.show({ message: 'Cleanup after confirm' });
       });
 
       const confirm = getFirstConfirmFromStore();
       const options = confirm?.options as IConfirmOptions;
 
       act(() => {
-        options.onConfirm();
+        void options.onConfirm();
       });
 
       // Wait for exit animation
@@ -189,7 +189,7 @@ describe('Integration: Confirm Promise Flow', () => {
       expect(remainingConfirms).toHaveLength(0);
     });
 
-    it('should emit correct events when confirmed', async () => {
+    it('should emit correct events when confirmed', () => {
       const manager = FeedbackManager.getInstance();
       const statusHandler = vi.fn();
       const removedHandler = vi.fn();
@@ -201,14 +201,14 @@ describe('Integration: Confirm Promise Flow', () => {
       });
 
       act(() => {
-        result.current.show({ message: 'Event emission test' });
+        void result.current.show({ message: 'Event emission test' });
       });
 
       const confirm = getFirstConfirmFromStore();
       const options = confirm?.options as IConfirmOptions;
 
       act(() => {
-        options.onConfirm();
+        void options.onConfirm();
       });
 
       // Verify exiting status change was emitted
@@ -255,13 +255,13 @@ describe('Integration: Confirm Promise Flow', () => {
       expect(resolvedValue).toBe(false);
     });
 
-    it('should remove the confirm from the store after cancelling', async () => {
+    it('should remove the confirm from the store after cancelling', () => {
       const { result } = renderHook(() => useConfirm(), {
         wrapper: createWrapper(),
       });
 
       act(() => {
-        result.current.show({ message: 'Cleanup after cancel' });
+        void result.current.show({ message: 'Cleanup after cancel' });
       });
 
       const confirm = getFirstConfirmFromStore();
@@ -292,7 +292,7 @@ describe('Integration: Confirm Promise Flow', () => {
       });
 
       act(() => {
-        result.current.danger('This will permanently delete your data.');
+        void result.current.danger('This will permanently delete your data.');
       });
 
       const confirm = getFirstConfirmFromStore();
@@ -308,7 +308,7 @@ describe('Integration: Confirm Promise Flow', () => {
       });
 
       act(() => {
-        result.current.danger('Delete all records?');
+        void result.current.danger('Delete all records?');
       });
 
       const confirm = getFirstConfirmFromStore();
@@ -324,7 +324,7 @@ describe('Integration: Confirm Promise Flow', () => {
       });
 
       act(() => {
-        result.current.danger('Remove this user permanently?', {
+        void result.current.danger('Remove this user permanently?', {
           title: 'Remove User',
           confirmText: 'Yes, Remove',
           cancelText: 'Keep User',
@@ -354,7 +354,7 @@ describe('Integration: Confirm Promise Flow', () => {
       const options = confirm?.options as IConfirmOptions;
 
       act(() => {
-        options.onConfirm();
+        void options.onConfirm();
       });
 
       act(() => {
@@ -409,7 +409,7 @@ describe('Integration: Confirm Promise Flow', () => {
       let options = confirm?.options as IConfirmOptions;
 
       act(() => {
-        options.onConfirm();
+        void options.onConfirm();
       });
 
       act(() => {
@@ -446,7 +446,7 @@ describe('Integration: Confirm Promise Flow', () => {
       });
 
       act(() => {
-        result.current.show({ message: 'Close test' });
+        void result.current.show({ message: 'Close test' });
       });
 
       const confirm = getFirstConfirmFromStore();

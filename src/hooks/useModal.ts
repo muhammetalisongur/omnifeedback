@@ -116,10 +116,7 @@ export function useModal(): IUseModalReturn {
       const modal = manager.get(id);
 
       if (modal && modal.type === 'modal') {
-        // Call onClose callback before removing
-        const options = modal.options as IModalOptions;
-        options.onClose?.();
-
+        // The manager calls onClose once, whatever removes the modal
         manager.remove(id);
       }
     },
@@ -130,7 +127,7 @@ export function useModal(): IUseModalReturn {
    * Close all open modals
    */
   const closeAll = useCallback((): void => {
-    // Close each modal to trigger onClose callbacks
+    // Each removal calls that modal's onClose once
     openModals.forEach((id) => close(id));
   }, [openModals, close]);
 

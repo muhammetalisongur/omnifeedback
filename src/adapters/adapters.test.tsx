@@ -15,8 +15,17 @@ import { mantineAdapter } from './mantine';
 import { chakraAdapter } from './chakra';
 import { muiAdapter } from './mui';
 import { antdAdapter } from './antd';
+import { HeadlessToastContainer, HeadlessConnection } from './headless';
+import { ShadcnToastContainer, ShadcnConnection } from './shadcn';
+import { MantineToastContainer, MantineConnection } from './mantine';
+import { ChakraToastContainer, ChakraConnection } from './chakra';
+import { MuiToastContainer, MuiConnection } from './mui';
+import { AntdToastContainer, AntdConnection } from './antd';
+import type { ComponentType } from 'react';
 import type {
   IFeedbackAdapter,
+  IAdapterToastContainerProps,
+  IAdapterConnectionProps,
   FeedbackVariant,
   ProgressVariant,
   SkeletonShape,
@@ -42,7 +51,6 @@ const ADAPTERS: [string, IFeedbackAdapter][] = [
 
 const COMPONENT_KEYS = [
   'ToastComponent',
-  'ToastContainerComponent',
   'BannerComponent',
   'ModalComponent',
   'ConfirmComponent',
@@ -56,8 +64,31 @@ const COMPONENT_KEYS = [
   'ProgressComponent',
   'SkeletonComponent',
   'ResultComponent',
-  'ConnectionComponent',
 ] as const;
+
+/** Theme components outside the adapter contract, usable standalone */
+interface IStandaloneComponents {
+  ToastContainer: ComponentType<IAdapterToastContainerProps>;
+  Connection: ComponentType<IAdapterConnectionProps>;
+}
+
+const STANDALONE = new Map<IFeedbackAdapter, IStandaloneComponents>([
+  [headlessAdapter, { ToastContainer: HeadlessToastContainer, Connection: HeadlessConnection }],
+  [shadcnAdapter, { ToastContainer: ShadcnToastContainer, Connection: ShadcnConnection }],
+  [mantineAdapter, { ToastContainer: MantineToastContainer, Connection: MantineConnection }],
+  [chakraAdapter, { ToastContainer: ChakraToastContainer, Connection: ChakraConnection }],
+  [muiAdapter, { ToastContainer: MuiToastContainer, Connection: MuiConnection }],
+  [antdAdapter, { ToastContainer: AntdToastContainer, Connection: AntdConnection }],
+]);
+
+/** The standalone theme components that belong to an adapter */
+function standalone(adapter: IFeedbackAdapter): IStandaloneComponents {
+  const components = STANDALONE.get(adapter);
+  if (!components) {
+    throw new Error(`no standalone components for ${adapter.name}`);
+  }
+  return components;
+}
 
 const FEEDBACK_VARIANTS: FeedbackVariant[] = ['default', 'success', 'error', 'warning', 'info'];
 const BANNER_VARIANTS: BannerVariant[] = ['default', 'info', 'success', 'warning', 'error', 'announcement'];
@@ -86,8 +117,13 @@ describe.each(ADAPTERS)('%s adapter', (name, adapter) => {
     for (const key of COMPONENT_KEYS) {
       expect(adapter[key], key).toBeTruthy();
     }
+    // Components the library never renders are not part of the contract
+    expect(adapter).not.toHaveProperty('ToastContainerComponent');
+    expect(adapter).not.toHaveProperty('ConnectionComponent');
     expect(typeof adapter.injectStyles).toBe('function');
-    expect(adapter.animations.duration).toBeGreaterThan(0);
+    // Fields the library never read were removed before 0.1.0
+    expect(adapter).not.toHaveProperty('isDarkMode');
+    expect(adapter).not.toHaveProperty('animations');
   });
 
   it('injects its styles once and is safe to call again', () => {
@@ -116,7 +152,8 @@ describe.each(ADAPTERS)('%s adapter', (name, adapter) => {
     });
 
     it('renders the toast container with children', () => {
-      const { ToastContainerComponent } = adapter;
+      // Deprecated and optional in the contract; every built-in theme still has it
+      const ToastContainerComponent = standalone(adapter).ToastContainer;
       render(
         <ToastContainerComponent position="top-right" gap={8}>
           <span>child toast</span>
@@ -442,7 +479,7 @@ describe.each(ADAPTERS)('%s adapter', (name, adapter) => {
   describe('Connection', () => {
     it('renders the offline message', () => {
       vi.useFakeTimers();
-      const { ConnectionComponent } = adapter;
+      const ConnectionComponent = standalone(adapter).Connection;
       render(
         <ConnectionComponent
           isOnline={false}
@@ -500,8 +537,8 @@ describe.each(ADAPTERS)('%s adapter: optional props and states', (_name, adapter
       LoadingComponent,
       ProgressComponent,
       ResultComponent,
-      ConnectionComponent,
     } = adapter;
+    const ConnectionComponent = standalone(adapter).Connection;
     const { container } = render(
       <>
         <ToastComponent message="m" variant="success" dismissible title="T" status={status} />
@@ -654,7 +691,8 @@ describe.each(ADAPTERS)('%s adapter: optional props and states', (_name, adapter
     });
 
     it.each(TOAST_POSITIONS)('lays out a stacked container at %s', (position) => {
-      const { ToastContainerComponent } = adapter;
+      // Deprecated and optional in the contract; every built-in theme still has it
+      const ToastContainerComponent = standalone(adapter).ToastContainer;
       const { container } = render(
         <ToastContainerComponent position={position} gap={4} stacked expandOnHover>
           <span>a</span>
@@ -723,7 +761,7 @@ describe.each(ADAPTERS)('%s adapter: optional props and states', (_name, adapter
           variant={variant}
           position={variant === 'info' ? 'bottom' : 'top'}
           dismissible
-          action={{ label: 'Learn more', onClick }}
+          actions={[{ label: 'Learn more', onClick }]}
           onDismiss={onDismiss}
           status="visible"
         />
@@ -1108,7 +1146,7 @@ describe.each(ADAPTERS)('%s adapter: optional props and states', (_name, adapter
   describe('Connection', () => {
     it('switches between offline and online', () => {
       vi.useFakeTimers();
-      const { ConnectionComponent } = adapter;
+      const ConnectionComponent = standalone(adapter).Connection;
       const props = { offlineMessage: 'Offline now', onlineMessage: 'Online again', showIndicator: true, status: 'visible' as const };
       const { rerender } = render(<ConnectionComponent isOnline={false} {...props} />);
       act(() => {

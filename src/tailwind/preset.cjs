@@ -87,6 +87,12 @@ const theme = {
         '0%': { backgroundPosition: '-200% 0' },
         '100%': { backgroundPosition: '200% 0' },
       },
+      // Wave animation for the built-in Skeleton (highlight band sweeps
+      // left to right over a 200%-wide gradient)
+      'skeleton-wave': {
+        '0%': { backgroundPosition: '200% 0' },
+        '100%': { backgroundPosition: '-100% 0' },
+      },
       // Progress bar indeterminate animation
       'progress-indeterminate': {
         '0%': { transform: 'translateX(-100%)' },
@@ -126,6 +132,7 @@ const theme = {
       spin: 'spin 1s linear infinite',
       pulse: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
       shimmer: 'shimmer 2s infinite',
+      'skeleton-wave': 'skeleton-wave 1.5s ease-in-out infinite',
       'progress-indeterminate': 'progress-indeterminate 1.5s ease-in-out infinite',
       'bounce-in': 'bounce-in 0.5s ease-out',
       indeterminate: 'indeterminate 1.5s ease-in-out infinite',
@@ -138,18 +145,30 @@ const theme = {
     backgroundSize: {
       striped: '1rem 1rem',
     },
+    // Same scale as Z_INDEX in src/utils/constants.ts (a test keeps them
+    // equal). Low to high: banner < drawer < sheet < modal < popconfirm
+    // < confirm = prompt < result < loading < toast, 100 apart.
     zIndex: {
-      toast: '9999',
-      modal: '10000',
-      'modal-backdrop': '9998',
-      loading: '10001',
-      drawer: '9997',
-      popconfirm: '9996',
-      banner: '9995',
-      sheet: '9997',
+      banner: '9000',
+      drawer: '9100',
+      sheet: '9200',
+      'modal-backdrop': '9299',
+      modal: '9300',
+      popconfirm: '9400',
+      confirm: '9500',
+      prompt: '9500',
+      result: '9600',
+      loading: '9700',
+      toast: '9800',
+    },
+    // Named, because tailwindcss-animate also claims duration-*/ease-*:
+    // arbitrary values like duration-[225ms] are ambiguous and emit nothing
+    transitionDuration: {
+      225: '225ms',
     },
     transitionTimingFunction: {
-      'ease-out-back': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      'out-back': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      'in-out-back': 'cubic-bezier(0.68, -0.55, 0.265, 1.55)',
     },
   },
 };

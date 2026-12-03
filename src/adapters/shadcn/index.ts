@@ -1,16 +1,15 @@
 /**
  * shadcn/ui adapter exports
- * Provides components styled with shadcn/ui design language
  *
- * This adapter uses Radix UI primitives with Tailwind CSS styling
- * following the shadcn/ui patterns.
+ * Components written with Tailwind CSS in the shadcn/ui design language.
+ * They do not use shadcn/ui or Radix UI themselves; colors come from the
+ * --of-* CSS variables mapped to shadcn's tokens (bg-primary, border, …).
  */
 
 import type { IFeedbackAdapter } from '../types';
 
 // Component imports
 import { ShadcnToast } from './ShadcnToast';
-import { ShadcnToastContainer } from './ShadcnToastContainer';
 import { ShadcnModal } from './ShadcnModal';
 import { ShadcnLoading } from './ShadcnLoading';
 import { ShadcnAlert } from './ShadcnAlert';
@@ -24,11 +23,9 @@ import { ShadcnResult } from './ShadcnResult';
 import { ShadcnPrompt } from './ShadcnPrompt';
 import { ShadcnSheet } from './ShadcnSheet';
 import { ShadcnActionSheet } from './ShadcnActionSheet';
-import { ShadcnConnection } from './ShadcnConnection';
 
 /**
- * shadcn/ui adapter implementation
- * Uses Radix UI primitives with Tailwind CSS
+ * shadcn/ui adapter implementation (Tailwind CSS, shadcn/ui look)
  */
 export const shadcnAdapter: IFeedbackAdapter = {
   name: 'shadcn',
@@ -36,7 +33,6 @@ export const shadcnAdapter: IFeedbackAdapter = {
 
   // Notification Components
   ToastComponent: ShadcnToast,
-  ToastContainerComponent: ShadcnToastContainer,
   BannerComponent: ShadcnBanner,
 
   // Dialog Components
@@ -58,61 +54,13 @@ export const shadcnAdapter: IFeedbackAdapter = {
   ResultComponent: ShadcnResult,
 
   // Status Components
-  ConnectionComponent: ShadcnConnection,
 
   // Utility Functions
-  isDarkMode: () => {
-    if (typeof document === 'undefined') {return false;}
-    return document.documentElement.classList.contains('dark');
-  },
 
-  injectStyles: () => {
-    if (typeof document === 'undefined') {return;}
-
-    const styleId = 'omnifeedback-shadcn-styles';
-    if (document.getElementById(styleId)) {return;}
-
-    const style = document.createElement('style');
-    style.id = styleId;
-    style.textContent = `
-      /* shadcn/ui animation keyframes */
-      @keyframes accordion-down {
-        from { height: 0; }
-        to { height: var(--radix-accordion-content-height); }
-      }
-
-      @keyframes accordion-up {
-        from { height: var(--radix-accordion-content-height); }
-        to { height: 0; }
-      }
-
-      @keyframes indeterminate {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(200%); }
-      }
-
-      .animate-accordion-down {
-        animation: accordion-down 0.2s ease-out;
-      }
-
-      .animate-accordion-up {
-        animation: accordion-up 0.2s ease-out;
-      }
-
-      .animate-indeterminate {
-        animation: indeterminate 1.5s ease-in-out infinite;
-      }
-    `;
-    document.head.appendChild(style);
-  },
-
-  animations: {
-    enter: 'animate-in slide-in-from-right fade-in',
-    exit: 'animate-out slide-out-to-right fade-out',
-    duration: 200,
-  },
+  // Every class the components use ships in styles.css (and the Tailwind
+  // preset), so there is nothing to inject
+  injectStyles: () => undefined,
 };
-
 
 // Re-export individual components for customization
 export { ShadcnToast } from './ShadcnToast';

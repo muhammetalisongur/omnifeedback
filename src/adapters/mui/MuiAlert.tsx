@@ -23,6 +23,17 @@ const variantStyles = {
 };
 
 /**
+ * MUI "filled" alert: solid variant background, white text
+ */
+const filledStyles = {
+  default: 'bg-gray-700 border-gray-700 text-white',
+  success: 'bg-green-600 border-green-600 text-white',
+  error: 'bg-red-600 border-red-600 text-white',
+  warning: 'bg-orange-500 border-orange-500 text-white',
+  info: 'bg-blue-600 border-blue-600 text-white',
+};
+
+/**
  * Icon colors for different variants
  */
 const iconColors = {
@@ -76,6 +87,8 @@ export const MuiAlert = memo(
       actions,
       status,
       onRequestDismiss,
+      bordered = true,
+      filled = false,
       className,
       style,
       testId,
@@ -103,17 +116,18 @@ export const MuiAlert = memo(
         data-testid={testId}
         className={cn(
           // MUI Alert styling
-          'relative rounded border p-4',
+          'relative rounded p-4',
+          bordered ? 'border' : 'border-0',
           'transition-all duration-225',
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2',
-          variantStyles[variant],
+          filled ? filledStyles[variant] : variantStyles[variant],
           className
         )}
         style={style}
       >
         <div className="flex">
           {!hideIcon && displayIcon && (
-            <div className={cn('flex-shrink-0 mr-3', iconColors[variant])}>
+            <div className={cn('flex-shrink-0 mr-3', filled ? 'text-white' : iconColors[variant])}>
               {displayIcon}
             </div>
           )}

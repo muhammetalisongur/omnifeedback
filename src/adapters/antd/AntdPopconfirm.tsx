@@ -1,10 +1,12 @@
 /**
  * AntdPopconfirm - Ant Design adapter popconfirm component
- * Implements Ant Design Popconfirm with proper positioning
+ * Tailwind popover styled after the Ant Design Popconfirm
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import type { IAdapterPopconfirmProps, PopconfirmPlacement } from '../types';
 
 /**
@@ -13,9 +15,9 @@ import type { IAdapterPopconfirmProps, PopconfirmPlacement } from '../types';
 function calculatePosition(
   triggerRect: DOMRect,
   popoverRect: DOMRect,
-  placement: PopconfirmPlacement
+  placement: PopconfirmPlacement,
+  offset: number
 ): { top: number; left: number } {
-  const offset = 12;
 
   switch (placement) {
     case 'top':
@@ -83,6 +85,58 @@ function calculatePosition(
   }
 }
 
+/** Viewport margin kept around the popover */
+const VIEWPORT_MARGIN = 8;
+
+type PopconfirmSide = 'top' | 'bottom' | 'left' | 'right';
+
+/**
+ * Main side of a placement ('top-start' -> 'top')
+ */
+function getSide(placement: PopconfirmPlacement): PopconfirmSide {
+  return placement.split('-')[0] as PopconfirmSide;
+}
+
+/**
+ * Same placement on the opposite side ('top-start' -> 'bottom-start')
+ */
+function flipPlacement(placement: PopconfirmPlacement): PopconfirmPlacement {
+  const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+  const side = getSide(placement);
+  return placement.replace(side, opposite[side]) as PopconfirmPlacement;
+}
+
+/**
+ * Whether a position overflows the viewport on the placement's main axis
+ */
+function overflowsMainAxis(
+  position: { top: number; left: number },
+  popoverRect: DOMRect,
+  placement: PopconfirmPlacement
+): boolean {
+  const side = getSide(placement);
+  if (side === 'top') {
+    return position.top < VIEWPORT_MARGIN;
+  }
+  if (side === 'bottom') {
+    return position.top + popoverRect.height > window.innerHeight - VIEWPORT_MARGIN;
+  }
+  if (side === 'left') {
+    return position.left < VIEWPORT_MARGIN;
+  }
+  return position.left + popoverRect.width > window.innerWidth - VIEWPORT_MARGIN;
+}
+
+/**
+ * Arrow position per side; the arrow points at the trigger
+ */
+const arrowStyles: Record<PopconfirmSide, string> = {
+  top: 'bottom-[-5px] left-1/2 -translate-x-1/2 border-r border-b',
+  bottom: 'top-[-5px] left-1/2 -translate-x-1/2 border-l border-t',
+  left: 'right-[-5px] top-1/2 -translate-y-1/2 border-t border-r',
+  right: 'left-[-5px] top-1/2 -translate-y-1/2 border-b border-l',
+};
+
 /**
  * Default warning icon (Ant Design style)
  */
@@ -109,6 +163,9 @@ export const AntdPopconfirm = memo(
       triggerRef,
       onConfirm,
       onCancel,
+      showArrow = true,
+      offset = 8,
+      closeOnClickOutside = true,
       status,
       className,
       style,
@@ -117,8 +174,10 @@ export const AntdPopconfirm = memo(
 
     const [loading, setLoading] = useState(false);
     const [position, setPosition] = useState({ top: 0, left: 0 });
+    const [actualPlacement, setActualPlacement] = useState<PopconfirmPlacement>(placement);
     const popoverRef = useRef<HTMLDivElement>(null);
-    const confirmButtonRef = useRef<HTMLButtonElement>(null);
+    const titleId = useId();
+    const messageId = useId();
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
@@ -132,22 +191,34 @@ export const AntdPopconfirm = memo(
       const updatePosition = (): void => {
         const triggerRect = triggerElement.getBoundingClientRect();
         const popoverRect = popoverElement.getBoundingClientRect();
-        const newPosition = calculatePosition(triggerRect, popoverRect, placement);
+        let usedPlacement = placement;
+        let newPosition = calculatePosition(triggerRect, popoverRect, placement, offset);
+
+        // Flip to the opposite side when the requested side has no room
+        if (overflowsMainAxis(newPosition, popoverRect, placement)) {
+          const flipped = flipPlacement(placement);
+          const flippedPosition = calculatePosition(triggerRect, popoverRect, flipped, offset);
+          if (!overflowsMainAxis(flippedPosition, popoverRect, flipped)) {
+            usedPlacement = flipped;
+            newPosition = flippedPosition;
+          }
+        }
 
         // Keep within viewport
         const viewportWidth = window.innerWidth;
         const viewportHeight = window.innerHeight;
 
         newPosition.left = Math.max(
-          8,
-          Math.min(newPosition.left, viewportWidth - popoverRect.width - 8)
+          VIEWPORT_MARGIN,
+          Math.min(newPosition.left, viewportWidth - popoverRect.width - VIEWPORT_MARGIN)
         );
         newPosition.top = Math.max(
-          8,
-          Math.min(newPosition.top, viewportHeight - popoverRect.height - 8)
+          VIEWPORT_MARGIN,
+          Math.min(newPosition.top, viewportHeight - popoverRect.height - VIEWPORT_MARGIN)
         );
 
         setPosition(newPosition);
+        setActualPlacement(usedPlacement);
       };
 
       updatePosition();
@@ -158,29 +229,43 @@ export const AntdPopconfirm = memo(
         window.removeEventListener('resize', updatePosition);
         window.removeEventListener('scroll', updatePosition, true);
       };
-    }, [isVisible, triggerRef, placement]);
+    }, [isVisible, triggerRef, placement, offset]);
 
-    // Focus confirm button
-    useEffect((): void => {
-      if (isVisible) {
-        confirmButtonRef.current?.focus();
-      }
-    }, [isVisible]);
-
-    // Handle escape key
+    // Cancel on a mousedown outside the popover and its trigger
     useEffect((): (() => void) | undefined => {
-      if (!isVisible) {return undefined;}
+      if (!isVisible || !closeOnClickOutside) {return undefined;}
 
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
-        }
+      const handleMouseDown = (e: MouseEvent): void => {
+        const target = e.target;
+        if (!(target instanceof Node)) {return;}
+        const insidePopover = popoverRef.current?.contains(target) ?? false;
+        const onTrigger = triggerRef.current?.contains(target) ?? false;
+        if (insidePopover || onTrigger) {return;}
+        onCancel();
       };
 
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [isVisible, onCancel]);
+      document.addEventListener('mousedown', handleMouseDown);
+      return (): void => { document.removeEventListener('mousedown', handleMouseDown); };
+    }, [isVisible, closeOnClickOutside, onCancel, triggerRef]);
+
+    // Trap focus in the popover, starting on the confirm button
+    useFocusTrap(popoverRef, {
+      enabled: isVisible,
+      initialFocus: '[data-antd-popconfirm-confirm]',
+      returnFocus: false,
+    });
+
+    // Give focus back to the trigger once the popover closes
+    useEffect((): (() => void) | undefined => {
+      if (!isVisible) {return undefined;}
+      const trigger = triggerRef.current;
+      return (): void => {
+        trigger?.focus();
+      };
+    }, [isVisible, triggerRef]);
+
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
       setLoading(true);
@@ -198,8 +283,8 @@ export const AntdPopconfirm = memo(
         ref={ref}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby={title ? 'antd-popconfirm-title' : undefined}
-        aria-describedby="antd-popconfirm-message"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={messageId}
         data-testid={testId}
         className={cn(
           'of-antd-popconfirm-wrapper',
@@ -214,15 +299,27 @@ export const AntdPopconfirm = memo(
       >
         <div
           ref={popoverRef}
+          data-placement={actualPlacement}
           className={cn(
             'of-antd-popconfirm',
-            'bg-white rounded-lg shadow-lg border border-gray-200',
+            'relative bg-white rounded-lg shadow-lg border border-gray-200 dark:bg-[#1f1f1f] dark:border-[#424242]',
             'p-3 min-w-[180px] max-w-[280px]',
             'transition-transform duration-150',
             isVisible && !isExiting ? 'scale-100' : 'scale-95',
             className
           )}
         >
+          {showArrow && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'of-antd-popconfirm-arrow',
+                'absolute w-2.5 h-2.5 rotate-45 bg-white border-gray-200 dark:bg-[#1f1f1f] dark:border-[#424242]',
+                arrowStyles[getSide(actualPlacement)]
+              )}
+            />
+          )}
+
           <div className="of-antd-popconfirm-inner flex gap-2">
             {displayIcon && (
               <span className="of-antd-popconfirm-icon flex-shrink-0 mt-0.5">
@@ -233,15 +330,15 @@ export const AntdPopconfirm = memo(
             <div className="of-antd-popconfirm-message flex-1">
               {title && (
                 <h4
-                  id="antd-popconfirm-title"
-                  className="of-antd-popconfirm-title text-sm font-medium text-gray-900 mb-1"
+                  id={titleId}
+                  className="of-antd-popconfirm-title text-sm font-medium text-gray-900 dark:text-white/85 mb-1"
                 >
                   {title}
                 </h4>
               )}
               <p
-                id="antd-popconfirm-message"
-                className="of-antd-popconfirm-description text-sm text-gray-500"
+                id={messageId}
+                className="of-antd-popconfirm-description text-sm text-gray-500 dark:text-white/45"
               >
                 {message}
               </p>
@@ -254,9 +351,9 @@ export const AntdPopconfirm = memo(
                   className={cn(
                     'of-antd-btn of-antd-btn-sm',
                     'px-2 py-1 text-xs rounded',
-                    'border border-gray-300',
-                    'text-gray-700 bg-white',
-                    'hover:text-blue-500 hover:border-blue-500',
+                    'border border-gray-300 dark:border-[#424242]',
+                    'text-gray-700 bg-white dark:text-white/85 dark:bg-transparent',
+                    'hover:text-blue-500 hover:border-blue-500 dark:hover:text-[#3c89e8] dark:hover:border-[#3c89e8]',
                     'transition-colors disabled:opacity-50'
                   )}
                 >
@@ -264,7 +361,7 @@ export const AntdPopconfirm = memo(
                 </button>
 
                 <button
-                  ref={confirmButtonRef}
+                  data-antd-popconfirm-confirm=""
                   type="button"
                   onClick={(): void => { void handleConfirm(); }}
                   disabled={loading}
@@ -273,8 +370,8 @@ export const AntdPopconfirm = memo(
                     'px-2 py-1 text-xs font-medium rounded',
                     'transition-colors disabled:opacity-50',
                     confirmVariant === 'danger'
-                      ? 'bg-red-500 text-white hover:bg-red-600'
-                      : 'bg-blue-500 text-white hover:bg-blue-600'
+                      ? 'bg-red-500 text-white hover:bg-red-600 dark:bg-[#dc4446] dark:hover:bg-[#e86e6b]'
+                      : 'bg-blue-500 text-white hover:bg-blue-600 dark:bg-[#1668dc] dark:hover:bg-[#3c89e8]'
                   )}
                 >
                   {loading ? '...' : confirmText}

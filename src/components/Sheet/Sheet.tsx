@@ -11,9 +11,12 @@ import {
   useRef,
   useCallback,
   useMemo,
+  useId,
 } from 'react';
 import type React from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
+import { Z_INDEX } from '../../utils/constants';
 import { useDrag } from '../../hooks/useDrag';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
@@ -105,6 +108,9 @@ export const Sheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+    // Title id for aria-labelledby, unique per instance so two open sheets
+    // never share it (even with the same testId)
+    const titleId = useId();
     const contentRef = useRef<HTMLDivElement>(null);
     const [currentSnapIndex, setCurrentSnapIndex] = useState(defaultSnapPoint);
     const [isAnimating, setIsAnimating] = useState(false);
@@ -245,20 +251,8 @@ export const Sheet = memo(
       }
     }, [status]);
 
-    // ESC key handler
-    useEffect(() => {
-      if (!closeOnEscape || !isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [closeOnEscape, isVisible, onRequestClose]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     // Backdrop click handler
     const handleBackdropClick = useCallback(
@@ -275,8 +269,8 @@ export const Sheet = memo(
         ref={ref}
         data-testid={testId}
         data-status={status}
-        className="fixed inset-0 z-50"
-        style={style}
+        className="fixed inset-0"
+        style={{ zIndex: Z_INDEX.SHEET, ...style }}
       >
         {/* Backdrop */}
         <div
@@ -296,7 +290,7 @@ export const Sheet = memo(
           ref={sheetRef}
           role="dialog"
           aria-modal="true"
-          aria-labelledby={title && testId ? `${testId}-title` : undefined}
+          aria-labelledby={title ? titleId : undefined}
           data-testid={testId ? `${testId}-panel` : undefined}
           className={cn(
             'fixed bottom-0 left-0 right-0',
@@ -329,7 +323,7 @@ export const Sheet = memo(
               data-testid={testId ? `${testId}-header` : undefined}
             >
               <h2
-                id={testId ? `${testId}-title` : undefined}
+                id={titleId}
                 className="text-lg font-semibold text-gray-900 dark:text-gray-100 text-center"
                 data-testid={testId ? `${testId}-title-text` : undefined}
               >

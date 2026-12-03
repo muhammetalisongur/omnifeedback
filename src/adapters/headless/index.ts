@@ -9,7 +9,6 @@ import type { IFeedbackAdapter } from '../types';
 
 // Component imports
 import { HeadlessToast } from './HeadlessToast';
-import { HeadlessToastContainer } from './HeadlessToastContainer';
 import { HeadlessModal } from './HeadlessModal';
 import { HeadlessLoading } from './HeadlessLoading';
 import { HeadlessAlert } from './HeadlessAlert';
@@ -23,7 +22,6 @@ import { HeadlessResult } from './HeadlessResult';
 import { HeadlessPrompt } from './HeadlessPrompt';
 import { HeadlessSheet } from './HeadlessSheet';
 import { HeadlessActionSheet } from './HeadlessActionSheet';
-import { HeadlessConnection } from './HeadlessConnection';
 
 /**
  * Headless adapter implementation
@@ -35,7 +33,6 @@ export const headlessAdapter: IFeedbackAdapter = {
 
   // Notification Components
   ToastComponent: HeadlessToast,
-  ToastContainerComponent: HeadlessToastContainer,
   BannerComponent: HeadlessBanner,
 
   // Dialog Components
@@ -57,17 +54,12 @@ export const headlessAdapter: IFeedbackAdapter = {
   ResultComponent: HeadlessResult,
 
   // Status Components
-  ConnectionComponent: HeadlessConnection,
 
   // Utility Functions
-  isDarkMode: () => {
-    if (typeof document === 'undefined') {return false;}
-    return (
-      document.documentElement.classList.contains('dark') ||
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    );
-  },
 
+  // The preset (and the shipped stylesheet) defines every animate-* class
+  // these components use. Only the skeleton wave needs more: the preset's
+  // `animate-shimmer` moves the background, this rule adds the highlight band.
   injectStyles: () => {
     if (typeof document === 'undefined') {return;}
 
@@ -77,20 +69,9 @@ export const headlessAdapter: IFeedbackAdapter = {
     const style = document.createElement('style');
     style.id = styleId;
     style.textContent = `
-      /* Indeterminate progress animation */
-      @keyframes indeterminate {
-        0% { transform: translateX(-100%); }
-        100% { transform: translateX(200%); }
-      }
-
-      /* Shimmer animation for skeletons */
       @keyframes shimmer {
         0% { background-position: -200% 0; }
         100% { background-position: 200% 0; }
-      }
-
-      .animate-indeterminate {
-        animation: indeterminate 1.5s ease-in-out infinite;
       }
 
       .animate-shimmer {
@@ -106,14 +87,7 @@ export const headlessAdapter: IFeedbackAdapter = {
     `;
     document.head.appendChild(style);
   },
-
-  animations: {
-    enter: 'animate-slide-in-right',
-    exit: 'animate-slide-out-right',
-    duration: 200,
-  },
 };
-
 
 // Re-export individual components for customization
 export { HeadlessToast } from './HeadlessToast';

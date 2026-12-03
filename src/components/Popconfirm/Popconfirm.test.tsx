@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { Popconfirm } from './Popconfirm';
 import type { FeedbackStatus } from '../../core/types';
 
@@ -177,6 +177,73 @@ describe('Popconfirm', () => {
       fireEvent.keyDown(document, { key: 'Escape' });
 
       expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('Focus', () => {
+    function attachedTrigger(): HTMLButtonElement {
+      const trigger = document.createElement('button');
+      trigger.textContent = 'Delete';
+      document.body.appendChild(trigger);
+      return trigger;
+    }
+
+    function flushFrames(): void {
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+    }
+
+    it('focuses the confirm button when shown', () => {
+      const trigger = attachedTrigger();
+      trigger.focus();
+      render(<Popconfirm {...defaultProps} target={trigger} status="entering" testId="popconfirm" />);
+      flushFrames();
+      expect(document.activeElement).toBe(screen.getByTestId('popconfirm-confirm'));
+      trigger.remove();
+    });
+
+    it('returns focus to the trigger when it closes', () => {
+      const trigger = attachedTrigger();
+      trigger.focus();
+      const { rerender } = render(<Popconfirm {...defaultProps} target={trigger} testId="popconfirm" />);
+      flushFrames();
+      expect(document.activeElement).toBe(screen.getByTestId('popconfirm-confirm'));
+      rerender(<Popconfirm {...defaultProps} target={trigger} status="exiting" testId="popconfirm" />);
+      expect(document.activeElement).toBe(trigger);
+      trigger.remove();
+    });
+
+    it('returns focus to the trigger when it unmounts', () => {
+      const trigger = attachedTrigger();
+      const { unmount } = render(<Popconfirm {...defaultProps} target={trigger} testId="popconfirm" />);
+      flushFrames();
+      unmount();
+      expect(document.activeElement).toBe(trigger);
+      trigger.remove();
+    });
+
+    it('leaves focus alone when the user already moved it elsewhere', () => {
+      const trigger = attachedTrigger();
+      const other = document.createElement('input');
+      document.body.appendChild(other);
+      const { rerender } = render(<Popconfirm {...defaultProps} target={trigger} testId="popconfirm" />);
+      flushFrames();
+      other.focus();
+      rerender(<Popconfirm {...defaultProps} target={trigger} status="exiting" testId="popconfirm" />);
+      expect(document.activeElement).toBe(other);
+      trigger.remove();
+      other.remove();
+    });
+
+    it('still cancels on Escape while the confirm button has focus', () => {
+      const onCancel = vi.fn();
+      const trigger = attachedTrigger();
+      render(<Popconfirm {...defaultProps} target={trigger} onCancel={onCancel} testId="popconfirm" />);
+      flushFrames();
+      fireEvent.keyDown(screen.getByTestId('popconfirm-confirm'), { key: 'Escape' });
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      trigger.remove();
     });
   });
 

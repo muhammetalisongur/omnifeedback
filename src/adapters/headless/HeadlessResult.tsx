@@ -5,7 +5,8 @@
 
 import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
-import type { IAdapterResultProps, ResultStatus } from '../types';
+import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
+import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
 
 /**
  * Default icons for result statuses
@@ -63,6 +64,15 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
 };
 
 /**
+ * Spacing and title size per result size
+ */
+const sizeClasses: Record<AdapterResultSize, { container: string; title: string }> = {
+  sm: { container: 'py-8 px-4', title: 'text-lg' },
+  md: { container: 'py-12 px-4', title: 'text-xl' },
+  lg: { container: 'py-16 px-6', title: 'text-2xl' },
+};
+
+/**
  * HeadlessResult component
  * Renders a result/status page
  */
@@ -79,6 +89,7 @@ export const HeadlessResult = memo(
       className,
       style,
       testId,
+      size = 'md',
     } = props;
 
     const isVisible = status === 'visible' || status === 'entering';
@@ -89,8 +100,10 @@ export const HeadlessResult = memo(
         ref={ref}
         role="status"
         data-testid={testId}
+        data-result-size={size}
         className={cn(
-          'flex flex-col items-center justify-center py-12 px-4 text-center',
+          'flex flex-col items-center justify-center text-center',
+          sizeClasses[size].container,
           'transition-opacity duration-200',
           isVisible ? 'opacity-100' : 'opacity-0',
           className
@@ -101,7 +114,7 @@ export const HeadlessResult = memo(
         {displayIcon && <div className="mb-6">{displayIcon}</div>}
 
         {/* Title */}
-        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{title}</h2>
+        <h2 className={cn('font-semibold text-gray-900 dark:text-gray-100 mb-2', sizeClasses[size].title)}>{title}</h2>
 
         {/* Subtitle */}
         {subtitle && (
@@ -119,7 +132,10 @@ export const HeadlessResult = memo(
                 key={index}
                 type="button"
                 onClick={action.onClick}
+                {...resultActionState(action)}
                 className={cn(
+                  'inline-flex items-center justify-center gap-2',
+                  'disabled:opacity-50 disabled:cursor-not-allowed',
                   'px-4 py-2 rounded-lg font-medium transition-colors',
                   action.variant === 'primary' &&
                     'bg-blue-600 text-white hover:bg-blue-700',
@@ -127,13 +143,13 @@ export const HeadlessResult = memo(
                     'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700',
                   action.variant === 'danger' &&
                     'bg-red-600 text-white hover:bg-red-700',
-                  action.variant === 'link' &&
+                  (action.variant === 'link' || action.variant === 'ghost') &&
                     'text-blue-600 dark:text-blue-400 hover:underline',
                   !action.variant &&
                     'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                 )}
               >
-                {action.label}
+                <ResultActionContent action={action} />
               </button>
             ))}
           </div>

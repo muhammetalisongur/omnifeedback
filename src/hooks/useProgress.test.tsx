@@ -429,4 +429,82 @@ describe('useProgress', () => {
       }).toThrow('useProgress must be used within FeedbackProvider');
     });
   });
+
+  describe('onComplete and the complete() timer', () => {
+    it('fires onComplete once when update reaches max and complete() follows', () => {
+      const onComplete = vi.fn();
+      const { result } = renderHook(() => useProgress(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.show({ value: 0, onComplete });
+      });
+      act(() => {
+        result.current.update(id, 100);
+        result.current.update(id, 100);
+        result.current.complete(id);
+        result.current.complete(id);
+      });
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it('fires onComplete from complete() when update never reached max', () => {
+      const onComplete = vi.fn();
+      const { result } = renderHook(() => useProgress(), { wrapper: createWrapper() });
+
+      let id = '';
+      act(() => {
+        id = result.current.show({ value: 40, onComplete });
+      });
+      act(() => {
+        result.current.complete(id);
+      });
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not let an old complete() timer remove a new progress with the same id', () => {
+      const { result } = renderHook(() => useProgress(), { wrapper: createWrapper() });
+
+      act(() => {
+        result.current.show({ id: 'upload', value: 50 });
+      });
+      act(() => {
+        result.current.complete('upload');
+      });
+      act(() => {
+        result.current.show({ id: 'upload', value: 0 });
+      });
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+
+      expect(useFeedbackStore.getState().get('upload')?.status).toBe('visible');
+    });
+
+    it('clears the complete() timer on remove and on unmount', () => {
+      const { result, unmount } = renderHook(() => useProgress(), { wrapper: createWrapper() });
+
+      act(() => {
+        result.current.show({ id: 'a', value: 50 });
+      });
+      act(() => {
+        result.current.complete('a');
+        result.current.remove('a');
+        vi.advanceTimersByTime(1000);
+      });
+      expect(vi.getTimerCount()).toBe(0);
+
+      act(() => {
+        result.current.show({ id: 'b', value: 50 });
+      });
+      act(() => {
+        result.current.complete('b');
+      });
+      unmount();
+      FeedbackManager.resetInstance();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
 });

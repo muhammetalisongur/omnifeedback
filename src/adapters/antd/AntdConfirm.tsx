@@ -1,10 +1,11 @@
 /**
  * AntdConfirm - Ant Design adapter confirm dialog component
- * Implements Ant Design Modal.confirm style dialog
+ * Tailwind dialog styled after Ant Design Modal.confirm
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
@@ -33,17 +34,21 @@ export const AntdConfirm = memo(
       icon,
       onConfirm,
       onCancel,
+      confirmLoading = false,
       status,
       className,
       style,
       testId,
     } = props;
 
-    const [loading, setLoading] = useState(false);
+    const [pending, setPending] = useState(false);
+    const loading = pending || confirmLoading;
     const confirmButtonRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
+    const titleId = useId();
+    const messageId = useId();
 
     useFocusTrap(dialogRef, { enabled: isVisible });
     useScrollLock(isVisible);
@@ -54,24 +59,15 @@ export const AntdConfirm = memo(
       }
     }, [isVisible]);
 
-    useEffect((): (() => void) => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
-      setLoading(true);
+      setPending(true);
       try {
         await onConfirm();
       } finally {
-        setLoading(false);
+        setPending(false);
       }
     }, [onConfirm]);
 
@@ -86,13 +82,13 @@ export const AntdConfirm = memo(
         ref={ref}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="antd-confirm-title"
-        aria-describedby="antd-confirm-message"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
         data-testid={testId}
         className={cn(
           'of-antd-confirm-wrapper',
           'fixed inset-0 flex items-center justify-center p-4',
-          'bg-black/45',
+          'bg-black/45 dark:bg-black/65',
           'transition-opacity duration-200',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
@@ -103,7 +99,7 @@ export const AntdConfirm = memo(
           ref={dialogRef}
           className={cn(
             'of-antd-confirm',
-            'relative w-full max-w-md bg-white',
+            'relative w-full max-w-md bg-white dark:bg-[#1f1f1f]',
             'rounded-lg shadow-xl p-6',
             'transition-all duration-200',
             isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
@@ -118,15 +114,15 @@ export const AntdConfirm = memo(
 
             <div className="of-antd-confirm-content flex-1">
               <h3
-                id="antd-confirm-title"
-                className="of-antd-confirm-title text-base font-semibold text-gray-900 mb-2"
+                id={titleId}
+                className="of-antd-confirm-title text-base font-semibold text-gray-900 dark:text-white/85 mb-2"
               >
                 {title}
               </h3>
 
               <div
-                id="antd-confirm-message"
-                className="of-antd-confirm-message text-sm text-gray-500"
+                id={messageId}
+                className="of-antd-confirm-message text-sm text-gray-500 dark:text-white/45"
               >
                 {message}
               </div>
@@ -141,9 +137,9 @@ export const AntdConfirm = memo(
               className={cn(
                 'of-antd-btn of-antd-btn-default',
                 'px-4 py-1.5 text-sm rounded',
-                'border border-gray-300',
-                'text-gray-700 bg-white',
-                'hover:text-blue-500 hover:border-blue-500',
+                'border border-gray-300 dark:border-[#424242]',
+                'text-gray-700 bg-white dark:text-white/85 dark:bg-transparent',
+                'hover:text-blue-500 hover:border-blue-500 dark:hover:text-[#3c89e8] dark:hover:border-[#3c89e8]',
                 'transition-colors disabled:opacity-50'
               )}
             >
@@ -155,16 +151,29 @@ export const AntdConfirm = memo(
               type="button"
               onClick={(): void => { void handleConfirm(); }}
               disabled={loading}
+              aria-busy={loading || undefined}
               className={cn(
                 'of-antd-btn',
+                'inline-flex items-center gap-2',
                 'px-4 py-1.5 text-sm font-medium rounded',
                 'transition-colors disabled:opacity-50',
                 confirmVariant === 'danger'
-                  ? 'of-antd-btn-danger bg-red-500 text-white hover:bg-red-600'
-                  : 'of-antd-btn-primary bg-blue-500 text-white hover:bg-blue-600'
+                  ? 'of-antd-btn-danger bg-red-500 text-white hover:bg-red-600 dark:bg-[#dc4446] dark:hover:bg-[#e86e6b]'
+                  : 'of-antd-btn-primary bg-blue-500 text-white hover:bg-blue-600 dark:bg-[#1668dc] dark:hover:bg-[#3c89e8]'
               )}
             >
-              {loading ? 'Loading...' : confirmText}
+              {loading && (
+                <svg
+                  className="of-antd-btn-loading-icon w-3.5 h-3.5 animate-spin"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
+                  <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                </svg>
+              )}
+              {confirmText}
             </button>
           </div>
         </div>

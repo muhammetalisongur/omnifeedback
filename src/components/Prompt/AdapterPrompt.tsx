@@ -11,6 +11,7 @@ import { validatePromptValue } from './validation';
 import type { ComponentType } from 'react';
 import type { IAdapterPromptProps } from '../../adapters/types';
 import type { FeedbackStatus, IPromptOptions } from '../../core/types';
+import { pickDefined } from '../../utils/pickDefined';
 
 /**
  * AdapterPrompt props
@@ -80,6 +81,7 @@ export const AdapterPrompt = memo(function AdapterPrompt({
       {...(error !== null && { error })}
       {...(options.className !== undefined && { className: options.className })}
       {...(options.style !== undefined && { style: options.style })}
+      {...pickDefined(options, ['label', 'icon', 'rows', 'autoFocus', 'selectOnFocus', 'maxLength', 'required'])}
     />
   );
 });

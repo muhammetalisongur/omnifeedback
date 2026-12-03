@@ -24,8 +24,8 @@ describe('Test Setup', () => {
     const observer = new window.ResizeObserver(() => {
       // Empty callback for testing
     });
-    expect(observer.observe).toBeDefined();
-    expect(observer.disconnect).toBeDefined();
+    expect(typeof observer.observe).toBe('function');
+    expect(typeof observer.disconnect).toBe('function');
   });
 
   it('should have mocked IntersectionObserver', () => {
@@ -33,8 +33,8 @@ describe('Test Setup', () => {
     const observer = new window.IntersectionObserver(() => {
       // Empty callback for testing
     });
-    expect(observer.observe).toBeDefined();
-    expect(observer.disconnect).toBeDefined();
+    expect(typeof observer.observe).toBe('function');
+    expect(typeof observer.disconnect).toBe('function');
   });
 
   it('should have mocked requestAnimationFrame', () => {

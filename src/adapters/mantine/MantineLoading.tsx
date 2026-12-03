@@ -108,6 +108,18 @@ function CircleSpinner({ className }: { className?: string }): JSX.Element {
 }
 
 /**
+ * Pulse spinner: a pulsing filled circle with a ping halo
+ */
+function PulseSpinner({ className }: { className?: string }): JSX.Element {
+  return (
+    <div className={cn('relative', className)}>
+      <div className="absolute inset-0 rounded-full bg-current opacity-50 animate-ping" />
+      <div className="absolute inset-0 rounded-full bg-current animate-pulse" />
+    </div>
+  );
+}
+
+/**
  * Get spinner component based on type
  */
 const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> = {
@@ -115,7 +127,7 @@ const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> =
   dots: DotsSpinner,
   bars: BarsSpinner,
   ring: CircleSpinner,
-  pulse: DefaultSpinner,
+  pulse: PulseSpinner,
 };
 
 /**
@@ -131,6 +143,11 @@ export const MantineLoading = memo(
       variant = 'primary',
       fullscreen = false,
       backdropOpacity = 0.5,
+      blur = false,
+      blurAmount = '4px',
+      cancellable = false,
+      cancelText = 'Cancel',
+      onCancel,
       status,
       className,
       style,
@@ -170,6 +187,22 @@ export const MantineLoading = memo(
         )}
 
         <span className="sr-only">Loading{message ? `: ${String(message)}` : ''}</span>
+
+        {cancellable && onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className={cn(
+              'mt-1 px-3 py-1.5 rounded-md text-sm font-medium transition-colors',
+              'font-[var(--mantine-font-family)]',
+              variant === 'white' || fullscreen
+                ? 'border border-white/60 text-white hover:bg-white/10'
+                : 'border border-[var(--mantine-color-gray-4)] dark:border-[var(--mantine-color-dark-4)] text-[var(--mantine-color-gray-7)] dark:text-[var(--mantine-color-gray-3)] hover:bg-[var(--mantine-color-gray-0)] dark:hover:bg-[var(--mantine-color-dark-6)]'
+            )}
+          >
+            {cancelText}
+          </button>
+        )}
       </div>
     );
 
@@ -184,6 +217,10 @@ export const MantineLoading = memo(
           )}
           style={{
             backgroundColor: `rgba(0, 0, 0, ${String(backdropOpacity)})`,
+            ...(blur && {
+              backdropFilter: `blur(${blurAmount})`,
+              WebkitBackdropFilter: `blur(${blurAmount})`,
+            }),
             ...style,
           }}
         >

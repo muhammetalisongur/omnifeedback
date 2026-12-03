@@ -23,6 +23,21 @@ const variantStyles = {
 };
 
 /**
+ * Filled styles - a stronger tint of the same variant
+ */
+const filledStyles = {
+  default:
+    'bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100',
+  success:
+    'bg-green-100 dark:bg-green-900/50 border-green-300 dark:border-green-700 text-green-900 dark:text-green-100',
+  error:
+    'bg-red-100 dark:bg-red-900/50 border-red-300 dark:border-red-700 text-red-900 dark:text-red-100',
+  warning:
+    'bg-yellow-100 dark:bg-yellow-900/50 border-yellow-300 dark:border-yellow-700 text-yellow-900 dark:text-yellow-100',
+  info: 'bg-blue-100 dark:bg-blue-900/50 border-blue-300 dark:border-blue-700 text-blue-900 dark:text-blue-100',
+};
+
+/**
  * Icon styles for different variants
  */
 const iconStyles = {
@@ -96,6 +111,8 @@ export const HeadlessAlert = memo(
       actions,
       status,
       onRequestDismiss,
+      bordered = true,
+      filled = false,
       className,
       style,
       testId,
@@ -122,10 +139,11 @@ export const HeadlessAlert = memo(
         role="alert"
         data-testid={testId}
         className={cn(
-          'relative rounded-lg border p-4',
+          'relative rounded-lg p-4',
+          bordered && 'border',
           'transition-all duration-200',
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2',
-          variantStyles[variant],
+          filled ? filledStyles[variant] : variantStyles[variant],
           className
         )}
         style={style}
@@ -148,8 +166,8 @@ export const HeadlessAlert = memo(
                     onClick={action.onClick}
                     className={cn(
                       'text-sm font-medium px-3 py-1.5 rounded transition-colors',
-                      action.variant === 'primary' && 'bg-current/10 hover:bg-current/20',
-                      action.variant === 'secondary' && 'border hover:bg-current/5',
+                      action.variant === 'primary' && 'bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)]',
+                      action.variant === 'secondary' && 'border hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)]',
                       action.variant === 'link' && 'underline hover:no-underline',
                       action.variant === 'danger' && 'text-red-600 hover:text-red-700'
                     )}

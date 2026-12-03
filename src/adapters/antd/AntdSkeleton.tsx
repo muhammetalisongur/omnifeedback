@@ -1,10 +1,11 @@
 /**
  * AntdSkeleton - Ant Design adapter skeleton loader component
- * Implements Ant Design Skeleton with multiple shape variants
+ * Tailwind placeholders styled after the Ant Design Skeleton
  */
 
 import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
+import { getSkeletonPaintStyle } from '../../components/Skeleton/skeletonPaint';
 import type { IAdapterSkeletonProps } from '../types';
 
 /**
@@ -29,6 +30,9 @@ export const AntdSkeleton = memo(
       lines = 1,
       animate = true,
       animationType = 'pulse',
+      baseColor,
+      highlightColor,
+      duration,
       status,
       className,
       style,
@@ -36,9 +40,23 @@ export const AntdSkeleton = memo(
     } = props;
 
     const isVisible = status === 'visible' || status === 'entering';
+
+    const paint = getSkeletonPaintStyle({
+
+      animate,
+
+      animationType,
+
+      baseColor,
+
+      highlightColor,
+
+      duration,
+
+    });
     const baseClass = cn(
       'of-antd-skeleton',
-      'bg-gray-200',
+      'bg-gray-200 dark:bg-white/10',
       animate && animationClasses[animationType],
       !isVisible && 'opacity-0'
     );
@@ -55,7 +73,7 @@ export const AntdSkeleton = memo(
             ref={ref}
             data-testid={testId}
             className={cn(baseClass, 'of-antd-skeleton-avatar rounded-full', className)}
-            style={{
+            style={{ ...paint,
               width: widthValue ?? '40px',
               height: heightValue ?? '40px',
               ...style,
@@ -70,7 +88,7 @@ export const AntdSkeleton = memo(
             ref={ref}
             data-testid={testId}
             className={cn(baseClass, 'of-antd-skeleton-image rounded', className)}
-            style={{
+            style={{ ...paint,
               width: widthValue ?? '100%',
               height: heightValue ?? '100px',
               ...style,
@@ -89,18 +107,18 @@ export const AntdSkeleton = memo(
           >
             <div
               className={cn(baseClass, 'of-antd-skeleton-avatar rounded-full flex-shrink-0')}
-              style={{ width: '40px', height: '40px' }}
+              style={{ ...paint, width: '40px', height: '40px' }}
               aria-hidden="true"
             />
             <div className="of-antd-skeleton-content flex-1 space-y-3">
               <div
                 className={cn(baseClass, 'of-antd-skeleton-title rounded h-4')}
-                style={{ width: '50%' }}
+                style={{ ...paint, width: '50%' }}
                 aria-hidden="true"
               />
               <div
                 className={cn(baseClass, 'of-antd-skeleton-paragraph rounded h-3')}
-                style={{ width: '100%' }}
+                style={{ ...paint, width: '100%' }}
                 aria-hidden="true"
               />
             </div>
@@ -113,7 +131,7 @@ export const AntdSkeleton = memo(
             ref={ref}
             data-testid={testId}
             className={cn(baseClass, 'of-antd-skeleton-button rounded', className)}
-            style={{
+            style={{ ...paint,
               width: widthValue ?? '64px',
               height: heightValue ?? '32px',
               ...style,
@@ -128,7 +146,7 @@ export const AntdSkeleton = memo(
             ref={ref}
             data-testid={testId}
             className={cn(
-              'of-antd-skeleton-card rounded-lg border border-gray-200 overflow-hidden',
+              'of-antd-skeleton-card rounded-lg border border-gray-200 dark:border-[#303030] overflow-hidden',
               className
             )}
             style={{ width: widthValue ?? '100%', ...style }}
@@ -136,24 +154,26 @@ export const AntdSkeleton = memo(
             {/* Cover */}
             <div
               className={cn(baseClass, 'of-antd-skeleton-image')}
-              style={{ height: heightValue ?? '160px' }}
+              style={{ ...paint, height: heightValue ?? '160px' }}
               aria-hidden="true"
             />
             {/* Body */}
             <div className="p-4 space-y-3">
               <div
                 className={cn(baseClass, 'of-antd-skeleton-title rounded h-4')}
-                style={{ width: '60%' }}
+                style={{ ...paint, width: '60%' }}
                 aria-hidden="true"
               />
               <div className="space-y-2">
                 <div
                   className={cn(baseClass, 'of-antd-skeleton-paragraph rounded h-3 w-full')}
-                  aria-hidden="true"
+                  style={paint}
+              aria-hidden="true"
                 />
                 <div
                   className={cn(baseClass, 'of-antd-skeleton-paragraph rounded h-3 w-4/5')}
-                  aria-hidden="true"
+                  style={paint}
+              aria-hidden="true"
                 />
               </div>
             </div>
@@ -173,7 +193,7 @@ export const AntdSkeleton = memo(
               <div
                 key={index}
                 className={cn(baseClass, 'rounded h-4')}
-                style={{
+                style={{ ...paint,
                   width: index === lines - 1 && lines > 1 ? '60%' : '100%',
                   height: heightValue,
                 }}

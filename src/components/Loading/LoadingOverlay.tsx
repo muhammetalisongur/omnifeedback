@@ -13,6 +13,7 @@ import type {
   FeedbackStatus,
   SpinnerType,
   LoadingSize,
+  LoadingVariant,
 } from '../../core/types';
 
 /**
@@ -25,6 +26,8 @@ export interface ILoadingOverlayProps {
   spinner?: SpinnerType;
   /** Size of spinner */
   size?: LoadingSize;
+  /** Spinner and message color (default 'white', readable on the dark backdrop) */
+  variant?: LoadingVariant;
   /** Current animation status */
   status: FeedbackStatus;
   /** Overlay opacity (0-1) */
@@ -77,6 +80,7 @@ export const LoadingOverlay = memo(
       message,
       spinner = 'default',
       size = 'lg',
+      variant = 'white',
       status,
       overlayOpacity = 0.5,
       blur = false,
@@ -124,6 +128,7 @@ export const LoadingOverlay = memo(
           isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
           className
         )}
+        data-of-layer="loading"
         style={{
           zIndex: Z_INDEX.LOADING,
           ...style,
@@ -152,7 +157,7 @@ export const LoadingOverlay = memo(
             {...(message !== undefined && { message })}
             spinner={spinner}
             size={size}
-            variant="white"
+            variant={variant}
             status={status}
           />
 

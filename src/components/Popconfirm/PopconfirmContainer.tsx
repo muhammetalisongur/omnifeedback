@@ -4,13 +4,15 @@
  */
 
 import { memo, useCallback } from 'react';
-import { createFeedbackPortal } from '../../utils/portal';
+import { createFeedbackPortal, FeedbackLayer } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Popconfirm } from './Popconfirm';
 import type { IPopconfirmProps } from './Popconfirm';
 import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterPopconfirmProps } from '../../adapters/types';
+import { pickDefined } from '../../utils/pickDefined';
+import { Z_INDEX } from '../../utils/constants';
 
 /**
  * Build popconfirm props from feedback item
@@ -94,15 +96,20 @@ export const PopconfirmContainer = memo(function PopconfirmContainer() {
       ...(opts.className !== undefined && { className: opts.className }),
       ...(opts.style !== undefined && { style: opts.style }),
       ...(opts.testId !== undefined && { testId: opts.testId }),
+      ...pickDefined(opts, ['showArrow', 'offset', 'closeOnClickOutside']),
     };
     return createFeedbackPortal(
-      <AdapterPopconfirm {...adapterProps} />,
+      <FeedbackLayer layer="popconfirm" zIndex={Z_INDEX.POPCONFIRM}>
+        <AdapterPopconfirm {...adapterProps} />
+      </FeedbackLayer>,
       document.body
     );
   }
 
   return createFeedbackPortal(
-    <Popconfirm {...buildPopconfirmProps(popconfirm)} />,
+    <FeedbackLayer layer="popconfirm" zIndex={Z_INDEX.POPCONFIRM}>
+      <Popconfirm {...buildPopconfirmProps(popconfirm)} />
+    </FeedbackLayer>,
     document.body
   );
 });

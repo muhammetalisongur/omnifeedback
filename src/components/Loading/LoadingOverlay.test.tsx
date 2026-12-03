@@ -160,4 +160,26 @@ describe('LoadingOverlay', () => {
       expect(screen.getByTestId('overlay')).toHaveClass('custom-class');
     });
   });
+
+  describe('Variant', () => {
+    function spinnerClasses(variant?: 'primary' | 'secondary' | 'white'): string {
+      render(<LoadingOverlay {...defaultProps} {...(variant && { variant })} message="Wait" testId="overlay" />);
+      const status = screen.getByRole('status');
+      const html = status.innerHTML;
+      cleanup();
+      return html;
+    }
+
+    it('renders primary, secondary and white differently', () => {
+      const outputs = (['primary', 'secondary', 'white'] as const).map((variant) => spinnerClasses(variant));
+      expect(new Set(outputs).size).toBe(3);
+      expect(outputs[0]).toContain('text-blue-600');
+      expect(outputs[1]).toContain('text-gray-600');
+      expect(outputs[2]).toContain('text-white');
+    });
+
+    it('keeps the white spinner when no variant is given', () => {
+      expect(spinnerClasses()).toBe(spinnerClasses('white'));
+    });
+  });
 });

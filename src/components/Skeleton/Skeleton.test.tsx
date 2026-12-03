@@ -6,13 +6,21 @@
  * Skeleton component unit tests
  */
 
-import { describe, it, expect } from 'vitest';
+import { createRequire } from 'node:module';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { Skeleton } from './Skeleton';
 import { SkeletonText } from './SkeletonText';
 import { SkeletonAvatar } from './SkeletonAvatar';
 import { SkeletonCard } from './SkeletonCard';
 import { SkeletonTable } from './SkeletonTable';
+
+interface IPresetShape {
+  theme: { extend: { keyframes: Record<string, unknown>; animation: Record<string, string> } };
+}
+
+const loadPreset = createRequire(import.meta.url);
 
 describe('Skeleton', () => {
   describe('Base Skeleton', () => {
@@ -64,7 +72,48 @@ describe('Skeleton', () => {
       render(<Skeleton animation="wave" testId="skeleton" />);
 
       const skeleton = screen.getByTestId('skeleton');
-      expect(skeleton).toHaveClass('skeleton-wave');
+      expect(skeleton).toHaveClass('animate-skeleton-wave');
+    });
+
+    it('should draw the wave over the base color with the highlight color', () => {
+      render(
+        <Skeleton
+          animation="wave"
+          baseColor="rgb(1, 2, 3)"
+          highlightColor="rgb(250, 251, 252)"
+          testId="skeleton"
+        />
+      );
+
+      const skeleton = screen.getByTestId('skeleton');
+      expect(skeleton.style.backgroundColor).toBe('rgb(1, 2, 3)');
+      expect(skeleton.style.backgroundImage).toContain('rgb(250, 251, 252)');
+      expect(skeleton.style.backgroundSize).toBe('200% 100%');
+    });
+
+    it('should use duration for the wave animation', () => {
+      render(<Skeleton animation="wave" duration={900} testId="skeleton" />);
+
+      expect(screen.getByTestId('skeleton').style.animationDuration).toBe('900ms');
+    });
+
+    it('should use an explicit duration for the pulse animation', () => {
+      render(<Skeleton duration={700} testId="skeleton" />);
+
+      expect(screen.getByTestId('skeleton').style.animationDuration).toBe('700ms');
+    });
+
+    it('should keep the default pulse speed without a duration', () => {
+      render(<Skeleton testId="skeleton" />);
+
+      expect(screen.getByTestId('skeleton').style.animationDuration).toBe('');
+    });
+
+    it('should ship the wave keyframes in the Tailwind preset', () => {
+      const preset = loadPreset('../../tailwind/preset.cjs') as IPresetShape;
+
+      expect(preset.theme.extend.keyframes['skeleton-wave']).toBeDefined();
+      expect(preset.theme.extend.animation['skeleton-wave']).toMatch(/^skeleton-wave /);
     });
 
     it('should apply no animation', () => {
@@ -72,7 +121,7 @@ describe('Skeleton', () => {
 
       const skeleton = screen.getByTestId('skeleton');
       expect(skeleton).not.toHaveClass('animate-pulse');
-      expect(skeleton).not.toHaveClass('skeleton-wave');
+      expect(skeleton).not.toHaveClass('animate-skeleton-wave');
     });
 
     it('should apply custom base color', () => {
@@ -328,6 +377,28 @@ describe('Skeleton', () => {
       expect(screen.getByTestId('table-header-0')).toBeInTheDocument();
       expect(screen.getByTestId('table-header-1')).toBeInTheDocument();
       expect(screen.getByTestId('table-header-2')).toBeInTheDocument();
+    });
+
+    it('renders the same markup every time (no hydration mismatch)', () => {
+      const random = vi.spyOn(Math, 'random');
+      const first = renderToString(<SkeletonTable rows={4} columns={3} />);
+      const second = renderToString(<SkeletonTable rows={4} columns={3} />);
+      expect(random).not.toHaveBeenCalled();
+      random.mockRestore();
+      expect(first).toBe(second);
+    });
+
+    it('varies cell widths between 70% and 99%', () => {
+      render(<SkeletonTable rows={4} columns={3} testId="table" />);
+      const widths = Array.from({ length: 4 }, (_, row) =>
+        Array.from({ length: 3 }, (_, col) => screen.getByTestId(`table-cell-${String(row)}-${String(col)}`).style.width)
+      ).flat();
+      expect(new Set(widths).size).toBeGreaterThan(1);
+      for (const width of widths) {
+        const value = parseInt(width, 10);
+        expect(value).toBeGreaterThanOrEqual(70);
+        expect(value).toBeLessThan(100);
+      }
     });
 
     it('should use custom column widths and colors', () => {

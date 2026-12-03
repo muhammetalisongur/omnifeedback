@@ -1,16 +1,14 @@
 /**
  * Ant Design adapter exports
- * Provides integration with Ant Design style components
  *
- * This adapter implements the IFeedbackAdapter interface using
- * Ant Design's design language and styling conventions.
+ * Tailwind components styled after Ant Design's design language. The
+ * adapter does not use the antd package itself.
  */
 
 import type { IFeedbackAdapter } from '../types';
 
 // Component imports
 import { AntdToast } from './AntdToast';
-import { AntdToastContainer } from './AntdToastContainer';
 import { AntdModal } from './AntdModal';
 import { AntdLoading } from './AntdLoading';
 import { AntdAlert } from './AntdAlert';
@@ -24,7 +22,6 @@ import { AntdResult } from './AntdResult';
 import { AntdPrompt } from './AntdPrompt';
 import { AntdSheet } from './AntdSheet';
 import { AntdActionSheet } from './AntdActionSheet';
-import { AntdConnection } from './AntdConnection';
 
 /**
  * Ant Design adapter version
@@ -41,7 +38,6 @@ export const antdAdapter: IFeedbackAdapter = {
 
   // Notification Components
   ToastComponent: AntdToast,
-  ToastContainerComponent: AntdToastContainer,
   BannerComponent: AntdBanner,
 
   // Dialog Components
@@ -63,17 +59,8 @@ export const antdAdapter: IFeedbackAdapter = {
   ResultComponent: AntdResult,
 
   // Status Components
-  ConnectionComponent: AntdConnection,
 
   // Utility Functions
-  isDarkMode: () => {
-    if (typeof document === 'undefined') {return false;}
-    return (
-      document.documentElement.classList.contains('dark') ||
-      document.documentElement.getAttribute('data-theme') === 'dark' ||
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    );
-  },
 
   injectStyles: () => {
     if (typeof document === 'undefined') {return;}
@@ -113,62 +100,30 @@ export const antdAdapter: IFeedbackAdapter = {
         animation: antd-skeleton-wave 1.4s ease infinite;
       }
 
-      /* Toast entrance animation */
-      @keyframes antd-toast-slide-in {
-        from {
-          opacity: 0;
-          transform: translateX(100%);
-        }
-        to {
-          opacity: 1;
-          transform: translateX(0);
-        }
-      }
-
-      /* Modal scale animation */
-      @keyframes antd-modal-zoom {
-        from {
-          opacity: 0;
-          transform: scale(0.8);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1);
+      /* Wave on Ant Design's dark surface (same triggers as Tailwind's dark: variant) */
+      @media (prefers-color-scheme: dark) {
+        .of-antd-skeleton-wave:not(.light *) {
+          background-image: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.08) 25%,
+            rgba(255, 255, 255, 0.16) 37%,
+            rgba(255, 255, 255, 0.08) 63%
+          );
         }
       }
 
-      /* Drawer slide animations */
-      @keyframes antd-drawer-left {
-        from { transform: translateX(-100%); }
-        to { transform: translateX(0); }
+      .dark .of-antd-skeleton-wave {
+        background-image: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.08) 25%,
+          rgba(255, 255, 255, 0.16) 37%,
+          rgba(255, 255, 255, 0.08) 63%
+        );
       }
 
-      @keyframes antd-drawer-right {
-        from { transform: translateX(100%); }
-        to { transform: translateX(0); }
-      }
-
-      @keyframes antd-drawer-top {
-        from { transform: translateY(-100%); }
-        to { transform: translateY(0); }
-      }
-
-      @keyframes antd-drawer-bottom {
-        from { transform: translateY(100%); }
-        to { transform: translateY(0); }
-      }
-
-      /* Button hover effects */
+      /* Button easing (hover colors come from the Tailwind classes) */
       .of-antd-btn {
         transition: all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
-      }
-
-      .of-antd-btn:not(:disabled):hover {
-        opacity: 0.85;
-      }
-
-      .of-antd-btn:not(:disabled):active {
-        opacity: 1;
       }
 
       /* Input focus ring */
@@ -183,14 +138,7 @@ export const antdAdapter: IFeedbackAdapter = {
     document.head.appendChild(style);
 
   },
-
-  animations: {
-    enter: 'antd-fade-in',
-    exit: 'antd-fade-out',
-    duration: 200,
-  },
 };
-
 
 // Re-export individual components for customization
 export { AntdToast } from './AntdToast';

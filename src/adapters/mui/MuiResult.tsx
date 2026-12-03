@@ -5,7 +5,8 @@
 
 import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
-import type { IAdapterResultProps, ResultStatus } from '../types';
+import { ResultActionContent, resultActionState } from '../shared/ResultActionContent';
+import type { IAdapterResultProps, AdapterResultSize, ResultStatus } from '../types';
 
 /**
  * Default icons for result statuses (MUI-style filled icons)
@@ -43,6 +44,15 @@ const defaultIcons: Record<ResultStatus, React.ReactNode> = {
 };
 
 /**
+ * Spacing and title size per result size
+ */
+const sizeClasses: Record<AdapterResultSize, { container: string; title: string }> = {
+  sm: { container: 'py-10 px-4', title: 'text-xl' },
+  md: { container: 'py-16 px-6', title: 'text-2xl' },
+  lg: { container: 'py-20 px-8', title: 'text-3xl' },
+};
+
+/**
  * MuiResult component
  * Renders a result/status page with Material Design styling
  */
@@ -59,6 +69,7 @@ export const MuiResult = memo(
       className,
       style,
       testId,
+      size = 'md',
     } = props;
 
     const isVisible = status === 'visible' || status === 'entering';
@@ -69,8 +80,10 @@ export const MuiResult = memo(
         ref={ref}
         role="status"
         data-testid={testId}
+        data-result-size={size}
         className={cn(
-          'flex flex-col items-center justify-center py-16 px-6 text-center',
+          'flex flex-col items-center justify-center text-center',
+          sizeClasses[size].container,
           'transition-opacity duration-225',
           isVisible ? 'opacity-100' : 'opacity-0',
           className
@@ -81,7 +94,7 @@ export const MuiResult = memo(
         {displayIcon && <div className="mb-8">{displayIcon}</div>}
 
         {/* Title */}
-        <h2 className="text-2xl font-normal text-gray-900 dark:text-gray-100 mb-3">
+        <h2 className={cn('font-normal text-gray-900 dark:text-gray-100 mb-3', sizeClasses[size].title)}>
           {title}
         </h2>
 
@@ -103,7 +116,10 @@ export const MuiResult = memo(
                 key={index}
                 type="button"
                 onClick={action.onClick}
+                {...resultActionState(action)}
                 className={cn(
+                  'inline-flex items-center justify-center gap-2',
+                  'disabled:opacity-50 disabled:cursor-not-allowed',
                   'px-6 py-2.5 min-w-[88px] rounded',
                   'text-sm font-medium uppercase tracking-wide',
                   'transition-all duration-150',
@@ -114,13 +130,13 @@ export const MuiResult = memo(
                     'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 shadow-none',
                   action.variant === 'danger' &&
                     'bg-red-600 text-white hover:bg-red-700',
-                  action.variant === 'link' &&
+                  (action.variant === 'link' || action.variant === 'ghost') &&
                     'text-blue-600 dark:text-blue-400 shadow-none hover:shadow-none hover:underline',
                   !action.variant &&
                     'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 shadow-none'
                 )}
               >
-                {action.label}
+                <ResultActionContent action={action} />
               </button>
             ))}
           </div>

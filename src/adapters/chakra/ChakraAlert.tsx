@@ -1,6 +1,6 @@
 /**
- * ChakraAlert - Chakra UI adapter alert component
- * Chakra UI-specific styling with multiple variants
+ * ChakraAlert - Chakra-style theme alert component
+ * Tailwind styling in the Chakra UI look with multiple variants
  */
 
 import { memo, forwardRef, useState, useEffect } from 'react';
@@ -21,6 +21,25 @@ const variantStyles = {
     'chakra-alert-warning bg-orange-100 dark:bg-orange-900 border-orange-500 dark:border-orange-700 text-orange-800 dark:text-orange-200',
   info: 'chakra-alert-info bg-blue-100 dark:bg-blue-900 border-blue-500 dark:border-blue-700 text-blue-800 dark:text-blue-200',
 };
+
+/**
+ * Filled styles: Chakra "solid" alert, variant-colored background
+ */
+const filledStyles = {
+  default: 'chakra-alert-solid bg-gray-600 border-gray-700 text-white',
+  success: 'chakra-alert-solid bg-green-500 border-green-700 text-white',
+  error: 'chakra-alert-solid bg-red-500 border-red-700 text-white',
+  warning: 'chakra-alert-solid bg-orange-500 border-orange-700 text-white',
+  info: 'chakra-alert-solid bg-blue-500 border-blue-700 text-white',
+};
+
+/**
+ * Border treatment: bordered (the default) keeps Chakra's left accent,
+ * false drops the border
+ */
+function getBorderStyles(bordered: boolean): string {
+  return bordered ? 'border-l-4' : 'border-0';
+}
 
 /**
  * Icon styles for different variants (Chakra UI color scheme)
@@ -92,6 +111,8 @@ export const ChakraAlert = memo(
       actions,
       status,
       onRequestDismiss,
+      bordered = true,
+      filled = false,
       className,
       style,
       testId,
@@ -119,17 +140,18 @@ export const ChakraAlert = memo(
         data-testid={testId}
         className={cn(
           'chakra-alert',
-          'relative rounded-md border-l-4 p-4',
+          'relative rounded-md p-4',
+          getBorderStyles(bordered),
           'transition-all duration-200',
           isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2',
-          variantStyles[variant],
+          filled ? filledStyles[variant] : variantStyles[variant],
           className
         )}
         style={style}
       >
         <div className="flex">
           {!hideIcon && displayIcon && (
-            <div className={cn('chakra-alert-icon flex-shrink-0 mr-3', iconStyles[variant])}>{displayIcon}</div>
+            <div className={cn('chakra-alert-icon flex-shrink-0 mr-3', filled ? 'text-white' : iconStyles[variant])}>{displayIcon}</div>
           )}
 
           <div className="chakra-alert-content flex-1">
@@ -146,8 +168,8 @@ export const ChakraAlert = memo(
                     className={cn(
                       'chakra-alert-action text-sm font-medium px-3 py-1.5 rounded-md transition-colors',
                       'focus:outline-none focus:ring-2 focus:ring-offset-2',
-                      action.variant === 'primary' && 'bg-current/10 hover:bg-current/20 focus:ring-current',
-                      action.variant === 'secondary' && 'border hover:bg-current/5 focus:ring-gray-500',
+                      action.variant === 'primary' && 'bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)] focus:ring-current',
+                      action.variant === 'secondary' && 'border hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)] focus:ring-gray-500',
                       action.variant === 'link' && 'underline hover:no-underline focus:ring-blue-500',
                       action.variant === 'danger' && 'text-red-600 hover:text-red-700 focus:ring-red-500'
                     )}

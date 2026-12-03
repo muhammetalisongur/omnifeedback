@@ -3,11 +3,15 @@
  * Pure Tailwind CSS implementation with validation support
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
+
+/** Delay before focusing the input, after the focus trap's own initial focus */
+const AUTO_FOCUS_DELAY_MS = 10;
 
 /**
  * HeadlessPrompt component
@@ -27,6 +31,13 @@ export const HeadlessPrompt = memo(
       error,
       onConfirm,
       onCancel,
+      label,
+      icon,
+      rows = 4,
+      autoFocus = true,
+      selectOnFocus = false,
+      maxLength,
+      required = false,
       status,
       className,
       style,
@@ -38,29 +49,39 @@ export const HeadlessPrompt = memo(
     const dialogRef = useRef<HTMLDivElement>(null);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
+    const inputId = useId();
+    const titleId = useId();
+    const errorId = useId();
+    const latestValueRef = useRef(value);
+    latestValueRef.current = value;
 
-    useFocusTrap(dialogRef, { enabled: isVisible });
+    // Without autoFocus the trap focuses the title instead of the input
+    useFocusTrap(dialogRef, {
+      enabled: isVisible,
+      initialFocus: autoFocus ? undefined : '[data-prompt-title]',
+    });
     useScrollLock(isVisible);
 
-    // Focus input when visible
+    // Focus (and optionally select) the input when visible
     useEffect(() => {
-      if (isVisible) {
-        setTimeout(() => inputRef.current?.focus(), 100);
+      if (!isVisible || !autoFocus) {
+        return undefined;
       }
-    }, [isVisible]);
-
-    // Handle escape key
-    useEffect(() => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
+      const timer = setTimeout(() => {
+        const input = inputRef.current;
+        if (!input) {
+          return;
         }
-      };
+        input.focus();
+        if (selectOnFocus && latestValueRef.current.length > 0) {
+          input.select();
+        }
+      }, AUTO_FOCUS_DELAY_MS);
+      return () => clearTimeout(timer);
+    }, [isVisible, autoFocus, selectOnFocus]);
 
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
       setLoading(true);
@@ -97,7 +118,7 @@ export const HeadlessPrompt = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="prompt-title"
+        aria-labelledby={titleId}
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
@@ -121,10 +142,20 @@ export const HeadlessPrompt = memo(
         >
           {/* Title */}
           <h2
-            id="prompt-title"
-            className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2"
+            id={titleId}
+            data-prompt-title=""
+            tabIndex={-1}
+            className={cn(
+              'text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2 focus:outline-none',
+              icon !== undefined && icon !== null && 'flex items-center gap-2'
+            )}
           >
-            {title}
+            {icon !== undefined && icon !== null && (
+              <span className="flex-shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true">
+                {icon}
+              </span>
+            )}
+            <span>{title}</span>
           </h2>
 
           {/* Message */}
@@ -134,16 +165,32 @@ export const HeadlessPrompt = memo(
 
           {/* Input */}
           <div className="mb-4">
+            {label && (
+              <label
+                htmlFor={inputId}
+                className="block mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300"
+              >
+                {label}
+                {required && (
+                  <span className="ml-0.5 text-red-600 dark:text-red-400" aria-hidden="true">
+                    *
+                  </span>
+                )}
+              </label>
+            )}
             {inputType === 'textarea' ? (
               <textarea
                 ref={inputRef as React.RefObject<HTMLTextAreaElement>}
                 value={value}
                 onChange={(e) => onValueChange(e.target.value)}
                 placeholder={placeholder}
-                rows={4}
+                rows={rows}
+                id={inputId}
+                maxLength={maxLength}
+                required={required}
                 className={inputClassName}
                 aria-invalid={!!error}
-                aria-describedby={error ? 'prompt-error' : undefined}
+                aria-describedby={error ? errorId : undefined}
               />
             ) : (
               <input
@@ -153,15 +200,18 @@ export const HeadlessPrompt = memo(
                 onChange={(e) => onValueChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
+                id={inputId}
+                maxLength={maxLength}
+                required={required}
                 className={inputClassName}
                 aria-invalid={!!error}
-                aria-describedby={error ? 'prompt-error' : undefined}
+                aria-describedby={error ? errorId : undefined}
               />
             )}
 
             {/* Error message */}
             {error && (
-              <p id="prompt-error" className="mt-2 text-sm text-red-600 dark:text-red-400">
+              <p id={errorId} className="mt-2 text-sm text-red-600 dark:text-red-400">
                 {error}
               </p>
             )}

@@ -13,15 +13,16 @@ import { useDrawer } from './useDrawer';
 import { FeedbackProvider } from '../providers/FeedbackProvider';
 import { FeedbackManager } from '../core/FeedbackManager';
 import { useFeedbackStore } from '../core/FeedbackStore';
-import type { IDrawerOptions } from '../core/types';
+import type { IDrawerOptions, IFeedbackConfig } from '../core/types';
 
 /**
  * Wrapper component for renderHook
  */
-function createWrapper() {
+function createWrapper(config?: Partial<IFeedbackConfig>) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <FeedbackProvider
+        {...(config !== undefined && { config })}
         renderToasts={false}
         renderModals={false}
         renderLoadings={false}
@@ -493,8 +494,10 @@ describe('useDrawer', () => {
 
   describe('Nested Drawers Scenario', () => {
     it('should support multiple nested drawers', () => {
+      // Stable config object: maxVisible.drawer defaults to 1
+      const nestedConfig: Partial<IFeedbackConfig> = { maxVisible: { drawer: 2 } };
       const { result } = renderHook(() => useDrawer(), {
-        wrapper: createWrapper(),
+        wrapper: createWrapper(nestedConfig),
       });
 
       act(() => {
@@ -517,9 +520,16 @@ describe('useDrawer', () => {
         });
       });
 
+      // Let enter animations (and any eviction) finish
+      act(() => {
+        vi.runAllTimers();
+      });
+
       expect(result.current.openDrawers).toHaveLength(2);
+      expect(result.current.drawers.map((d) => d.status)).toEqual(['visible', 'visible']);
       expect(result.current.drawers[0]?.options.title).toBe('First Drawer');
       expect(result.current.drawers[1]?.options.title).toBe('Second Drawer');
     });
+
   });
 });

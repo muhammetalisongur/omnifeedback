@@ -2,8 +2,9 @@
  * ShadcnActionSheet - shadcn/ui adapter action sheet component
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
+import { memo, forwardRef, useId, useRef, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
@@ -27,25 +28,20 @@ export const ShadcnActionSheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+
+    // Unique per instance, so two open sheets never share an id
+
+    const titleId = useId();
+
+    const descriptionId = useId();
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
     useFocusTrap(sheetRef, { enabled: isVisible });
     useScrollLock(isVisible);
 
-    useEffect((): (() => void) | undefined => {
-      if (!isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onSelect(null);
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => document.removeEventListener('keydown', handleKeyDown);
-    }, [isVisible, onSelect]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, true, () => onSelect(null));
 
     const handleBackdropClick = useCallback((): void => {
       onSelect(null);
@@ -65,7 +61,8 @@ export const ShadcnActionSheet = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'action-sheet-title' : undefined}
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descriptionId : undefined}
         data-testid={testId}
         data-state={isVisible && !isExiting ? 'open' : 'closed'}
         className={cn(
@@ -92,26 +89,27 @@ export const ShadcnActionSheet = memo(
           data-state={isVisible && !isExiting ? 'open' : 'closed'}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 p-2',
+            'flex flex-col max-h-[85vh]',
             'data-[state=open]:animate-in data-[state=closed]:animate-out',
             'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
             className
           )}
         >
           {/* Actions container */}
-          <div className="overflow-hidden rounded-lg border bg-background">
+          <div className="min-h-0 overflow-y-auto overscroll-contain rounded-lg border bg-background">
             {/* Header */}
             {(title ?? description) && (
               <div className="flex flex-col space-y-1.5 p-4 text-center">
                 {title && (
                   <h2
-                    id="action-sheet-title"
+                    id={titleId}
                     className="text-sm font-semibold text-muted-foreground"
                   >
                     {title}
                   </h2>
                 )}
                 {description && (
-                  <p className="text-xs text-muted-foreground">{description}</p>
+                  <p id={descriptionId} className="text-xs text-muted-foreground">{description}</p>
                 )}
               </div>
             )}

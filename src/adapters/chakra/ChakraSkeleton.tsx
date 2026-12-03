@@ -5,6 +5,7 @@
 
 import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
+import { getSkeletonPaintStyle } from '../../components/Skeleton/skeletonPaint';
 import type { IAdapterSkeletonProps } from '../types';
 
 /**
@@ -34,6 +35,9 @@ export const ChakraSkeleton = memo(
       lines = 1,
       animate = true,
       animationType = 'pulse',
+      baseColor,
+      highlightColor,
+      duration,
       status,
       className,
       style,
@@ -41,6 +45,20 @@ export const ChakraSkeleton = memo(
     } = props;
 
     const isVisible = status === 'visible' || status === 'entering';
+
+    const paint = getSkeletonPaintStyle({
+
+      animate,
+
+      animationType,
+
+      baseColor,
+
+      highlightColor,
+
+      duration,
+
+    });
     const baseClass = cn(
       'chakra-skeleton',
       skeletonBaseClass,
@@ -60,7 +78,7 @@ export const ChakraSkeleton = memo(
             ref={ref}
             data-testid={testId}
             className={cn(baseClass, 'chakra-skeleton-circle rounded-full', className)}
-            style={{
+            style={{ ...paint,
               width: widthValue ?? '48px',
               height: heightValue ?? '48px',
               ...style,
@@ -75,7 +93,7 @@ export const ChakraSkeleton = memo(
             ref={ref}
             data-testid={testId}
             className={cn(baseClass, 'chakra-skeleton-rect rounded-md', className)}
-            style={{
+            style={{ ...paint,
               width: widthValue ?? '100%',
               height: heightValue ?? '100px',
               ...style,
@@ -94,18 +112,18 @@ export const ChakraSkeleton = memo(
           >
             <div
               className={cn(baseClass, 'rounded-full flex-shrink-0')}
-              style={{ width: '40px', height: '40px' }}
+              style={{ ...paint, width: '40px', height: '40px' }}
               aria-hidden="true"
             />
             <div className="flex-1 space-y-2">
               <div
                 className={cn(baseClass, 'rounded-md h-4')}
-                style={{ width: '60%' }}
+                style={{ ...paint, width: '60%' }}
                 aria-hidden="true"
               />
               <div
                 className={cn(baseClass, 'rounded-md h-3')}
-                style={{ width: '40%' }}
+                style={{ ...paint, width: '40%' }}
                 aria-hidden="true"
               />
             </div>
@@ -118,7 +136,7 @@ export const ChakraSkeleton = memo(
             ref={ref}
             data-testid={testId}
             className={cn(baseClass, 'chakra-skeleton-button rounded-md', className)}
-            style={{
+            style={{ ...paint,
               width: widthValue ?? '80px',
               height: heightValue ?? '40px',
               ...style,
@@ -141,19 +159,21 @@ export const ChakraSkeleton = memo(
             {/* Image placeholder */}
             <div
               className={cn(baseClass, 'rounded-md')}
-              style={{ height: heightValue ?? '160px' }}
+              style={{ ...paint, height: heightValue ?? '160px' }}
               aria-hidden="true"
             />
             {/* Title */}
             <div
               className={cn(baseClass, 'rounded-md h-5')}
-              style={{ width: '70%' }}
+              style={{ ...paint, width: '70%' }}
               aria-hidden="true"
             />
             {/* Description lines */}
             <div className="space-y-2">
-              <div className={cn(baseClass, 'rounded-md h-3 w-full')} aria-hidden="true" />
-              <div className={cn(baseClass, 'rounded-md h-3 w-4/5')} aria-hidden="true" />
+              <div className={cn(baseClass, 'rounded-md h-3 w-full')} style={paint}
+              aria-hidden="true" />
+              <div className={cn(baseClass, 'rounded-md h-3 w-4/5')} style={paint}
+              aria-hidden="true" />
             </div>
           </div>
         );
@@ -171,7 +191,7 @@ export const ChakraSkeleton = memo(
               <div
                 key={index}
                 className={cn(baseClass, 'rounded-md h-4')}
-                style={{
+                style={{ ...paint,
                   width: index === lines - 1 && lines > 1 ? '80%' : '100%',
                   height: heightValue,
                 }}

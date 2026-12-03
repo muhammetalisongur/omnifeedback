@@ -10,11 +10,9 @@ import { useAdapter } from '../../hooks/useAdapter';
 import { Confirm } from './Confirm';
 import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterConfirmProps } from '../../adapters/types';
+import { pickDefined } from '../../utils/pickDefined';
+import { Z_INDEX } from '../../utils/constants';
 
-/**
- * Z-index for confirm dialogs (above modals)
- */
-const Z_INDEX_CONFIRM = 10000;
 
 /**
  * ConfirmContainer component
@@ -84,6 +82,7 @@ export const ConfirmContainer = memo(function ConfirmContainer() {
     ...(options.cancelText !== undefined && { cancelText: options.cancelText }),
     ...(options.confirmVariant !== undefined && { confirmVariant: options.confirmVariant }),
     ...(options.confirmLoading !== undefined && { confirmLoading: options.confirmLoading }),
+    ...(options.icon !== undefined && { icon: options.icon }),
     ...(options.onCancel !== undefined && { onCancel: options.onCancel }),
     ...(options.className !== undefined && { className: options.className }),
     ...(options.style !== undefined && { style: options.style }),
@@ -91,7 +90,9 @@ export const ConfirmContainer = memo(function ConfirmContainer() {
 
   return createFeedbackPortal(
     <div
-      style={{ zIndex: Z_INDEX_CONFIRM }}
+      // Positioned, so the layer holds whatever z-index the theme uses inside
+      style={{ position: 'relative', zIndex: Z_INDEX.CONFIRM }}
+      data-of-layer="confirm"
       data-testid="confirm-container"
     >
       {adapter ? (() => {
@@ -109,6 +110,7 @@ export const ConfirmContainer = memo(function ConfirmContainer() {
           ...(options.className !== undefined && { className: options.className }),
           ...(options.style !== undefined && { style: options.style }),
           ...(options.testId !== undefined && { testId: options.testId }),
+          ...pickDefined(options, ['confirmLoading']),
         };
         return <AdapterConfirm key={latestConfirm.id} {...adapterProps} />;
       })() : (

@@ -22,6 +22,7 @@ import { SheetContainer } from '../components/Sheet/SheetContainer';
 import { PromptContainer } from '../components/Prompt/PromptContainer';
 import { AlertContainer } from '../components/Alert/AlertContainer';
 import { ProgressContainer } from '../components/Progress/ProgressContainer';
+import { ResultContainer } from '../components/Result/ResultContainer';
 import { TOAST_DEFAULTS, MAX_VISIBLE } from '../utils/constants';
 import { FeedbackContext, useFeedbackContext } from './FeedbackContext';
 import type { IFeedbackConfig, ToastPosition } from '../core/types';
@@ -70,6 +71,8 @@ export interface IFeedbackProviderProps {
   renderAlerts?: boolean;
   /** Render progress container */
   renderProgresses?: boolean;
+  /** Render result container (useResult overlays) */
+  renderResults?: boolean;
   /** UI library adapter for component rendering */
   adapter?: IFeedbackAdapter;
 }
@@ -113,6 +116,7 @@ export function FeedbackProvider({
   renderPrompts = true,
   renderAlerts = true,
   renderProgresses = true,
+  renderResults = true,
   adapter,
 }: IFeedbackProviderProps): React.ReactElement {
   // Initialize manager once and keep stable reference
@@ -186,6 +190,7 @@ export function FeedbackProvider({
       {renderPrompts && <PromptContainer />}
       {renderAlerts && <AlertContainer />}
       {renderProgresses && <ProgressContainer />}
+      {renderResults && <ResultContainer />}
     </FeedbackContext.Provider>
   );
 }

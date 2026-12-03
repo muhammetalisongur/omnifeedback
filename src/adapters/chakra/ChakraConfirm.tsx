@@ -1,10 +1,11 @@
 /**
- * ChakraConfirm - Chakra UI adapter confirm dialog component
- * Chakra UI-specific styling with accessible dialog
+ * ChakraConfirm - Chakra-style theme confirm dialog component
+ * Tailwind styling in the Chakra UI look with accessible dialog
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useRef, useState, useCallback, useId } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
@@ -24,17 +25,22 @@ export const ChakraConfirm = memo(
       icon,
       onConfirm,
       onCancel,
+      confirmLoading = false,
       status,
       className,
       style,
       testId,
     } = props;
 
-    const [loading, setLoading] = useState(false);
+    const [pending, setPending] = useState(false);
+    const loading = pending || confirmLoading;
     const confirmButtonRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
+    const baseId = useId();
+    const titleId = `${baseId}-title`;
+    const messageId = `${baseId}-message`;
 
     useFocusTrap(dialogRef, { enabled: isVisible });
     useScrollLock(isVisible);
@@ -45,24 +51,15 @@ export const ChakraConfirm = memo(
       }
     }, [isVisible]);
 
-    useEffect((): (() => void) => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
-      setLoading(true);
+      setPending(true);
       try {
         await onConfirm();
       } finally {
-        setLoading(false);
+        setPending(false);
       }
     }, [onConfirm]);
 
@@ -71,8 +68,8 @@ export const ChakraConfirm = memo(
         ref={ref}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="chakra-confirm-title"
-        aria-describedby="chakra-confirm-message"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
         data-testid={testId}
         className={cn(
           'chakra-confirm-overlay',
@@ -98,14 +95,14 @@ export const ChakraConfirm = memo(
           {icon && <div className="chakra-confirm-icon flex justify-center mb-4">{icon}</div>}
 
           <h2
-            id="chakra-confirm-title"
+            id={titleId}
             className="chakra-confirm-title text-lg font-semibold text-center text-gray-900 dark:text-white mb-2"
           >
             {title}
           </h2>
 
           <div
-            id="chakra-confirm-message"
+            id={messageId}
             className="chakra-confirm-message text-gray-600 dark:text-gray-300 text-center mb-6"
           >
             {message}
@@ -134,8 +131,9 @@ export const ChakraConfirm = memo(
               type="button"
               onClick={(): void => { void handleConfirm(); }}
               disabled={loading}
+              aria-busy={loading || undefined}
               className={cn(
-                'chakra-btn',
+                'chakra-btn inline-flex items-center justify-center gap-2',
                 'flex-1 px-4 py-2 rounded-md font-medium',
                 'focus:outline-none focus:ring-2 focus:ring-offset-2',
                 'transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
@@ -144,7 +142,13 @@ export const ChakraConfirm = memo(
                   : 'chakra-btn-primary bg-blue-500 text-white hover:bg-blue-600 focus:ring-blue-500'
               )}
             >
-              {loading ? 'Loading...' : confirmText}
+              {loading && (
+                <span
+                  aria-hidden="true"
+                  className="chakra-spinner inline-block w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin [animation-duration:0.65s]"
+                />
+              )}
+              {confirmText}
             </button>
           </div>
         </div>

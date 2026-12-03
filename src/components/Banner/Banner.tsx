@@ -177,11 +177,15 @@ export const Banner = memo(
     const displayIcon = hideIcon ? null : (icon ?? defaultIcons[variant]);
     const isAnnouncement = variant === 'announcement';
 
+    // A notification, not the page's banner landmark: warnings and errors
+    // interrupt, everything else is announced politely
+    const isUrgent = variant === 'warning' || variant === 'error';
+
     return (
       <div
         ref={ref}
-        role="banner"
-        aria-live="polite"
+        role={isUrgent ? 'alert' : 'status'}
+        aria-live={isUrgent ? 'assertive' : 'polite'}
         data-testid={testId}
         data-status={status}
         data-variant={variant}
@@ -259,9 +263,9 @@ export const Banner = memo(
                     action.variant === 'primary' && isAnnouncement &&
                       'bg-white/20 hover:bg-white/30 text-current',
                     action.variant === 'primary' && !isAnnouncement &&
-                      'bg-current/10 hover:bg-current/20',
+                      'bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)]',
                     action.variant === 'secondary' &&
-                      'border border-current/30 hover:bg-current/10',
+                      'border border-[color-mix(in_srgb,currentColor_30%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)]',
                     (!action.variant || action.variant === 'link') &&
                       'underline hover:no-underline'
                   )}

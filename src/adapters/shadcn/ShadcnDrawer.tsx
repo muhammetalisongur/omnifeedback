@@ -3,8 +3,9 @@
  * Styled like shadcn Sheet component
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
+import { memo, forwardRef, useRef, useCallback, useId } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterDrawerProps } from '../types';
@@ -91,32 +92,28 @@ export const ShadcnDrawer = memo(
       footer,
       status,
       onRequestClose,
+      customSize,
+      overlay = true,
+      overlayOpacity,
+      preventScroll = true,
+      initialFocus,
+      returnFocus,
       className,
       style,
       testId,
     } = props;
 
     const drawerRef = useRef<HTMLDivElement>(null);
+    const titleId = useId();
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
     const isHorizontal = placement === 'left' || placement === 'right';
 
-    useFocusTrap(drawerRef, { enabled: isVisible });
-    useScrollLock(isVisible);
+    useFocusTrap(drawerRef, { enabled: isVisible, initialFocus, returnFocus });
+    useScrollLock(preventScroll && isVisible);
 
-    useEffect((): (() => void) | undefined => {
-      if (!closeOnEscape) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => document.removeEventListener('keydown', handleKeyDown);
-    }, [closeOnEscape, onRequestClose]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     const handleBackdropClick = useCallback(
       (e: React.MouseEvent): void => {
@@ -131,13 +128,25 @@ export const ShadcnDrawer = memo(
     );
 
     const sizeStyles = isHorizontal ? sizeStylesHorizontal : sizeStylesVertical;
+    const customLength =
+      customSize === undefined
+        ? undefined
+        : typeof customSize === 'number'
+          ? `${String(customSize)}px`
+          : customSize;
+    const panelStyle =
+      customLength === undefined
+        ? undefined
+        : isHorizontal
+          ? { width: customLength }
+          : { height: customLength };
 
     return (
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'drawer-title' : undefined}
+        aria-labelledby={title && header === undefined ? titleId : undefined}
         data-testid={testId}
         data-state={isVisible && !isExiting ? 'open' : 'closed'}
         className={cn(
@@ -149,14 +158,22 @@ export const ShadcnDrawer = memo(
         onClick={handleBackdropClick}
       >
         {/* Overlay */}
-        <div
-          className={cn(
-            'fixed inset-0 bg-black/80',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out',
-            'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0'
-          )}
-          data-state={isVisible && !isExiting ? 'open' : 'closed'}
-        />
+        {overlay && (
+          <div
+            className={cn(
+              'fixed inset-0',
+              overlayOpacity === undefined && 'bg-black/80',
+              'data-[state=open]:animate-in data-[state=closed]:animate-out',
+              'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0'
+            )}
+            data-state={isVisible && !isExiting ? 'open' : 'closed'}
+            style={
+              overlayOpacity === undefined
+                ? undefined
+                : { backgroundColor: `rgba(0, 0, 0, ${String(overlayOpacity)})` }
+            }
+          />
+        )}
 
         {/* Content */}
         <div
@@ -169,9 +186,10 @@ export const ShadcnDrawer = memo(
             'data-[state=closed]:duration-300 data-[state=open]:duration-500',
             placementStyles[placement],
             animationClasses[placement],
-            sizeStyles[size],
+            customLength === undefined && sizeStyles[size],
             className
           )}
+          style={panelStyle}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -180,7 +198,7 @@ export const ShadcnDrawer = memo(
             : title && (
                 <div className="flex flex-col space-y-2">
                   <h2
-                    id="drawer-title"
+                    id={titleId}
                     className="text-lg font-semibold leading-none tracking-tight"
                   >
                     {title}

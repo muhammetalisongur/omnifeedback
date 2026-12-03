@@ -3,7 +3,7 @@
  * Displays a table skeleton with header and rows
  */
 
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
 import { Skeleton } from './Skeleton';
 import type { SkeletonAnimation } from '../../core/types';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
@@ -32,6 +32,15 @@ export interface ISkeletonTableProps {
   className?: string;
   /** Test ID for testing */
   testId?: string;
+}
+
+/**
+ * Width of a data cell's placeholder, 70%-99%, varied by position.
+ * Derived from the indices (not Math.random) so server and client render the
+ * same markup and hydration does not mismatch.
+ */
+function getCellWidth(rowIndex: number, colIndex: number): string {
+  return `${String(70 + ((rowIndex * 7 + colIndex * 13) % 30))}%`;
 }
 
 /**
@@ -74,16 +83,6 @@ export const SkeletonTable = memo(function SkeletonTable({
     }
     return `${String(100 / columns)}%`;
   };
-
-  /**
-   * Pre-generate random widths for cell content variation
-   * Uses useMemo to keep widths stable across re-renders
-   */
-  const cellWidths = useMemo(() => {
-    return Array.from({ length: rows }, () =>
-      Array.from({ length: columns }, () => `${String(70 + Math.floor(Math.random() * 30))}%`)
-    );
-  }, [rows, columns]);
 
   /**
    * Build optional props for child components
@@ -133,7 +132,7 @@ export const SkeletonTable = memo(function SkeletonTable({
             >
               <Skeleton
                 height={16}
-                width={cellWidths[rowIndex]?.[colIndex] ?? '80%'}
+                width={getCellWidth(rowIndex, colIndex)}
                 animation={animation}
                 {...optionalProps}
                 {...(testId !== undefined && { testId: `${testId}-cell-${String(rowIndex)}-${String(colIndex)}` })}

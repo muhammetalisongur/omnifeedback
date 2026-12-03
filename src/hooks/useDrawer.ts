@@ -158,14 +158,8 @@ export function useDrawer(): IUseDrawerReturn {
    */
   const close = useCallback(
     (id: string): void => {
-      const drawer = manager.get(id);
-      if (drawer) {
-        const options = drawer.options as IDrawerOptions;
-        // Call onClose callback
-        options.onClose?.();
-        // Remove from manager
-        manager.remove(id);
-      }
+      // The manager calls onClose once when the drawer starts leaving
+      manager.remove(id);
     },
     [manager]
   );

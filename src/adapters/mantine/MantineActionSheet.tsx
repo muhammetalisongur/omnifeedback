@@ -3,8 +3,9 @@
  * Styled with Mantine color variables for iOS-style action lists
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
+import { memo, forwardRef, useId, useRef, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
@@ -29,26 +30,20 @@ export const MantineActionSheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+
+    // Unique per instance, so two open sheets never share an id
+
+    const titleId = useId();
+
+    const descriptionId = useId();
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
     useFocusTrap(sheetRef, { enabled: isVisible });
     useScrollLock(isVisible);
 
-    // Handle escape key
-    useEffect((): (() => void) | undefined => {
-      if (!isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onSelect(null);
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [isVisible, onSelect]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, true, () => onSelect(null));
 
     const handleBackdropClick = useCallback((): void => {
       onSelect(null);
@@ -68,7 +63,8 @@ export const MantineActionSheet = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'action-sheet-title' : undefined}
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descriptionId : undefined}
         data-testid={testId}
         className={cn(
           'fixed inset-0 z-[var(--mantine-z-index-modal)]',
@@ -80,7 +76,7 @@ export const MantineActionSheet = memo(
         {/* Backdrop */}
         <div
           className={cn(
-            'absolute inset-0 bg-[var(--mantine-color-dark-9)]/50',
+            'absolute inset-0 bg-[color-mix(in_srgb,var(--mantine-color-dark-9)_50%,transparent)]',
             'transition-opacity duration-300',
             isVisible && !isExiting ? 'opacity-100' : 'opacity-0'
           )}
@@ -92,26 +88,27 @@ export const MantineActionSheet = memo(
           ref={sheetRef}
           className={cn(
             'absolute bottom-0 left-0 right-0 p-2',
+            'flex flex-col max-h-[85vh]',
             'transition-transform duration-300 ease-out',
             isVisible && !isExiting ? 'translate-y-0' : 'translate-y-full',
             className
           )}
         >
           {/* Actions container */}
-          <div className="bg-white dark:bg-[var(--mantine-color-dark-6)] rounded-lg overflow-hidden mb-2">
+          <div className="bg-white dark:bg-[var(--mantine-color-dark-6)] rounded-lg min-h-0 overflow-y-auto overscroll-contain mb-2">
             {/* Header */}
             {(title ?? description) && (
               <div className="px-4 py-3 border-b border-[var(--mantine-color-gray-3)] dark:border-[var(--mantine-color-dark-4)] text-center">
                 {title && (
                   <h2
-                    id="action-sheet-title"
+                    id={titleId}
                     className="text-sm font-semibold text-[var(--mantine-color-gray-5)] dark:text-[var(--mantine-color-gray-4)] font-[var(--mantine-font-family)]"
                   >
                     {title}
                   </h2>
                 )}
                 {description && (
-                  <p className="text-xs text-[var(--mantine-color-gray-4)] dark:text-[var(--mantine-color-gray-5)] mt-1 font-[var(--mantine-font-family)]">
+                  <p id={descriptionId} className="text-xs text-[var(--mantine-color-gray-4)] dark:text-[var(--mantine-color-gray-5)] mt-1 font-[var(--mantine-font-family)]">
                     {description}
                   </p>
                 )}

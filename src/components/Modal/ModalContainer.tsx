@@ -4,14 +4,15 @@
  */
 
 import { memo, useCallback } from 'react';
-import { createFeedbackPortal } from '../../utils/portal';
+import { createFeedbackPortal, FeedbackLayer } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { FeedbackManager } from '../../core/FeedbackManager';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Z_INDEX } from '../../utils/constants';
 import { Modal } from './Modal';
-import type { IFeedbackItem, IModalOptions } from '../../core/types';
+import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterModalProps } from '../../adapters/types';
+import { pickDefined } from '../../utils/pickDefined';
 
 /**
  * ModalContainer props
@@ -56,11 +57,7 @@ export const ModalContainer = memo(function ModalContainer({
     const modal = manager.get(id);
 
     if (modal && modal.type === 'modal') {
-      // Call onClose callback
-      const options = modal.options as IModalOptions;
-      options.onClose?.();
-
-      // Start exit animation
+      // Start exit animation; the manager calls onClose once
       manager.remove(id);
     }
   }, []);
@@ -86,13 +83,7 @@ export const ModalContainer = memo(function ModalContainer({
   return createFeedbackPortal(
     <>
       {modals.map((modal, index) => (
-        <div
-          key={modal.id}
-          style={{
-            position: 'relative',
-            zIndex: Z_INDEX.MODAL + index,
-          }}
-        >
+        <FeedbackLayer key={modal.id} layer="modal" zIndex={Z_INDEX.MODAL + index}>
           {adapter ? (() => {
             const AdapterModal = adapter.ModalComponent;
             const opts = modal.options;
@@ -112,6 +103,7 @@ export const ModalContainer = memo(function ModalContainer({
               ...(opts.className !== undefined && { className: opts.className }),
               ...(opts.style !== undefined && { style: opts.style }),
               ...(opts.testId !== undefined && { testId: opts.testId }),
+              ...pickDefined(opts, ['preventScroll', 'initialFocus', 'returnFocus']),
             };
             return <AdapterModal {...adapterProps} />;
           })() : (
@@ -122,7 +114,7 @@ export const ModalContainer = memo(function ModalContainer({
               onRemove={() => handleRemove(modal.id)}
             />
           )}
-        </div>
+        </FeedbackLayer>
       ))}
     </>,
     portalContainer

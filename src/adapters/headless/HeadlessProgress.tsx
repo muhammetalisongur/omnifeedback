@@ -5,6 +5,7 @@
 
 import { memo, forwardRef } from 'react';
 import { cn } from '../../utils/cn';
+import { ProgressRing } from '../shared';
 import type { IAdapterProgressProps } from '../types';
 
 /**
@@ -16,6 +17,17 @@ const variantColors = {
   success: 'bg-green-600',
   warning: 'bg-yellow-500',
   error: 'bg-red-600',
+};
+
+/**
+ * Fill stroke of the circular ring per variant
+ */
+const ringStrokes = {
+  default: 'stroke-blue-600',
+  info: 'stroke-blue-500',
+  success: 'stroke-green-600',
+  warning: 'stroke-yellow-500',
+  error: 'stroke-red-600',
 };
 
 /**
@@ -41,6 +53,10 @@ export const HeadlessProgress = memo(
       variant = 'default',
       indeterminate,
       size = 'md',
+      type = 'linear',
+      animated = false,
+      striped = false,
+      color,
       status,
       className,
       style,
@@ -49,6 +65,39 @@ export const HeadlessProgress = memo(
 
     const percentage = Math.min(Math.max((value / max) * 100, 0), 100);
     const isVisible = status === 'visible' || status === 'entering';
+
+    if (type === 'circular') {
+      return (
+        <div
+          ref={ref}
+          role="progressbar"
+          aria-valuenow={indeterminate ? undefined : value}
+          aria-valuemin={0}
+          aria-valuemax={max}
+          aria-label={label ?? 'Progress'}
+          data-testid={testId}
+          className={cn(
+            'inline-flex transition-opacity duration-200',
+            isVisible ? 'opacity-100' : 'opacity-0',
+            className
+          )}
+          style={style}
+        >
+          <ProgressRing
+            value={value}
+            max={max}
+            indeterminate={indeterminate}
+            size={size}
+            showPercentage={showPercentage}
+            {...(label !== undefined && { label })}
+            strokeClassName={ringStrokes[variant]}
+            trackClassName="stroke-gray-200 dark:stroke-gray-700"
+            textClassName="text-gray-700 dark:text-gray-300"
+            {...(color !== undefined && { color })}
+          />
+        </div>
+      );
+    }
 
     return (
       <div
@@ -84,14 +133,14 @@ export const HeadlessProgress = memo(
           <div
             className={cn(
               'h-full rounded-full transition-all duration-300 ease-out',
-              variantColors[variant],
+              !color && variantColors[variant],
+              striped && 'bg-striped',
+              striped && animated && 'animate-striped',
               indeterminate && 'animate-indeterminate'
             )}
             style={{
               width: indeterminate ? '50%' : `${String(percentage)}%`,
-              ...(indeterminate && {
-                animation: 'indeterminate 1.5s ease-in-out infinite',
-              }),
+              ...(color !== undefined && { backgroundColor: color }),
             }}
           />
         </div>

@@ -1,9 +1,11 @@
 /**
- * ChakraPopconfirm - Chakra UI adapter popconfirm component
- * Chakra UI-specific styling with positioning
+ * ChakraPopconfirm - Chakra-style theme popconfirm component
+ * Tailwind styling in the Chakra UI look with positioning
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useRef, useState, useCallback, useId } from 'react';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { cn } from '../../utils/cn';
 import type { IAdapterPopconfirmProps, PopconfirmPlacement } from '../types';
 
@@ -13,10 +15,9 @@ import type { IAdapterPopconfirmProps, PopconfirmPlacement } from '../types';
 function calculatePosition(
   triggerRect: DOMRect,
   popoverRect: DOMRect,
-  placement: PopconfirmPlacement
+  placement: PopconfirmPlacement,
+  offset: number
 ): { top: number; left: number } {
-  const offset = 8;
-
   switch (placement) {
     case 'top':
       return {
@@ -83,6 +84,56 @@ function calculatePosition(
   }
 }
 
+/** Viewport margin kept around the popover */
+const VIEWPORT_MARGIN = 8;
+
+/**
+ * Main side of a placement ('top-start' -> 'top')
+ */
+function getSide(placement: PopconfirmPlacement): 'top' | 'bottom' | 'left' | 'right' {
+  return placement.split('-')[0] as 'top' | 'bottom' | 'left' | 'right';
+}
+
+/**
+ * Same placement on the opposite side ('top-start' -> 'bottom-start')
+ */
+function flipPlacement(placement: PopconfirmPlacement): PopconfirmPlacement {
+  const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+  const side = getSide(placement);
+  return placement.replace(side, opposite[side]) as PopconfirmPlacement;
+}
+
+/**
+ * Whether a position overflows the viewport on the placement's main axis
+ */
+function overflowsMainAxis(
+  position: { top: number; left: number },
+  popoverRect: DOMRect,
+  placement: PopconfirmPlacement
+): boolean {
+  const side = getSide(placement);
+  if (side === 'top') {
+    return position.top < VIEWPORT_MARGIN;
+  }
+  if (side === 'bottom') {
+    return position.top + popoverRect.height > window.innerHeight - VIEWPORT_MARGIN;
+  }
+  if (side === 'left') {
+    return position.left < VIEWPORT_MARGIN;
+  }
+  return position.left + popoverRect.width > window.innerWidth - VIEWPORT_MARGIN;
+}
+
+/**
+ * Arrow position per side (Chakra PopoverArrow); the arrow points at the trigger
+ */
+const arrowStyles = {
+  top: 'bottom-[-5px] left-1/2 -translate-x-1/2 border-r border-b',
+  bottom: 'top-[-5px] left-1/2 -translate-x-1/2 border-l border-t',
+  left: 'right-[-5px] top-1/2 -translate-y-1/2 border-t border-r',
+  right: 'left-[-5px] top-1/2 -translate-y-1/2 border-b border-l',
+};
+
 /**
  * ChakraPopconfirm component
  * Renders a positioned confirmation popover with Chakra UI styling
@@ -100,6 +151,9 @@ export const ChakraPopconfirm = memo(
       triggerRef,
       onConfirm,
       onCancel,
+      showArrow = true,
+      offset = 8,
+      closeOnClickOutside = true,
       status,
       className,
       style,
@@ -108,10 +162,39 @@ export const ChakraPopconfirm = memo(
 
     const [loading, setLoading] = useState(false);
     const [position, setPosition] = useState({ top: 0, left: 0 });
+    const [actualPlacement, setActualPlacement] = useState<PopconfirmPlacement>(placement);
     const popoverRef = useRef<HTMLDivElement>(null);
     const confirmButtonRef = useRef<HTMLButtonElement>(null);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
+    const isOpen = isVisible && !isExiting;
+    const baseId = useId();
+    const titleId = `${baseId}-title`;
+    const messageId = `${baseId}-message`;
+
+    // Modal popover: trap Tab inside, start on the confirm button. Focus is
+    // returned to the trigger below, not to whatever was focused before.
+    useFocusTrap(popoverRef, {
+      enabled: isOpen,
+      initialFocus: '[data-chakra-popconfirm-confirm]',
+      returnFocus: false,
+    });
+
+    // Return focus to the trigger on close, unless the user already moved it
+    // somewhere else (e.g. by clicking another field outside)
+    useEffect((): (() => void) | undefined => {
+      if (!isOpen) {return undefined;}
+      const popover = popoverRef.current;
+      const trigger = triggerRef.current;
+      return (): void => {
+        const active = document.activeElement;
+        const focusLeftPage = active === null || active === document.body;
+        const focusInPopover = popover !== null && active !== null && popover.contains(active);
+        if (focusLeftPage || focusInPopover) {
+          trigger?.focus();
+        }
+      };
+    }, [isOpen, triggerRef]);
 
     // Calculate position
     useEffect((): (() => void) | undefined => {
@@ -123,16 +206,34 @@ export const ChakraPopconfirm = memo(
       const updatePosition = (): void => {
         const triggerRect = triggerElement.getBoundingClientRect();
         const popoverRect = popoverElement.getBoundingClientRect();
-        const newPosition = calculatePosition(triggerRect, popoverRect, placement);
+        let usedPlacement = placement;
+        let newPosition = calculatePosition(triggerRect, popoverRect, placement, offset);
+
+        // Flip to the opposite side when the requested side has no room
+        if (overflowsMainAxis(newPosition, popoverRect, placement)) {
+          const flipped = flipPlacement(placement);
+          const flippedPosition = calculatePosition(triggerRect, popoverRect, flipped, offset);
+          if (!overflowsMainAxis(flippedPosition, popoverRect, flipped)) {
+            usedPlacement = flipped;
+            newPosition = flippedPosition;
+          }
+        }
 
         // Keep within viewport
         const viewportWidth = window.innerWidth;
         const viewportHeight = window.innerHeight;
 
-        newPosition.left = Math.max(8, Math.min(newPosition.left, viewportWidth - popoverRect.width - 8));
-        newPosition.top = Math.max(8, Math.min(newPosition.top, viewportHeight - popoverRect.height - 8));
+        newPosition.left = Math.max(
+          VIEWPORT_MARGIN,
+          Math.min(newPosition.left, viewportWidth - popoverRect.width - VIEWPORT_MARGIN)
+        );
+        newPosition.top = Math.max(
+          VIEWPORT_MARGIN,
+          Math.min(newPosition.top, viewportHeight - popoverRect.height - VIEWPORT_MARGIN)
+        );
 
         setPosition(newPosition);
+        setActualPlacement(usedPlacement);
       };
 
       updatePosition();
@@ -143,29 +244,25 @@ export const ChakraPopconfirm = memo(
         window.removeEventListener('resize', updatePosition);
         window.removeEventListener('scroll', updatePosition, true);
       };
-    }, [isVisible, triggerRef, placement]);
+    }, [isVisible, triggerRef, placement, offset]);
 
-    // Focus confirm button
-    useEffect((): void => {
-      if (isVisible) {
-        confirmButtonRef.current?.focus();
-      }
-    }, [isVisible]);
-
-    // Handle escape key
+    // Cancel on a mousedown outside the popover and its trigger
     useEffect((): (() => void) | undefined => {
-      if (!isVisible) {return undefined;}
+      if (!isVisible || !closeOnClickOutside) {return undefined;}
 
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
-        }
+      const handleMouseDown = (e: MouseEvent): void => {
+        const target = e.target;
+        if (!(target instanceof Node)) {return;}
+        if ((popoverRef.current?.contains(target) ?? false) || (triggerRef.current?.contains(target) ?? false)) {return;}
+        onCancel();
       };
 
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [isVisible, onCancel]);
+      document.addEventListener('mousedown', handleMouseDown);
+      return (): void => { document.removeEventListener('mousedown', handleMouseDown); };
+    }, [isVisible, closeOnClickOutside, onCancel, triggerRef]);
+
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
       setLoading(true);
@@ -181,8 +278,8 @@ export const ChakraPopconfirm = memo(
         ref={ref}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby={title ? 'chakra-popconfirm-title' : undefined}
-        aria-describedby="chakra-popconfirm-message"
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={messageId}
         data-testid={testId}
         className={cn(
           'chakra-popover',
@@ -197,9 +294,10 @@ export const ChakraPopconfirm = memo(
       >
         <div
           ref={popoverRef}
+          data-placement={actualPlacement}
           className={cn(
             'chakra-popover-content',
-            'bg-white dark:bg-gray-700 rounded-md shadow-lg',
+            'relative bg-white dark:bg-gray-700 rounded-md shadow-lg',
             'border border-gray-200 dark:border-gray-600',
             'p-4 min-w-[220px] max-w-[320px]',
             'transition-transform duration-150',
@@ -207,20 +305,31 @@ export const ChakraPopconfirm = memo(
             className
           )}
         >
+          {showArrow && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'chakra-popover-arrow absolute w-2.5 h-2.5 rotate-45',
+                'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600',
+                arrowStyles[getSide(actualPlacement)]
+              )}
+            />
+          )}
+
           <div className="flex gap-3">
             {icon && <span className="chakra-popover-icon flex-shrink-0 text-orange-500">{icon}</span>}
 
             <div className="chakra-popover-body flex-1">
               {title && (
                 <h3
-                  id="chakra-popconfirm-title"
+                  id={titleId}
                   className="chakra-popover-header text-sm font-semibold text-gray-900 dark:text-white mb-1"
                 >
                   {title}
                 </h3>
               )}
               <p
-                id="chakra-popconfirm-message"
+                id={messageId}
                 className="text-sm text-gray-600 dark:text-gray-300 mb-4"
               >
                 {message}
@@ -247,6 +356,7 @@ export const ChakraPopconfirm = memo(
                 <button
                   ref={confirmButtonRef}
                   type="button"
+                  data-chakra-popconfirm-confirm=""
                   onClick={(): void => { void handleConfirm(); }}
                   disabled={loading}
                   className={cn(

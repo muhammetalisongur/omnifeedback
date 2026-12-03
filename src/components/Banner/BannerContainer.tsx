@@ -12,11 +12,8 @@ import { Banner } from './Banner';
 import type { IBannerProps } from './Banner';
 import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterBannerProps } from '../../adapters/types';
-
-/**
- * Z-index for banners
- */
-const Z_INDEX_BANNER = 9500;
+import { pickDefined } from '../../utils/pickDefined';
+import { Z_INDEX } from '../../utils/constants';
 
 /**
  * Maximum visible banners per position
@@ -83,8 +80,11 @@ export const BannerContainer = memo(function BannerContainer() {
       message: options.message,
       status: banner.status,
       onRequestDismiss: () => {
-        // Call onDismiss callback
-        options.onDismiss?.();
+        // User dismissal: onDismiss once, then removal. A banner that is
+        // already leaving is ignored, so a double click counts once.
+        if (!manager.dismiss(banner.id)) {
+          return;
+        }
         // Handle rememberDismiss
         if (options.rememberDismiss) {
           try {
@@ -96,7 +96,6 @@ export const BannerContainer = memo(function BannerContainer() {
             // localStorage might not be available
           }
         }
-        manager.remove(banner.id);
       },
       testId: options.testId ?? `banner-${banner.id}`,
       ...(options.title !== undefined && { title: options.title }),
@@ -121,14 +120,14 @@ export const BannerContainer = memo(function BannerContainer() {
         createFeedbackPortal(
           <div
             className="fixed top-0 left-0 right-0 flex flex-col"
-            style={{ zIndex: Z_INDEX_BANNER }}
+            style={{ zIndex: Z_INDEX.BANNER }}
+            data-of-layer="banner"
             data-testid="banner-container-top"
           >
             {topBanners.map((banner) => {
               if (adapter) {
                 const AdapterBanner = adapter.BannerComponent;
                 const opts = banner.options;
-                const firstAction = opts.actions?.[0];
                 const adapterProps: IAdapterBannerProps = {
                   message: opts.message,
                   variant: opts.variant ?? 'info',
@@ -138,10 +137,10 @@ export const BannerContainer = memo(function BannerContainer() {
                   onDismiss: () => buildBannerProps(banner).onRequestDismiss(),
                   ...(opts.title !== undefined && { title: opts.title }),
                   ...(opts.icon !== undefined && { icon: opts.icon }),
-                  ...(firstAction !== undefined && { action: firstAction }),
                   ...(opts.className !== undefined && { className: opts.className }),
                   ...(opts.style !== undefined && { style: opts.style }),
                   ...(opts.testId !== undefined && { testId: opts.testId }),
+                  ...pickDefined(opts, ['actions', 'hideIcon', 'sticky', 'fullWidth', 'centered']),
                 };
                 return <AdapterBanner key={banner.id} {...adapterProps} />;
               }
@@ -156,14 +155,14 @@ export const BannerContainer = memo(function BannerContainer() {
         createFeedbackPortal(
           <div
             className="fixed bottom-0 left-0 right-0 flex flex-col-reverse"
-            style={{ zIndex: Z_INDEX_BANNER }}
+            style={{ zIndex: Z_INDEX.BANNER }}
+            data-of-layer="banner"
             data-testid="banner-container-bottom"
           >
             {bottomBanners.map((banner) => {
               if (adapter) {
                 const AdapterBanner = adapter.BannerComponent;
                 const opts = banner.options;
-                const firstAction = opts.actions?.[0];
                 const adapterProps: IAdapterBannerProps = {
                   message: opts.message,
                   variant: opts.variant ?? 'info',
@@ -173,10 +172,10 @@ export const BannerContainer = memo(function BannerContainer() {
                   onDismiss: () => buildBannerProps(banner).onRequestDismiss(),
                   ...(opts.title !== undefined && { title: opts.title }),
                   ...(opts.icon !== undefined && { icon: opts.icon }),
-                  ...(firstAction !== undefined && { action: firstAction }),
                   ...(opts.className !== undefined && { className: opts.className }),
                   ...(opts.style !== undefined && { style: opts.style }),
                   ...(opts.testId !== undefined && { testId: opts.testId }),
+                  ...pickDefined(opts, ['actions', 'hideIcon', 'sticky', 'fullWidth', 'centered']),
                 };
                 return <AdapterBanner key={banner.id} {...adapterProps} />;
               }

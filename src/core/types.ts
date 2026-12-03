@@ -151,11 +151,22 @@ export interface IToastOptions extends IBaseFeedbackOptions {
   position?: ToastPosition;
   /** Show close button */
   dismissible?: boolean;
+  /**
+   * Show a spinner instead of the variant icon while work is in progress
+   * (`toast.loading()`, the first phase of `toast.promise()`). An explicit
+   * `icon` still wins. Turn it off with `update(id, { loading: false })`.
+   */
+  loading?: boolean;
   /** Custom icon */
   icon?: ReactNode;
   /** Action button */
   action?: IToastAction;
-  /** Callback when dismissed */
+  /**
+   * Called once when the toast is dismissed on purpose: its close button
+   * (built-in or theme) or `dismiss(id)`. Not called on auto-dismiss
+   * (`duration`), `dismissAll()`, `maxVisible` eviction, or replacement by a
+   * toast with the same `id`. (Same rule for alerts and banners.)
+   */
   onDismiss?: () => void;
 
   // ===== COUNTDOWN PROGRESS BAR =====
@@ -203,7 +214,12 @@ export interface IModalOptions extends IBaseFeedbackOptions {
   footer?: ReactNode;
   /** Custom header */
   header?: ReactNode;
-  /** Callback when closed */
+  /**
+   * Called once when the modal starts to close, whatever closes it: the
+   * close button, Escape, a backdrop click, `close(id)`, `closeAll()`,
+   * `maxVisible` eviction, or a new modal opened with the same `id`.
+   * Never called twice for the same modal.
+   */
   onClose?: () => void;
   /** Callback when opened */
   onOpen?: () => void;
@@ -298,7 +314,12 @@ export interface IAlertOptions extends IBaseFeedbackOptions {
   duration?: number;
   /** Action buttons */
   actions?: IAlertAction[];
-  /** Callback when dismissed */
+  /**
+   * Called once when the alert is dismissed on purpose: its close button or
+   * `dismiss(id)`. Not called on auto-dismiss (`duration`), `dismissAll()`,
+   * `maxVisible` eviction, or replacement by an alert with the same `id`.
+   * (Same rule for toasts and banners.)
+   */
   onDismiss?: () => void;
   /** Show border */
   bordered?: boolean;
@@ -344,7 +365,10 @@ export interface IProgressOptions extends IBaseFeedbackOptions {
   striped?: boolean;
   /** Custom color (overrides variant) */
   color?: string;
-  /** Callback when complete */
+  /**
+   * Called once when the progress completes: when `update()` first reaches
+   * `max`, or on `complete()` if it had not reached `max` yet.
+   */
   onComplete?: () => void;
 }
 
@@ -474,7 +498,13 @@ export interface IBannerOptions extends IBaseFeedbackOptions {
   hideIcon?: boolean;
   /** Action buttons */
   actions?: IBannerAction[];
-  /** Callback when dismissed */
+  /**
+   * Called once when the banner is dismissed on purpose: its close button or
+   * `hide(id)`; only then is `rememberDismiss` stored. Not called (and
+   * nothing stored) on auto-dismiss (`duration`), `hideAll()`, `maxVisible`
+   * eviction, or replacement by a banner with the same `id`.
+   * (Same rule for toasts and alerts.)
+   */
   onDismiss?: () => void;
   /** Full width banner */
   fullWidth?: boolean;
@@ -514,9 +544,17 @@ export interface IDrawerOptions extends IBaseFeedbackOptions {
   footer?: ReactNode;
   /** Prevent body scroll */
   preventScroll?: boolean;
-  /** Push main content instead of overlay (future feature) */
+  /** CSS selector of the element to focus when the drawer opens */
+  initialFocus?: string;
+  /** Focus the previously focused element after closing (default true) */
+  returnFocus?: boolean;
+  /** Push the page content aside instead of covering it (no overlay) */
   push?: boolean;
-  /** Callback when closed */
+  /**
+   * Called once when the drawer starts to close, whatever closes it: the
+   * close button, Escape, an overlay click, `close(id)`, `closeAll()`,
+   * `maxVisible` eviction, or a new drawer opened with the same `id`.
+   */
   onClose?: () => void;
   /** Callback when opened */
   onOpen?: () => void;
@@ -593,6 +631,8 @@ export interface IResultOptions extends IBaseFeedbackOptions {
   extra?: ReactNode;
   /** Size variant */
   size?: 'sm' | 'md' | 'lg';
+  /** Called when the user closes the result (close button or Escape) */
+  onClose?: () => void;
 }
 
 // ==================== PROMPT OPTIONS ====================
@@ -664,8 +704,65 @@ export interface ISheetOptions extends IBaseFeedbackOptions {
   closeOnBackdropClick?: boolean;
   /** Show drag handle */
   showHandle?: boolean;
-  /** Callback when closed */
+  /**
+   * Called once when the sheet starts to close, whatever closes it: a drag
+   * down, Escape, a backdrop click, `close(id)`, `closeAll()`, `maxVisible`
+   * eviction, or a new sheet opened with the same `id`.
+   */
   onClose?: () => void;
+  /** Close on Escape (default true) */
+  closeOnEscape?: boolean;
+  /**
+   * Drag distance, in percent of the viewport height, that dismisses the
+   * sheet (built-in default 25; themes step down a snap point or close)
+   */
+  dismissThreshold?: number;
+  /** Drag velocity in px/ms that dismisses the sheet (default 0.5) */
+  dismissVelocity?: number;
+  /** Called with the new snap point index after a drag */
+  onSnapPointChange?: (index: number) => void;
+  /**
+   * Action sheet data, set by `useSheet().showActions`. With an adapter the
+   * container renders the theme's `ActionSheetComponent` from it instead of
+   * `content`; the built-in sheet renders `content`.
+   *
+   * @internal
+   */
+  actionSheet?: ISheetActionSheet;
+}
+
+/**
+ * Action of an action sheet
+ */
+export interface ISheetActionItem {
+  /** Unique key, resolved when chosen */
+  key: string;
+  /** Label */
+  label: string;
+  /** Icon before the label */
+  icon?: ReactNode;
+  /** Destructive (red) action */
+  destructive?: boolean;
+  /** Disabled action */
+  disabled?: boolean;
+}
+
+/**
+ * Action sheet data carried by a sheet item (see `ISheetOptions.actionSheet`)
+ */
+export interface ISheetActionSheet {
+  /** Header above the actions */
+  title?: string;
+  /** Text below the title */
+  description?: string;
+  /** Actions */
+  actions: ISheetActionItem[];
+  /** Show the cancel button */
+  showCancel: boolean;
+  /** Cancel button text */
+  cancelText: string;
+  /** Called with the chosen key; cancel goes through the item's onClose */
+  onSelect: (key: string) => void;
 }
 
 // ==================== CONNECTION OPTIONS ====================
@@ -782,12 +879,6 @@ export interface IFeedbackConfig {
   enterAnimationDuration: number;
   /** Max visible items per type */
   maxVisible: Partial<Record<FeedbackType, number>>;
-  /** Default toast position */
-  defaultPosition: ToastPosition;
-  /** Enable animations */
-  enableAnimations: boolean;
-  /** RTL support */
-  rtl: boolean;
   /** Queue config */
   queue: IQueueConfig;
 }
@@ -817,6 +908,12 @@ export interface IFeedbackManager {
 
   /** Remove feedback item */
   remove(id: string): void;
+
+  /** Dismiss an item on purpose: calls its onDismiss once, then removes it */
+  dismiss(id: string): boolean;
+
+  /** Remove an item after a delay (manager-owned timer) */
+  removeAfter(id: string, delay: number): void;
 
   /** Remove all items (optionally by type) */
   removeAll(type?: FeedbackType): void;

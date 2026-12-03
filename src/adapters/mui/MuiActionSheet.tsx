@@ -3,8 +3,9 @@
  * Material Design bottom sheet with action list
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
+import { memo, forwardRef, useId, useRef, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterActionSheetProps } from '../types';
@@ -29,26 +30,20 @@ export const MuiActionSheet = memo(
     } = props;
 
     const sheetRef = useRef<HTMLDivElement>(null);
+
+    // Unique per instance, so two open sheets never share an id
+
+    const titleId = useId();
+
+    const descriptionId = useId();
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
     useFocusTrap(sheetRef, { enabled: isVisible });
     useScrollLock(isVisible);
 
-    // Handle escape key
-    useEffect(() => {
-      if (!isVisible) {return undefined;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onSelect(null);
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [isVisible, onSelect]);
+    // Only the topmost open layer reacts to Escape
+    useEscapeLayer(isVisible, true, () => onSelect(null));
 
     const handleBackdropClick = useCallback((): void => {
       onSelect(null);
@@ -68,7 +63,8 @@ export const MuiActionSheet = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'mui-action-sheet-title' : undefined}
+        aria-labelledby={title ? titleId : undefined}
+        aria-describedby={description ? descriptionId : undefined}
         data-testid={testId}
         className={cn(
           'fixed inset-0 z-[1200]',
@@ -92,26 +88,27 @@ export const MuiActionSheet = memo(
           ref={sheetRef}
           className={cn(
             'absolute bottom-0 left-0 right-0 p-4',
+            'flex flex-col max-h-[85vh]',
             'transition-transform duration-225 ease-out',
             isVisible && !isExiting ? 'translate-y-0' : 'translate-y-full',
             className
           )}
         >
           {/* Actions container - MUI Paper */}
-          <div className="bg-white dark:bg-gray-800 rounded-xl overflow-hidden shadow-2xl mb-3">
+          <div className="bg-white dark:bg-gray-800 rounded-xl min-h-0 overflow-y-auto overscroll-contain shadow-2xl mb-3">
             {/* Header */}
             {(title ?? description) && (
               <div className="px-6 py-4 border-b dark:border-gray-700 text-center">
                 {title && (
                   <h2
-                    id="mui-action-sheet-title"
+                    id={titleId}
                     className="text-base font-medium text-gray-900 dark:text-gray-100"
                   >
                     {title}
                   </h2>
                 )}
                 {description && (
-                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  <p id={descriptionId} className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                     {description}
                   </p>
                 )}

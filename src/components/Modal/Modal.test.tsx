@@ -226,7 +226,9 @@ describe('Modal', () => {
 
     it('should have aria-labelledby when title is provided', () => {
       render(<Modal {...defaultProps} title="Modal Title" testId="modal" />);
-      expect(screen.getByTestId('modal')).toHaveAttribute('aria-labelledby', 'modal-title');
+      const labelledBy = screen.getByTestId('modal').getAttribute('aria-labelledby');
+      expect(labelledBy).toBeTruthy();
+      expect(document.getElementById(labelledBy!)).toHaveTextContent('Modal Title');
     });
 
     it('should not have aria-labelledby when no title', () => {
@@ -328,6 +330,77 @@ describe('Modal', () => {
       const { container } = render(<Modal {...defaultProps} centered />);
       const backdrop = container.querySelector('.items-center');
       expect(backdrop).toBeInTheDocument();
+    });
+  });
+
+  describe('Stacked modals', () => {
+    it('closes only the topmost modal on Escape', () => {
+      const closeBottom = vi.fn();
+      const closeTop = vi.fn();
+      render(
+        <>
+          <Modal {...defaultProps} content="Bottom" onRequestClose={closeBottom} />
+          <Modal {...defaultProps} content="Top" onRequestClose={closeTop} />
+        </>
+      );
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(closeTop).toHaveBeenCalledTimes(1);
+      expect(closeBottom).not.toHaveBeenCalled();
+    });
+
+    it('hands Escape to the modal below once the top one leaves', () => {
+      const closeBottom = vi.fn();
+      const closeTop = vi.fn();
+      const { rerender } = render(
+        <>
+          <Modal {...defaultProps} content="Bottom" onRequestClose={closeBottom} />
+          <Modal {...defaultProps} content="Top" onRequestClose={closeTop} />
+        </>
+      );
+
+      rerender(
+        <>
+          <Modal {...defaultProps} content="Bottom" onRequestClose={closeBottom} />
+          <Modal {...defaultProps} content="Top" status="exiting" onRequestClose={closeTop} />
+        </>
+      );
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(closeBottom).toHaveBeenCalledTimes(1);
+      expect(closeTop).not.toHaveBeenCalled();
+    });
+
+    it('lets a top modal with closeOnEscape false keep Escape from the modal below', () => {
+      const closeBottom = vi.fn();
+      render(
+        <>
+          <Modal {...defaultProps} content="Bottom" onRequestClose={closeBottom} />
+          <Modal {...defaultProps} content="Top" closeOnEscape={false} onRequestClose={vi.fn()} />
+        </>
+      );
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(closeBottom).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('scrollBehavior outside', () => {
+    it('scrolls the backdrop so tall content stays reachable', () => {
+      render(<Modal {...defaultProps} scrollBehavior="outside" testId="modal" />);
+
+      const backdrop = screen.getByTestId('modal');
+      expect(backdrop).toHaveClass('overflow-y-auto');
+      // Top-aligned, so content taller than the viewport is not cut off above
+      expect(backdrop).not.toHaveClass('items-center');
+    });
+
+    it('still centers a short modal with outside scrolling', () => {
+      render(<Modal {...defaultProps} scrollBehavior="outside" centered content="Short" />);
+
+      expect(screen.getByText('Short').closest('.my-auto')).not.toBeNull();
     });
   });
 });

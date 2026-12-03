@@ -3,8 +3,9 @@
  * Material Design confirmation dialog with proper button styling
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterConfirmProps } from '../types';
@@ -24,17 +25,24 @@ export const MuiConfirm = memo(
       icon,
       onConfirm,
       onCancel,
+      confirmLoading = false,
       status,
       className,
       style,
       testId,
     } = props;
 
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(confirmLoading);
+
+    useEffect(() => {
+      setLoading(confirmLoading);
+    }, [confirmLoading]);
     const confirmButtonRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
+    const titleId = useId();
+    const messageId = useId();
 
     useFocusTrap(dialogRef, { enabled: isVisible });
     useScrollLock(isVisible);
@@ -45,17 +53,8 @@ export const MuiConfirm = memo(
       }
     }, [isVisible]);
 
-    useEffect(() => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
       setLoading(true);
@@ -71,8 +70,8 @@ export const MuiConfirm = memo(
         ref={ref}
         role="alertdialog"
         aria-modal="true"
-        aria-labelledby="mui-confirm-title"
-        aria-describedby="mui-confirm-message"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
@@ -104,14 +103,14 @@ export const MuiConfirm = memo(
             )}
 
             <h2
-              id="mui-confirm-title"
+              id={titleId}
               className="text-xl font-medium text-gray-900 dark:text-gray-100 mb-2"
             >
               {title}
             </h2>
 
             <div
-              id="mui-confirm-message"
+              id={messageId}
               className="text-gray-600 dark:text-gray-400"
             >
               {message}
@@ -142,6 +141,7 @@ export const MuiConfirm = memo(
               type="button"
               onClick={(): void => { void handleConfirm(); }}
               disabled={loading}
+              aria-busy={loading || undefined}
               className={cn(
                 // MUI Button - contained variant
                 'px-4 py-2 min-w-[64px] rounded',
@@ -154,7 +154,16 @@ export const MuiConfirm = memo(
                   : 'bg-blue-600 text-white hover:bg-blue-700'
               )}
             >
-              {loading ? 'Loading...' : confirmText}
+              {/* MUI LoadingButton: spinner beside the label */}
+              <span className="inline-flex items-center gap-2">
+                {loading && (
+                  <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
+                    <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                )}
+                {confirmText}
+              </span>
             </button>
           </div>
         </div>

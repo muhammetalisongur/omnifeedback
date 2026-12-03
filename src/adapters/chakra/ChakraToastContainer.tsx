@@ -1,6 +1,6 @@
 /**
  * ChakraToastContainer - Container for positioning toasts
- * Chakra UI-specific styling implementation
+ * Tailwind styling in the Chakra UI look implementation
  */
 
 import { memo } from 'react';

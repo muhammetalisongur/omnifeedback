@@ -34,6 +34,8 @@ export interface IResultShowOptions {
   extra?: React.ReactNode;
   /** Size variant */
   size?: 'sm' | 'md' | 'lg';
+  /** Called when the user closes the result (close button or Escape) */
+  onClose?: () => void;
   /** Custom ID */
   id?: string;
 }
@@ -63,6 +65,11 @@ export interface IUseResultReturn {
 /**
  * useResult hook
  * Provides imperative control for displaying result pages
+ *
+ * `FeedbackProvider` renders each result as a full-screen overlay (in the
+ * provider's theme when it has an adapter). The user closes it with the
+ * close button or Escape (`onClose` is called); clicking an action calls its
+ * `onClick` and then closes the result.
  *
  * @returns Result management methods
  * @throws Error if used outside FeedbackProvider

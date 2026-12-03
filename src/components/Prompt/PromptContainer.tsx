@@ -10,11 +10,8 @@ import { useAdapter } from '../../hooks/useAdapter';
 import { Prompt } from './Prompt';
 import { AdapterPrompt } from './AdapterPrompt';
 import type { IFeedbackItem } from '../../core/types';
+import { Z_INDEX } from '../../utils/constants';
 
-/**
- * Z-index for prompt dialogs (above modals)
- */
-const Z_INDEX_PROMPT = 10000;
 
 /**
  * PromptContainer component
@@ -102,7 +99,9 @@ export const PromptContainer = memo(function PromptContainer() {
 
   return createFeedbackPortal(
     <div
-      style={{ zIndex: Z_INDEX_PROMPT }}
+      // Positioned, so the layer holds whatever z-index the theme uses inside
+      style={{ position: 'relative', zIndex: Z_INDEX.PROMPT }}
+      data-of-layer="prompt"
       data-testid="prompt-container"
     >
       {adapter ? (

@@ -349,3 +349,56 @@ describe('useFocusTrap', () => {
     });
   });
 });
+
+describe('useFocusTrap initial focus targets', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('focuses the container itself when initialFocus matches it', () => {
+    function SelfFocus(): React.ReactElement {
+      const ref = useRef<HTMLDivElement>(null);
+      useFocusTrap(ref, { initialFocus: '[data-panel]' });
+      return (
+        <div ref={ref} data-panel="" tabIndex={-1} data-testid="panel">
+          <input data-testid="field" />
+        </div>
+      );
+    }
+    render(<SelfFocus />);
+    vi.advanceTimersByTime(16);
+    expect(screen.getByTestId('panel')).toHaveFocus();
+    expect(screen.getByTestId('field')).not.toHaveFocus();
+  });
+
+  it('focuses an element with the autofocus attribute', () => {
+    render(
+      <FocusTrapContainer>
+        <button data-testid="first">First</button>
+        <input data-testid="auto" />
+      </FocusTrapContainer>
+    );
+    // React handles autoFocus itself and does not write the attribute
+    screen.getByTestId('auto').setAttribute('autofocus', '');
+    vi.advanceTimersByTime(16);
+    expect(screen.getByTestId('auto')).toHaveFocus();
+  });
+
+  it('brings focus back to the container when it has no focusable elements', () => {
+    render(
+      <>
+        <button data-testid="outside">Outside</button>
+        <FocusTrapContainer>
+          <span>Nothing to focus</span>
+        </FocusTrapContainer>
+      </>
+    );
+    vi.advanceTimersByTime(16);
+    screen.getByTestId('outside').focus();
+    expect(screen.getByTestId('container')).toHaveFocus();
+  });
+});

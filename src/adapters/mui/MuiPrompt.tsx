@@ -3,8 +3,9 @@
  * Material Design text field and dialog styling with validation
  */
 
-import { memo, forwardRef, useEffect, useRef, useState, useCallback } from 'react';
+import { memo, forwardRef, useEffect, useId, useRef, useState, useCallback } from 'react';
 import { cn } from '../../utils/cn';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import type { IAdapterPromptProps } from '../types';
@@ -27,6 +28,13 @@ export const MuiPrompt = memo(
       error,
       onConfirm,
       onCancel,
+      label,
+      icon,
+      rows = 4,
+      autoFocus = true,
+      selectOnFocus = false,
+      maxLength,
+      required,
       status,
       className,
       style,
@@ -40,28 +48,37 @@ export const MuiPrompt = memo(
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
-    useFocusTrap(dialogRef, { enabled: isVisible });
+    const inputId = useId();
+    const titleId = useId();
+    const errorId = useId();
+
+    // Without autoFocus the trap starts on the cancel button, not the input
+    useFocusTrap(dialogRef, {
+      enabled: isVisible,
+      initialFocus: autoFocus ? '[data-mui-prompt-input]' : '[data-mui-prompt-cancel]',
+    });
     useScrollLock(isVisible);
 
-    // Focus input when visible
+    // Focus (and optionally select) the input when visible
     useEffect(() => {
-      if (isVisible) {
-        setTimeout((): void => { inputRef.current?.focus(); }, 100);
+      if (!isVisible || !autoFocus) {
+        return undefined;
       }
-    }, [isVisible]);
-
-    // Handle escape key
-    useEffect(() => {
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onCancel();
+      const timer = setTimeout((): void => {
+        const input = inputRef.current;
+        if (!input) {
+          return;
         }
-      };
+        input.focus();
+        if (selectOnFocus) {
+          input.select();
+        }
+      }, 10);
+      return (): void => { clearTimeout(timer); };
+    }, [isVisible, autoFocus, selectOnFocus]);
 
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [onCancel]);
+    // Escape closes only the topmost open layer (modals, drawers, dialogs)
+    useEscapeLayer(isVisible, true, onCancel);
 
     const handleConfirm = useCallback(async (): Promise<void> => {
       setLoading(true);
@@ -103,7 +120,7 @@ export const MuiPrompt = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="mui-prompt-title"
+        aria-labelledby={titleId}
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex items-center justify-center p-4',
@@ -126,9 +143,12 @@ export const MuiPrompt = memo(
           onClick={(e): void => e.stopPropagation()}
         >
           {/* Title - MUI DialogTitle */}
-          <div className="px-6 pt-6 pb-2">
+          <div className="flex items-center gap-3 px-6 pt-6 pb-2">
+            {icon && (
+              <span className="flex-shrink-0 text-blue-600 dark:text-blue-400">{icon}</span>
+            )}
             <h2
-              id="mui-prompt-title"
+              id={titleId}
               className="text-xl font-medium text-gray-900 dark:text-gray-100"
             >
               {title}
@@ -146,6 +166,22 @@ export const MuiPrompt = memo(
 
             {/* Input - MUI TextField */}
             <div className="relative">
+              {label && (
+                <label
+                  htmlFor={inputId}
+                  className={cn(
+                    'block mb-1 text-xs font-medium',
+                    error
+                      ? 'text-red-600 dark:text-red-400'
+                      : isFocused
+                        ? 'text-blue-600 dark:text-blue-400'
+                        : 'text-gray-600 dark:text-gray-400'
+                  )}
+                >
+                  {label}
+                  {required && <span aria-hidden="true"> *</span>}
+                </label>
+              )}
               {inputType === 'textarea' ? (
                 <textarea
                   ref={inputRef as React.RefObject<HTMLTextAreaElement>}
@@ -153,11 +189,15 @@ export const MuiPrompt = memo(
                   onChange={(e): void => onValueChange(e.target.value)}
                   onFocus={(): void => setIsFocused(true)}
                   onBlur={(): void => setIsFocused(false)}
+                  id={inputId}
+                  data-mui-prompt-input=""
                   placeholder={placeholder}
-                  rows={4}
+                  rows={rows}
+                  maxLength={maxLength}
+                  required={required}
                   className={inputClassName}
                   aria-invalid={!!error}
-                  aria-describedby={error ? 'mui-prompt-error' : undefined}
+                  aria-describedby={error ? errorId : undefined}
                 />
               ) : (
                 <input
@@ -168,17 +208,21 @@ export const MuiPrompt = memo(
                   onFocus={(): void => setIsFocused(true)}
                   onBlur={(): void => setIsFocused(false)}
                   onKeyDown={handleKeyDown}
+                  id={inputId}
+                  data-mui-prompt-input=""
                   placeholder={placeholder}
+                  maxLength={maxLength}
+                  required={required}
                   className={inputClassName}
                   aria-invalid={!!error}
-                  aria-describedby={error ? 'mui-prompt-error' : undefined}
+                  aria-describedby={error ? errorId : undefined}
                 />
               )}
 
               {/* Error message - MUI FormHelperText */}
               {error && (
                 <p
-                  id="mui-prompt-error"
+                  id={errorId}
                   className="mt-1 text-xs text-red-600 dark:text-red-400"
                 >
                   {error}
@@ -191,6 +235,7 @@ export const MuiPrompt = memo(
           <div className="flex justify-end gap-2 px-6 pb-6 pt-4">
             <button
               type="button"
+              data-mui-prompt-cancel=""
               onClick={onCancel}
               disabled={loading}
               className={cn(

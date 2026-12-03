@@ -6,7 +6,6 @@
 // Adapter types
 export type {
   IFeedbackAdapter,
-  IAdapterAnimations,
   // Base types
   IAdapterBaseProps,
   FeedbackVariant,

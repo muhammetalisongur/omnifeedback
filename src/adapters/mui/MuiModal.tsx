@@ -3,10 +3,11 @@
  * Material Design dialog with elevation and proper focus management
  */
 
-import { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
+import { memo, forwardRef, useRef, useCallback, useId } from 'react';
 import { cn } from '../../utils/cn';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollLock } from '../../hooks/useScrollLock';
+import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import type { IAdapterModalProps } from '../types';
 
 /**
@@ -39,31 +40,26 @@ export const MuiModal = memo(
       onRequestClose,
       centered = true,
       scrollBehavior = 'inside',
+      preventScroll = true,
+      initialFocus,
+      returnFocus = true,
       className,
       style,
       testId,
     } = props;
 
     const modalRef = useRef<HTMLDivElement>(null);
+    // Unique per modal, so two open modals never share a title id
+    const titleId = useId();
+    const hasTitleRow = header === undefined && Boolean(title);
     const isVisible = status === 'visible' || status === 'entering';
     const isExiting = status === 'exiting';
 
-    useFocusTrap(modalRef, { enabled: isVisible });
-    useScrollLock(isVisible);
+    useFocusTrap(modalRef, { enabled: isVisible, initialFocus, returnFocus });
+    useScrollLock(preventScroll && isVisible);
 
-    useEffect(() => {
-      if (!closeOnEscape) {return;}
-
-      const handleKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return (): void => { document.removeEventListener('keydown', handleKeyDown); };
-    }, [closeOnEscape, onRequestClose]);
+    // Escape closes only the topmost open modal
+    useEscapeLayer(isVisible, closeOnEscape, onRequestClose);
 
     const handleBackdropClick = useCallback(
       (e: React.MouseEvent): void => {
@@ -79,14 +75,17 @@ export const MuiModal = memo(
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title ? 'mui-modal-title' : undefined}
+        aria-labelledby={hasTitleRow ? titleId : undefined}
         data-testid={testId}
         className={cn(
           'fixed inset-0 flex p-4',
           // MUI Modal backdrop
           'bg-black/50',
           'transition-opacity duration-225',
-          centered ? 'items-center justify-center' : 'items-start justify-center pt-20',
+          centered && scrollBehavior !== 'outside' ? 'items-center justify-center' : 'items-start justify-center',
+          !centered && 'pt-20',
+          // Outside scrolling: the fixed layer scrolls, so tall content stays reachable
+          scrollBehavior === 'outside' && 'overflow-y-auto',
           isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
         )}
         style={{ zIndex: 1300, ...style }}
@@ -103,6 +102,8 @@ export const MuiModal = memo(
             'transition-all duration-225 ease-out',
             isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
             scrollBehavior === 'inside' && 'max-h-[90vh]',
+            // Centered while short, top-aligned once taller than the viewport
+            scrollBehavior === 'outside' && centered && 'my-auto',
             sizeStyles[size],
             className
           )}
@@ -114,7 +115,7 @@ export const MuiModal = memo(
             : title && (
                 <div className="flex items-center justify-between px-6 py-4">
                   <h2
-                    id="mui-modal-title"
+                    id={titleId}
                     className="text-xl font-medium text-gray-900 dark:text-gray-100"
                   >
                     {title}
@@ -148,6 +149,37 @@ export const MuiModal = memo(
                   )}
                 </div>
               )}
+
+          {/* Close button when there is no title row to hold it */}
+          {closable && !hasTitleRow && (
+            <div className="absolute top-3 right-3 z-10">
+              <button
+                type="button"
+                onClick={onRequestClose}
+                className={cn(
+                  'p-2 -mr-2 rounded-full',
+                  'text-gray-500 dark:text-gray-400',
+                  'hover:bg-gray-100 dark:hover:bg-gray-800',
+                  'transition-colors duration-150'
+                )}
+                aria-label="Close modal"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+          )}
 
           {/* Content - MUI DialogContent */}
           <div

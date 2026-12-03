@@ -12,6 +12,7 @@ import { cn } from '../../utils/cn';
 import type { IAlertOptions } from '../../core/types';
 import type { IAdapterAlertProps } from '../../adapters/types';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
+import { pickDefined } from '../../utils/pickDefined';
 
 /**
  * AlertContainer props
@@ -63,12 +64,8 @@ export const AlertContainer = memo(function AlertContainer({
   // Handle alert dismissal
   const handleDismiss = useCallback(
     (id: string) => {
-      const alert = manager.get(id);
-      if (alert) {
-        const options = alert.options as IAlertOptions;
-        options.onDismiss?.();
-        manager.remove(id);
-      }
+      // Explicit dismissal: onDismiss once, then removal
+      manager.dismiss(id);
     },
     [manager]
   );
@@ -122,6 +119,7 @@ export const AlertContainer = memo(function AlertContainer({
             ...(options.className !== undefined && { className: options.className }),
             ...(options.style !== undefined && { style: options.style }),
             ...(options.testId !== undefined && { testId: options.testId }),
+            ...pickDefined(options, ['bordered', 'filled']),
           };
           return <AdapterAlert key={alert.id} {...adapterProps} />;
         }

@@ -39,7 +39,7 @@ const variantStyles = {
  */
 function DefaultSpinner({ className }: { className?: string }): JSX.Element {
   return (
-    <svg className={cn('chakra-spinner animate-spin', className)} fill="none" viewBox="0 0 24 24">
+    <svg className={cn('chakra-spinner animate-spin [animation-duration:0.65s]', className)} fill="none" viewBox="0 0 24 24">
       <circle
         className="opacity-25"
         cx="12"
@@ -102,7 +102,19 @@ function CircleSpinner({ className }: { className?: string }): JSX.Element {
   return (
     <div className={cn('chakra-spinner-circle relative', className)}>
       <div className="absolute inset-0 border-2 border-current opacity-25 rounded-full" />
-      <div className="absolute inset-0 border-2 border-current border-t-transparent rounded-full animate-spin" />
+      <div className="absolute inset-0 border-2 border-current border-t-transparent rounded-full animate-spin [animation-duration:0.65s]" />
+    </div>
+  );
+}
+
+/**
+ * Pulse spinner: a filled circle with an expanding ping ring
+ */
+function PulseSpinner({ className }: { className?: string }): JSX.Element {
+  return (
+    <div className={cn('chakra-spinner-pulse relative', className)}>
+      <div className="absolute inset-0 rounded-full bg-current opacity-75 animate-ping" />
+      <div className="absolute inset-0 rounded-full bg-current" />
     </div>
   );
 }
@@ -115,7 +127,16 @@ const spinnerComponents: Record<SpinnerType, React.FC<{ className?: string }>> =
   dots: DotsSpinner,
   bars: BarsSpinner,
   ring: CircleSpinner,
-  pulse: DefaultSpinner,
+  pulse: PulseSpinner,
+};
+
+/**
+ * Cancel button colors per spinner variant (Chakra outline button)
+ */
+const cancelStyles = {
+  primary: 'border-blue-500 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40',
+  secondary: 'border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-500 dark:text-gray-200 dark:hover:bg-gray-700',
+  white: 'border-white text-white hover:bg-white/10',
 };
 
 /**
@@ -131,6 +152,11 @@ export const ChakraLoading = memo(
       variant = 'primary',
       fullscreen = false,
       backdropOpacity = 0.5,
+      blur = false,
+      blurAmount,
+      cancellable = false,
+      cancelText,
+      onCancel,
       status,
       className,
       style,
@@ -138,6 +164,7 @@ export const ChakraLoading = memo(
     } = props;
 
     const isVisible = status === 'visible' || status === 'entering';
+    const blurFilter = blur ? `blur(${blurAmount ?? '4px'})` : undefined;
     const SpinnerComponent = spinnerComponents[spinner];
 
     const content = (
@@ -163,6 +190,20 @@ export const ChakraLoading = memo(
         )}
 
         <span className="sr-only">Loading{message ? `: ${String(message)}` : ''}</span>
+
+        {cancellable && onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className={cn(
+              'chakra-loading-cancel mt-1 px-4 h-8 text-sm font-semibold rounded-md border',
+              'transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400',
+              cancelStyles[variant]
+            )}
+          >
+            {cancelText ?? 'Cancel'}
+          </button>
+        )}
       </div>
     );
 
@@ -178,6 +219,7 @@ export const ChakraLoading = memo(
           )}
           style={{
             backgroundColor: `rgba(0, 0, 0, ${String(backdropOpacity)})`,
+            ...(blurFilter !== undefined && { backdropFilter: blurFilter, WebkitBackdropFilter: blurFilter }),
             ...style,
           }}
         >

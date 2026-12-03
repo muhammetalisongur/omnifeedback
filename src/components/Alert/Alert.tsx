@@ -231,9 +231,9 @@ export const Alert = memo(
                     className={cn(
                       'text-sm font-medium transition-colors',
                       action.variant === 'primary' &&
-                        'px-3 py-1.5 rounded bg-current/10 hover:bg-current/20',
+                        'px-3 py-1.5 rounded bg-[color-mix(in_srgb,currentColor_10%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_20%,transparent)]',
                       action.variant === 'secondary' &&
-                        'px-3 py-1.5 rounded border border-current/20 hover:bg-current/5',
+                        'px-3 py-1.5 rounded border border-[color-mix(in_srgb,currentColor_20%,transparent)] hover:bg-[color-mix(in_srgb,currentColor_5%,transparent)]',
                       (!action.variant || action.variant === 'link') &&
                         'underline hover:no-underline'
                     )}
@@ -251,7 +251,7 @@ export const Alert = memo(
             <button
               type="button"
               onClick={onRequestDismiss}
-              className="flex-shrink-0 ml-4 p-1 rounded hover:bg-current/10 transition-colors"
+              className="flex-shrink-0 ml-4 p-1 rounded hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)] transition-colors"
               aria-label="Dismiss"
               data-testid={testId ? `${testId}-dismiss` : undefined}
             >

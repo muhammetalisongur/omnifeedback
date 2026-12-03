@@ -1,6 +1,6 @@
 /**
  * AntdConnection - Ant Design adapter connection status component
- * Implements a connection indicator for online/offline status
+ * Tailwind online/offline indicator in Ant Design colors
  */
 
 import { memo, forwardRef, useState, useEffect } from 'react';
@@ -73,11 +73,11 @@ export const AntdConnection = memo(
         <div
           className={cn(
             'of-antd-connection-content',
-            'flex items-center gap-2 px-4 py-2 rounded shadow-lg',
+            'flex items-center gap-2 px-4 py-2 rounded shadow-lg dark:shadow-black/50',
             'text-sm font-medium',
             isOnline
-              ? 'bg-green-500 text-white'
-              : 'bg-red-500 text-white'
+              ? 'bg-green-500 text-white dark:bg-[#49aa19]'
+              : 'bg-red-500 text-white dark:bg-[#dc4446]'
           )}
         >
           {/* Status indicator dot */}

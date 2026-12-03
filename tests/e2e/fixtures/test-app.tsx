@@ -15,6 +15,10 @@ import { useConfirm } from '@hooks/useConfirm';
 import { usePrompt } from '@hooks/usePrompt';
 import { useDrawer } from '@hooks/useDrawer';
 import { useSheet } from '@hooks/useSheet';
+import { useLoading } from '@hooks/useLoading';
+import { useProgress } from '@hooks/useProgress';
+import { useBanner } from '@hooks/useBanner';
+import { usePopconfirm } from '@hooks/usePopconfirm';
 import { headlessAdapter } from '@adapters/headless';
 import { shadcnAdapter } from '@adapters/shadcn';
 import { mantineAdapter } from '@adapters/mantine';
@@ -276,14 +280,16 @@ function ConfirmControls(): React.ReactElement {
       <div className="controls">
         <button
           data-testid="trigger-confirm-basic"
-          onClick={async () => {
-            const result = await confirm.show({
-              message: 'Are you sure you want to proceed?',
-              title: 'Confirm Action',
-            });
-            // Store result for test verification
-            const el = document.getElementById('confirm-result');
-            if (el) el.textContent = result ? 'confirmed' : 'cancelled';
+          onClick={() => {
+            void (async (): Promise<void> => {
+              const result = await confirm.show({
+                message: 'Are you sure you want to proceed?',
+                title: 'Confirm Action',
+              });
+              // Store result for test verification
+              const el = document.getElementById('confirm-result');
+              if (el) {el.textContent = result ? 'confirmed' : 'cancelled';}
+            })();
           }}
         >
           Show Confirm
@@ -291,13 +297,15 @@ function ConfirmControls(): React.ReactElement {
 
         <button
           data-testid="trigger-confirm-danger"
-          onClick={async () => {
-            const result = await confirm.danger('This action cannot be undone.', {
-              title: 'Delete Item',
-              confirmText: 'Delete',
-            });
-            const el = document.getElementById('confirm-result');
-            if (el) el.textContent = result ? 'confirmed' : 'cancelled';
+          onClick={() => {
+            void (async (): Promise<void> => {
+              const result = await confirm.danger('This action cannot be undone.', {
+                title: 'Delete Item',
+                confirmText: 'Delete',
+              });
+              const el = document.getElementById('confirm-result');
+              if (el) {el.textContent = result ? 'confirmed' : 'cancelled';}
+            })();
           }}
         >
           Show Danger Confirm
@@ -324,10 +332,12 @@ function OverlayControls(): React.ReactElement {
       <div className="controls">
         <button
           data-testid="trigger-prompt"
-          onClick={async () => {
-            const value = await prompt.show({ title: 'Your name', required: true, minLength: 2 });
-            const el = document.getElementById('prompt-result');
-            if (el) el.textContent = value === null ? 'cancelled' : `value:${value}`;
+          onClick={() => {
+            void (async (): Promise<void> => {
+              const value = await prompt.show({ title: 'Your name', required: true, minLength: 2 });
+              const el = document.getElementById('prompt-result');
+              if (el) {el.textContent = value === null ? 'cancelled' : `value:${value}`;}
+            })();
           }}
         >
           Show Prompt
@@ -357,6 +367,202 @@ function OverlayControls(): React.ReactElement {
 }
 
 /**
+ * Options every theme must honour (tests/e2e/parity.spec.ts)
+ */
+function ParityControls(): React.ReactElement {
+  const toast = useToast();
+  const loading = useLoading();
+  const progress = useProgress();
+  const banner = useBanner();
+  const drawer = useDrawer();
+  const prompt = usePrompt();
+  const popconfirm = usePopconfirm();
+  const popTarget = React.useRef<HTMLButtonElement>(null);
+  const setResult = (text: string): void => {
+    const el = document.getElementById('parity-result');
+    if (el) {el.textContent = text;}
+  };
+
+  return (
+    <div className="section">
+      <h2>Parity Controls</h2>
+      <div className="controls">
+        <button
+          data-testid="parity-toast-loading"
+          onClick={() => {
+            let finish: () => void = () => undefined;
+            const work = new Promise<void>((resolve) => {
+              finish = resolve;
+            });
+            const button = document.getElementById('parity-toast-finish');
+            if (button) {
+              button.onclick = () => finish();
+            }
+            void toast.promise(work, {
+              loading: 'Uploading',
+              success: 'Uploaded',
+              error: 'Upload failed',
+              options: { testId: 'parity-loading-toast' },
+            });
+          }}
+        >
+          Toast with a promise
+        </button>
+        <button id="parity-toast-finish" data-testid="parity-toast-finish">
+          Finish the promise
+        </button>
+        <button
+          data-testid="parity-toast-hover"
+          onClick={() =>
+            toast.show({
+              message: 'Hover me',
+              duration: 1500,
+              pauseOnHover: true,
+              showProgress: true,
+              progressColor: 'rgb(255, 0, 0)',
+              testId: 'parity-toast',
+            })
+          }
+        >
+          Toast with countdown
+        </button>
+        <button
+          data-testid="parity-loading"
+          onClick={() => {
+            loading.show({
+              overlay: true,
+              blur: true,
+              blurAmount: '6px',
+              cancellable: true,
+              cancelText: 'Stop loading',
+              onCancel: () => setResult('loading-cancelled'),
+            });
+          }}
+        >
+          Loading with blur and cancel
+        </button>
+        <button
+          data-testid="parity-progress"
+          onClick={() => {
+            progress.show({ value: 40, label: 'Linear', striped: true, animated: true, color: 'rgb(0, 128, 0)' });
+            progress.show({ value: 60, label: 'Ring', type: 'circular', showPercentage: true, color: 'rgb(0, 0, 255)' });
+          }}
+        >
+          Progress variants
+        </button>
+        <button
+          data-testid="parity-banner"
+          onClick={() =>
+            banner.show({
+              message: 'Two actions',
+              actions: [
+                { label: 'First action', onClick: () => setResult('banner-first') },
+                { label: 'Second action', onClick: () => setResult('banner-second'), variant: 'link' },
+              ],
+            })
+          }
+        >
+          Banner with two actions
+        </button>
+        <button
+          data-testid="parity-drawer"
+          onClick={() =>
+            drawer.open({
+              title: 'Pushed',
+              content: <p data-testid="parity-drawer-content">Custom size</p>,
+              position: 'left',
+              customSize: 333,
+              push: true,
+            })
+          }
+        >
+          Drawer custom size and push
+        </button>
+        <button
+          data-testid="parity-prompt"
+          onClick={() => {
+            void prompt.show({ title: 'Notes', label: 'Your notes', inputType: 'textarea', rows: 7, maxLength: 20 });
+          }}
+        >
+          Prompt with label
+        </button>
+        <button
+          ref={popTarget}
+          data-testid="parity-popconfirm"
+          onClick={() => {
+            void (async (): Promise<void> => {
+              const ok = await popconfirm.show({ target: popTarget, message: 'Delete it?', offset: 24 });
+              setResult(ok ? 'pop-confirmed' : 'pop-cancelled');
+            })();
+          }}
+        >
+          Popconfirm
+        </button>
+      </div>
+      <p data-testid="parity-result" id="parity-result" style={{ marginTop: '8px' }}>
+        (no result yet)
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Layering: a drawer opens a modal, the modal fires a toast
+ * (tests/e2e/layering.spec.ts)
+ */
+function LayeringControls(): React.ReactElement {
+  const toast = useToast();
+  const modal = useModal();
+  const drawer = useDrawer();
+
+  const openModal = (): void => {
+    modal.open({
+      title: 'Layered modal',
+      centered: true,
+      content: (
+        <div data-testid="layering-modal-content" style={{ padding: '24px' }}>
+          <p>Opened from the drawer</p>
+          <button
+            data-testid="layering-fire-toast"
+            onClick={() =>
+              toast.info('Above everything', { duration: 0, testId: 'layering-toast' })
+            }
+          >
+            Fire toast
+          </button>
+        </div>
+      ),
+    });
+  };
+
+  return (
+    <div className="section">
+      <h2>Layering Controls</h2>
+      <div className="controls">
+        <button
+          data-testid="layering-open-drawer"
+          onClick={() =>
+            drawer.open({
+              title: 'Layering drawer',
+              size: 'full',
+              content: (
+                <div data-testid="layering-drawer-content">
+                  <button data-testid="layering-open-modal" onClick={openModal}>
+                    Open modal
+                  </button>
+                </div>
+              ),
+            })
+          }
+        >
+          Drawer, then modal, then toast
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Main test application
  */
 function TestApp(): React.ReactElement {
@@ -367,6 +573,8 @@ function TestApp(): React.ReactElement {
       <ModalControls />
       <ConfirmControls />
       <OverlayControls />
+      <ParityControls />
+      <LayeringControls />
     </FeedbackProvider>
   );
 }
