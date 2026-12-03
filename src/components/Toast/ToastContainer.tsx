@@ -14,6 +14,7 @@ import { Toast } from './Toast';
 import { AdapterToastFrame } from './AdapterToastFrame';
 import type { ToastPosition, IFeedbackItem } from '../../core/types';
 import type { IAdapterToastProps } from '../../adapters/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * ToastContainer props
@@ -79,12 +80,12 @@ export const ToastContainer = memo(function ToastContainer({
   const [, bumpHeightTick] = useReducer((tick: number) => tick + 1, 0);
 
   // Get toasts from store
-  const toasts = useFeedbackStore((state) =>
+  const toasts = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IFeedbackItem<'toast'> =>
         item.type === 'toast' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Group toasts by position
   const groupedToasts = useMemo(() => {

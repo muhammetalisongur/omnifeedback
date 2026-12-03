@@ -15,6 +15,7 @@ import type { IAdapterDrawerProps } from '../../adapters/types';
 import { pickDefined } from '../../utils/pickDefined';
 import { AdapterDrawerFrame } from './AdapterDrawerFrame';
 import { Z_INDEX } from '../../utils/constants';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * Build drawer props from feedback item
@@ -56,7 +57,7 @@ export const DrawerContainer = memo(function DrawerContainer() {
   const { adapter } = useAdapter();
 
   // Subscribe to drawer items from store
-  const drawers = useFeedbackStore(
+  const drawers = useFeedbackStore(useShallow(
     useCallback(
       (state) =>
         Array.from(state.items.values()).filter(
@@ -65,7 +66,7 @@ export const DrawerContainer = memo(function DrawerContainer() {
         ),
       []
     )
-  );
+  ));
 
   // Don't render if no drawers
   if (drawers.length === 0) {

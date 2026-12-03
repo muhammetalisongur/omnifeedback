@@ -7,6 +7,7 @@ import { useCallback, useContext } from 'react';
 import { FeedbackContext } from '../providers/FeedbackProvider';
 import { useFeedbackStore } from '../core/FeedbackStore';
 import type { IProgressOptions, IFeedbackItem } from '../core/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * Progress item from the store
@@ -100,12 +101,12 @@ export function useProgress(): IUseProgressReturn {
   const { manager } = context;
 
   // Get progress indicators from store
-  const indicators = useFeedbackStore((state) =>
+  const indicators = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IProgressItem =>
         item.type === 'progress' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Show progress indicator
   const show = useCallback(

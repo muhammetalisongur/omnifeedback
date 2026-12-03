@@ -8,6 +8,7 @@ import { useCallback, useMemo } from 'react';
 import { useFeedbackContext } from '../providers/FeedbackProvider';
 import { useFeedbackStore } from '../core/FeedbackStore';
 import type { ILoadingOptions, IFeedbackItem } from '../core/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * useLoading return type
@@ -89,12 +90,12 @@ export function useLoading(): IUseLoadingReturn {
   const { manager } = useFeedbackContext();
 
   // Get active loadings from store
-  const loadings = useFeedbackStore((state) =>
+  const loadings = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IFeedbackItem<'loading'> =>
         item.type === 'loading' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Get array of active loading IDs
   const activeLoadings = useMemo(() => loadings.map((l) => l.id), [loadings]);

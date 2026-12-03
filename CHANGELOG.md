@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The runtime dependency `zustand` moves from 4 to 5 (`^5.1.0`). Nothing changes
+  in the API; an app that also uses zustand 4 gets its own copy.
+
 ### Fixed
 
 - Type declarations work with React 19's types: components and hooks no

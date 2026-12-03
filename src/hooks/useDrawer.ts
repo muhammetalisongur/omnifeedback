@@ -7,6 +7,7 @@ import { useCallback, useContext, useMemo } from 'react';
 import { FeedbackContext } from '../providers/FeedbackProvider';
 import { useFeedbackStore } from '../core/FeedbackStore';
 import type { IDrawerOptions, IFeedbackItem } from '../core/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * Drawer item from the store
@@ -117,12 +118,12 @@ export function useDrawer(): IUseDrawerReturn {
   const { manager } = context;
 
   // Get drawers from store
-  const drawers = useFeedbackStore((state) =>
+  const drawers = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IDrawerItem =>
         item.type === 'drawer' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Get open drawer IDs
   const openDrawers = useMemo(

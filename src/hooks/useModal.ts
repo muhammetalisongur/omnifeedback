@@ -7,6 +7,7 @@ import { useCallback, useMemo } from 'react';
 import { useFeedbackContext } from '../providers/FeedbackProvider';
 import { useFeedbackStore } from '../core/FeedbackStore';
 import type { IModalOptions, IFeedbackItem } from '../core/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * useModal return type
@@ -75,12 +76,12 @@ export function useModal(): IUseModalReturn {
   const { manager } = useFeedbackContext();
 
   // Get open modals from store
-  const modals = useFeedbackStore((state) =>
+  const modals = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IFeedbackItem<'modal'> =>
         item.type === 'modal' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Get array of open modal IDs
   const openModals = useMemo(() => modals.map((m) => m.id), [modals]);

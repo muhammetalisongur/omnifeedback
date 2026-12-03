@@ -21,6 +21,7 @@ import { CloseIcon } from '../Toast/icons';
 import { Result } from './Result';
 import type { IResultAction } from './types';
 import type { IFeedbackItem, IResultActionOptions } from '../../core/types';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * Props of one result overlay
@@ -140,7 +141,7 @@ const ResultOverlay = memo(function ResultOverlay({
 export const ResultContainer = memo(function ResultContainer() {
   const { manager } = useFeedbackContext();
 
-  const results = useFeedbackStore(
+  const results = useFeedbackStore(useShallow(
     useCallback(
       (state) =>
         Array.from(state.items.values()).filter(
@@ -149,7 +150,7 @@ export const ResultContainer = memo(function ResultContainer() {
         ),
       []
     )
-  );
+  ));
 
   const handleDismiss = useCallback(
     (id: string) => {

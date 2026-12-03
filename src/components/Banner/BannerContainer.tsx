@@ -14,6 +14,7 @@ import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterBannerProps } from '../../adapters/types';
 import { pickDefined } from '../../utils/pickDefined';
 import { Z_INDEX } from '../../utils/constants';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * Maximum visible banners per position
@@ -39,12 +40,12 @@ export const BannerContainer = memo(function BannerContainer() {
   const { adapter } = useAdapter();
 
   // Get all banner items from store
-  const banners = useFeedbackStore((state) =>
+  const banners = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values()).filter(
       (item): item is IFeedbackItem<'banner'> =>
         item.type === 'banner' && item.status !== 'removed'
     )
-  );
+  ));
 
   // Don't render if no banners or no context
   if (banners.length === 0 || !context) {

@@ -12,6 +12,7 @@ import type { IProgressOptions } from '../../core/types';
 import type { IAdapterProgressProps } from '../../adapters/types';
 import { FEEDBACK_ROOT_PROPS } from '../../utils/portal';
 import { pickDefined } from '../../utils/pickDefined';
+import { useShallow } from 'zustand/react/shallow';
 
 /**
  * ProgressContainer props
@@ -53,11 +54,11 @@ export const ProgressContainer = memo(function ProgressContainer({
   const { adapter } = useAdapter();
 
   // Get progress indicators from store
-  const indicators = useFeedbackStore((state) =>
+  const indicators = useFeedbackStore(useShallow((state) =>
     Array.from(state.items.values())
       .filter((item) => item.type === 'progress' && item.status !== 'removed')
       .slice(0, maxIndicators)
-  );
+  ));
 
   // Don't render if no indicators
   if (indicators.length === 0) {
