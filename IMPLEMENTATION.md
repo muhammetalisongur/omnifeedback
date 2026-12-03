@@ -35,7 +35,7 @@ options.
 | Sheet / action sheet | `useSheet` | `Sheet`, `ActionSheetContent`, `SheetConfirmContent`, `SheetContainer` | All six | `useSheet`, `Sheet`, `sheetContent`, `sheetDrag`, `sheetLayering` tests; `src/adapters/resultSheetParity.test.tsx` | 16 | Done |
 | Overlay layering and Escape | `useEscapeLayer`, `useFocusTrap`, `useScrollLock` | - | All six | `src/adapters/escapeLayers.test.tsx`, `src/utils/zIndexScale.test.tsx`, `tests/e2e/layering.spec.ts`, `tests/e2e/accessibility.spec.ts` | 01, 03 | Done |
 | Themes | - | `headlessAdapter`, `shadcnAdapter`, `mantineAdapter`, `chakraAdapter`, `muiAdapter`, `antdAdapter` | - | `src/adapters/adapters.test.tsx`, parity suites, `tests/e2e/adapters.spec.ts` | 17-22 | Done |
-| Build and packaging | - | `dist/` (ESM + CJS, types, `styles.css`, Tailwind preset) | - | `pnpm check:package`, `pnpm check:css`, `pnpm size` | 00, 23 | Done; first publish pending |
+| Build and packaging | - | `dist/` (ESM + CJS, types, `styles.css`, Tailwind preset) | - | `pnpm check:package`, `pnpm check:css`, `pnpm size` | 00, 23 | Done; v0.1.0 released 2026-12-03 |
 
 Test file names without a path are co-located with the source
 (`src/hooks/<name>.test.tsx`, `src/components/<Feature>/<name>.test.tsx`).

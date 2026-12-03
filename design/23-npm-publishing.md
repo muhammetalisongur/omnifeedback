@@ -1,6 +1,6 @@
 # Design: Package and Release
 
-Status: package configuration and release workflow implemented for v0.1.0 (the changelog lists 0.1.0 as unreleased)
+Status: implemented; v0.1.0 released on 2026-12-03
 
 ## Overview
 
@@ -12,8 +12,7 @@ Releases are meant to be published by the GitHub Actions workflow
 `.github/workflows/release.yml`, which runs when a `v*` tag is pushed and
 authenticates with the `NPM_TOKEN` repository secret.
 
-The current version in `package.json` is `0.1.0`. `CHANGELOG.md` lists it as
-`## [0.1.0] - Unreleased`.
+The current version in `package.json` is `0.1.0`, released on 2026-12-03.
 
 ## Package layout
 
