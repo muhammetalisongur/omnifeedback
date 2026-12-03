@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { resolve } from 'path';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   plugins: [react()],
@@ -45,14 +45,14 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      '@core': resolve(__dirname, 'src/core'),
-      '@hooks': resolve(__dirname, 'src/hooks'),
-      '@providers': resolve(__dirname, 'src/providers'),
-      '@components': resolve(__dirname, 'src/components'),
-      '@adapters': resolve(__dirname, 'src/adapters'),
-      '@utils': resolve(__dirname, 'src/utils'),
-      '@styles': resolve(__dirname, 'src/styles'),
+      '@': resolve(import.meta.dirname, 'src'),
+      '@core': resolve(import.meta.dirname, 'src/core'),
+      '@hooks': resolve(import.meta.dirname, 'src/hooks'),
+      '@providers': resolve(import.meta.dirname, 'src/providers'),
+      '@components': resolve(import.meta.dirname, 'src/components'),
+      '@adapters': resolve(import.meta.dirname, 'src/adapters'),
+      '@utils': resolve(import.meta.dirname, 'src/utils'),
+      '@styles': resolve(import.meta.dirname, 'src/styles'),
     },
   },
 });

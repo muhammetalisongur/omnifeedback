@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
-import { resolve } from 'path';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   plugins: [
@@ -19,30 +19,33 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      '@core': resolve(__dirname, 'src/core'),
-      '@hooks': resolve(__dirname, 'src/hooks'),
-      '@providers': resolve(__dirname, 'src/providers'),
-      '@components': resolve(__dirname, 'src/components'),
-      '@adapters': resolve(__dirname, 'src/adapters'),
-      '@utils': resolve(__dirname, 'src/utils'),
-      '@styles': resolve(__dirname, 'src/styles'),
+      '@': resolve(import.meta.dirname, 'src'),
+      '@core': resolve(import.meta.dirname, 'src/core'),
+      '@hooks': resolve(import.meta.dirname, 'src/hooks'),
+      '@providers': resolve(import.meta.dirname, 'src/providers'),
+      '@components': resolve(import.meta.dirname, 'src/components'),
+      '@adapters': resolve(import.meta.dirname, 'src/adapters'),
+      '@utils': resolve(import.meta.dirname, 'src/utils'),
+      '@styles': resolve(import.meta.dirname, 'src/styles'),
     },
   },
   build: {
     lib: {
       entry: {
-        index: resolve(__dirname, 'src/index.ts'),
-        'adapters/shadcn/index': resolve(__dirname, 'src/adapters/shadcn/index.ts'),
-        'adapters/mantine/index': resolve(__dirname, 'src/adapters/mantine/index.ts'),
-        'adapters/chakra/index': resolve(__dirname, 'src/adapters/chakra/index.ts'),
-        'adapters/mui/index': resolve(__dirname, 'src/adapters/mui/index.ts'),
-        'adapters/antd/index': resolve(__dirname, 'src/adapters/antd/index.ts'),
-        'adapters/headless/index': resolve(__dirname, 'src/adapters/headless/index.ts'),
+        index: resolve(import.meta.dirname, 'src/index.ts'),
+        'adapters/shadcn/index': resolve(import.meta.dirname, 'src/adapters/shadcn/index.ts'),
+        'adapters/mantine/index': resolve(import.meta.dirname, 'src/adapters/mantine/index.ts'),
+        'adapters/chakra/index': resolve(import.meta.dirname, 'src/adapters/chakra/index.ts'),
+        'adapters/mui/index': resolve(import.meta.dirname, 'src/adapters/mui/index.ts'),
+        'adapters/antd/index': resolve(import.meta.dirname, 'src/adapters/antd/index.ts'),
+        'adapters/headless/index': resolve(import.meta.dirname, 'src/adapters/headless/index.ts'),
       },
       formats: ['es', 'cjs'],
     },
-    rollupOptions: {
+    rolldownOptions: {
+      // Rolldown prints a per-plugin timing table when plugins are slow;
+      // declaration generation always is, so the table is only noise
+      checks: { pluginTimings: false },
       external: [
         'react',
         'react-dom',
@@ -65,7 +68,6 @@ export default defineConfig({
       },
     },
     sourcemap: true,
-    minify: 'esbuild',
     cssCodeSplit: true,
   },
   css: {

@@ -54,7 +54,7 @@ request to `main`:
 - `pnpm check:package` - publint and are-the-types-wrong
 - `pnpm test:e2e` - Playwright (Chromium)
 
-Test totals: 85 Vitest files (80 co-located in src, 5 under tests/) with 2,865 tests; 6 Playwright specs with 135 browser tests; coverage 98.5% statements, 93.6% branches, 94.6% functions, 98.5% lines.
+Test totals: 85 Vitest files (80 co-located in src, 5 under tests/) with 2,865 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
 
 ## Known Limitations
 

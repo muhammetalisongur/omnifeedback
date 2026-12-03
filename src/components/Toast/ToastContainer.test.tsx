@@ -65,7 +65,7 @@ describe('ToastContainer with a theme', () => {
     });
 
     expect(screen.getByText('Auto')).toBeInTheDocument();
-    expect(seen.at(-1)).toBe('dark');
+    expect(seen[seen.length - 1]).toBe('dark');
   });
 
   it('renders adapter toasts with ToastComponent alone (no container component in the contract)', () => {
