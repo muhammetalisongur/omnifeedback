@@ -6,7 +6,7 @@
  * useResult hook unit tests
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useResult } from './useResult';
@@ -286,9 +286,15 @@ describe('useResult', () => {
 
   describe('Error handling', () => {
     it('should throw if used outside FeedbackProvider', () => {
-      expect(() => {
-        renderHook(() => useResult());
-      }).toThrow('useResult must be used within FeedbackProvider');
+      // React also reports the expected render error; keep it out of the test output
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        expect(() => {
+          renderHook(() => useResult());
+        }).toThrow('useResult must be used within FeedbackProvider');
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 });

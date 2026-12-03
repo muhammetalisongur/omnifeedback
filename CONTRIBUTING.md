@@ -7,8 +7,10 @@ does, read the [README](README.md); for the detailed code conventions, read
 
 ## Setup
 
-Requirements: Node.js 18 or later (CI uses Node.js 20) and pnpm 8 (the
-version is pinned in `packageManager` in `package.json`).
+Requirements: Node.js 20 or later (CI uses Node.js 24) and pnpm 12 (the
+version is pinned in `packageManager` in `package.json`; `npx pnpm@12 install`
+works without a global install). Dependency build scripts run only for the
+packages listed under `allowBuilds` in `pnpm-workspace.yaml`.
 
 ```bash
 git clone https://github.com/muhammetalisongur/omnifeedback.git
@@ -146,8 +148,9 @@ matching `v*` is pushed. Maintainers:
    `package.json`, commit and push the tag `v<version>` yourself.)
 4. The workflow then runs lint, type check and tests with coverage, builds,
    runs `check:css`, the size budgets and `check:package`, publishes with
-   `pnpm publish --provenance --access public` using the `NPM_TOKEN` secret, and creates a GitHub Release with
-   generated notes.
+   `npm publish --provenance --access public` (trusted publishing through
+   GitHub's OIDC token; the `NPM_TOKEN` secret is only a fallback), and creates
+   a GitHub Release with generated notes.
 
 The release workflow does not run the Playwright suite; CI on `main` does,
 which is why step 1 matters.

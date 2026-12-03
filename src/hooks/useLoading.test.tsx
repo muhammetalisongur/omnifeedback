@@ -470,11 +470,17 @@ describe('useLoading', () => {
 
   describe('Error handling', () => {
     it('should throw if used outside FeedbackProvider', () => {
-      // Note: In happy-dom the error message differs from jsdom
-      // The important thing is that it throws when used outside provider
-      expect(() => {
-        renderHook(() => useLoading());
-      }).toThrow();
+      // React also reports the expected render error; keep it out of the test output
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        // Note: In happy-dom the error message differs from jsdom
+        // The important thing is that it throws when used outside provider
+        expect(() => {
+          renderHook(() => useLoading());
+        }).toThrow();
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 

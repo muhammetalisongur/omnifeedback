@@ -242,6 +242,7 @@ describe('useConnection', () => {
     });
 
     it('should limit queue size', () => {
+      const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const { result } = renderHook(() => useConnection({ maxQueueSize: 3 }), {
         wrapper: createWrapper(),
       });
@@ -254,6 +255,8 @@ describe('useConnection', () => {
       });
 
       expect(result.current.getQueueSize()).toBe(3);
+      expect(consoleWarn).toHaveBeenCalledWith('[useConnection] Action queue is full. Oldest action removed.');
+      consoleWarn.mockRestore();
     });
   });
 
@@ -571,9 +574,15 @@ describe('useConnection', () => {
 
   describe('Error handling', () => {
     it('should throw if used outside FeedbackProvider', () => {
-      expect(() => {
-        renderHook(() => useConnection());
-      }).toThrow('useConnection must be used within FeedbackProvider');
+      // React also reports the expected render error; keep it out of the test output
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        expect(() => {
+          renderHook(() => useConnection());
+        }).toThrow('useConnection must be used within FeedbackProvider');
+      } finally {
+        consoleError.mockRestore();
+      }
     });
 
     it('should handle failed queued actions gracefully', async () => {

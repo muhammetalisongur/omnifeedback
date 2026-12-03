@@ -404,9 +404,15 @@ describe('useToast', () => {
 
   describe('Error handling', () => {
     it('should throw if used outside FeedbackProvider', () => {
-      expect(() => {
-        renderHook(() => useToast());
-      }).toThrow('useFeedbackContext must be used within a FeedbackProvider');
+      // React also reports the expected render error; keep it out of the test output
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        expect(() => {
+          renderHook(() => useToast());
+        }).toThrow('useFeedbackContext must be used within a FeedbackProvider');
+      } finally {
+        consoleError.mockRestore();
+      }
     });
   });
 

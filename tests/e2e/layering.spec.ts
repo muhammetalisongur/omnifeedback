@@ -20,7 +20,7 @@ async function isOnTopAtCenter(page: Page, locator: Locator): Promise<boolean> {
   return page.evaluate(
     ({ x, y, target }) => {
       const hit = document.elementFromPoint(x, y);
-      return hit !== null && target !== null && (target === hit || target.contains(hit));
+      return hit !== null && (target === hit || target.contains(hit));
     },
     { x: box.x + box.width / 2, y: box.y + box.height / 2, target: handle }
   );

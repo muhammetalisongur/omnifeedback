@@ -178,7 +178,7 @@ tests with coverage (uploaded to Codecov), build plus `check:css` and `check:pac
 the size-limit check on the built artifact, and the Playwright suite in Chromium.
 
 `.github/workflows/release.yml` runs on `v*` tags: lint, typecheck, coverage, build,
-`check:css`, `size`, `check:package`, then `pnpm publish --provenance --access public` and a GitHub release
+`check:css`, `size`, `check:package`, then `npm publish --provenance --access public` (trusted publishing) and a GitHub release
 with generated notes.
 
 ## Accessibility

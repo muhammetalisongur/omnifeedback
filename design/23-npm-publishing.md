@@ -9,8 +9,9 @@ module and CommonJS builds, per-file type declarations for both, one entry
 point per theme, a precompiled stylesheet and a Tailwind preset.
 
 Releases are meant to be published by the GitHub Actions workflow
-`.github/workflows/release.yml`, which runs when a `v*` tag is pushed and
-authenticates with the `NPM_TOKEN` repository secret.
+`.github/workflows/release.yml`, which runs when a `v*` tag is pushed. npm
+authenticates it through trusted publishing (GitHub's OIDC token, no stored
+secret); the `NPM_TOKEN` repository secret is only a fallback.
 
 The current version in `package.json` is `0.1.0`, released on 2026-12-03.
 
@@ -23,7 +24,8 @@ The current version in `package.json` is `0.1.0`, released on 2026-12-03.
 - No dependency on shadcn/ui, Mantine, Chakra UI, MUI or Ant Design. The
   themes under `omnifeedback/adapters/*` are Tailwind presets that imitate
   the look of those libraries; they do not import them.
-- `engines.node`: `>=18.0.0`. `packageManager`: `pnpm@8.15.0`.
+- `engines.node`: `>=18.0.0`. `packageManager`: `pnpm@12.26.0`; dependency build scripts
+  are allowed only for `esbuild` (`allowBuilds` in `pnpm-workspace.yaml`).
 
 ### Entry points (`exports`)
 
@@ -133,9 +135,10 @@ modifier), which would leave a component unstyled without any test noticing.
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests
-against `main`. Every job uses `ubuntu-latest`, `pnpm/action-setup@v4` (pnpm
-version from `packageManager`), Node.js 20 with the pnpm cache, and
-`pnpm install --frozen-lockfile`.
+against `main`. Every job uses `ubuntu-latest` (the E2E job `ubuntu-24.04`),
+`actions/checkout@v7`, `pnpm/action-setup@v6` (pnpm version from
+`packageManager`), `actions/setup-node@v7` with Node.js 24 and the pnpm cache,
+and `pnpm install --frozen-lockfile`.
 
 | Job | Needs | Steps |
 |-----|-------|-------|
@@ -156,18 +159,20 @@ starts its own Vite server for the fixture app in `tests/e2e/fixtures`.
 
 `.github/workflows/release.yml`, on a pushed tag matching `v*`:
 
-1. Checks out the tag; sets up pnpm and Node.js 20 with
+1. Checks out the tag; sets up pnpm and Node.js 24 with
    `registry-url: https://registry.npmjs.org`.
 2. `pnpm install --frozen-lockfile`.
 3. `pnpm lint && pnpm typecheck && pnpm test:coverage`.
 4. `pnpm build`.
 5. `pnpm check:css`, `pnpm size` and `pnpm check:package`.
-6. `pnpm publish --provenance --access public --no-git-checks` with
-   `NODE_AUTH_TOKEN` set from the `NPM_TOKEN` secret. `pnpm publish` first
-   runs `prepublishOnly`, so lint, type check, unit tests, build and package
-   checks run a second time.
+6. `npm publish --provenance --access public`. npm signs in with trusted
+   publishing (the package is linked to this repository and workflow on
+   npmjs.com) and falls back to `NODE_AUTH_TOKEN` from the `NPM_TOKEN` secret.
+   `prepublishOnly` runs first, so lint, type check, unit tests, build and
+   package checks run a second time. npm processes a new version for a few
+   minutes before `npm view` and installs see it.
 7. Creates a GitHub Release for the tag with generated release notes
-   (`softprops/action-gh-release@v2`).
+   (`softprops/action-gh-release@v3`).
 
 The job has `contents: write` (for the GitHub Release) and
 `id-token: write` (for npm provenance). The release workflow does not run the
@@ -190,8 +195,10 @@ E2E suite; it runs in CI on `main`, so tag only a commit whose CI run passed.
 
 ### Prerequisites
 
-- An npm automation or granular access token with publish rights for
-  `omnifeedback`, stored as the repository secret `NPM_TOKEN`.
+- A trusted publisher on npmjs.com (package settings → Trusted Publisher →
+  GitHub Actions: `muhammetalisongur` / `omnifeedback` / `release.yml`).
+  Without it, a granular publish token stored as the repository secret
+  `NPM_TOKEN` (npm limits these to 90 days).
 - Optionally `CODECOV_TOKEN` for coverage uploads in CI.
 
 ## Not implemented / possible future work
