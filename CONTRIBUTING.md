@@ -16,7 +16,7 @@ packages listed under `allowBuilds` in `pnpm-workspace.yaml`.
 git clone https://github.com/muhammetalisongur/omnifeedback.git
 cd omnifeedback
 pnpm install
-pnpm dev          # playground at the repository root (Vite)
+pnpm dev          # the demo site (same as pnpm dev:demo)
 pnpm dev:demo     # the demo site in demo/
 ```
 

@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own CSS does not override them. Hover styles now apply only on devices that
   can hover (Tailwind v4 `hover:`), so a tap no longer leaves a hover color
   behind on touch screens.
+- Demo site: the theme selector now applies the chosen OmniFeedback theme
+  (before, the playground always used the built-in components). Themes and UI
+  libraries load on demand. Dependencies moved to React 19, Vite 8,
+  react-router 7, TypeScript 7, Mantine 9, Chakra UI 3, MUI 9 and Ant Design 6;
+  unused ones (lucide-react, Radix, class-variance-authority, clsx,
+  tailwind-merge) were removed. `pnpm dev` and `pnpm preview` start the demo.
 
 - The runtime dependency `zustand` moves from 4 to 5 (`^5.1.0`). Nothing changes
   in the API; an app that also uses zustand 4 gets its own copy.

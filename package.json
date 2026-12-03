@@ -142,9 +142,9 @@
     "url": "https://github.com/muhammetalisongur/omnifeedback/issues"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "pnpm dev:demo",
     "build": "vite build && node scripts/fix-dts.mjs && tailwindcss -i src/styles/index.css -o dist/styles.css --minify && node scripts/copy-assets.mjs",
-    "preview": "vite preview",
+    "preview": "pnpm preview:demo",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
