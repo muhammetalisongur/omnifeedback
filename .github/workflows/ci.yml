@@ -65,6 +65,8 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # Every Tailwind class used in src compiled to a rule
+      - run: pnpm check:css
       # Types resolve under node10/node16/bundler, exports point at real files
       - run: pnpm check:package
       - uses: actions/upload-artifact@v4
