@@ -68,6 +68,7 @@ window.ResizeObserver = MockResizeObserver;
 class MockIntersectionObserver {
   readonly root = null;
   readonly rootMargin = '';
+  readonly scrollMargin = '';
   readonly thresholds: readonly number[] = [];
   observe = vi.fn();
   unobserve = vi.fn();

@@ -112,8 +112,9 @@ CommonJS (`.cjs`), each with its own declaration files (`.d.ts` / `.d.cts`).
 
 `tsconfig.json` enables `strict` and, in addition, `noUnusedLocals`,
 `noUnusedParameters`, `noImplicitReturns`, `noFallthroughCasesInSwitch`,
-`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Module resolution is
-`bundler`; the target is ES2020. Path aliases (`@/`, `@core/`, `@hooks/`, `@providers/`,
+`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` (TypeScript 6.0; 7.0 has no
+classic compiler API yet, which typescript-eslint and vite-plugin-dts need). Module
+resolution is `bundler`; the target is ES2020. Path aliases (`@/`, `@core/`, `@hooks/`, `@providers/`,
 `@components/`, `@adapters/`, `@utils/`, `@styles/`) are declared in `tsconfig.json`,
 `vite.config.ts` and `vitest.config.ts` and must stay in sync.
 
@@ -242,4 +243,5 @@ export function Root({ children }: { children: ReactNode }) {
 ## Limitations
 
 - Only Tailwind CSS v3 is supported by the preset.
+- TypeScript 6.0 rather than 7.0, until typescript-eslint and vite-plugin-dts support it.
 - Playwright runs in Chromium only.
