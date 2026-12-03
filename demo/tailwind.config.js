@@ -1,5 +1,9 @@
+import omnifeedbackPreset from '../src/tailwind/preset.cjs';
+
 /** @type {import('tailwindcss').Config} */
 export default {
+  // Same preset the package ships as `omnifeedback/tailwind-preset`
+  presets: [omnifeedbackPreset],
   content: [
     './index.html',
     './src/**/*.{js,ts,jsx,tsx}',

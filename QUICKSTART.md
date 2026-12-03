@@ -2,11 +2,11 @@
 
 ## Project Status
 
-Phase 1-4 completed. Phase 5 (Quality & Publishing) in progress.
+Phase 1-4 completed. Phase 5 (Quality & Publishing): ready for the first npm release (0.1.0).
 
 - 15 feedback types, 18 hooks, 15 component directories
-- 6 UI library adapters (96 adapter components)
-- 50 test files (42 unit + 1 setup, 4 integration, 3 e2e), 1081 tests, 90% coverage threshold
+- 6 theme adapters (96 adapter components; Tailwind-based looks, no UI library dependency)
+- 52 Vitest files (47 co-located, 4 integration, 1 setup) with 1,875 tests; 4 Playwright specs with 72 E2E tests; 90% coverage threshold on every metric
 
 ## Requirements
 
@@ -81,13 +81,13 @@ omnifeedback/
 │   ├── hooks/             # 18 React hooks (co-located tests)
 │   ├── providers/         # FeedbackProvider (React context)
 │   ├── components/        # 15 component directories
-│   ├── adapters/          # 6 UI library adapters
+│   ├── adapters/          # 6 theme adapters (Tailwind classes only)
 │   │   ├── headless/      # Pure Tailwind CSS (reference impl)
-│   │   ├── shadcn/        # Radix UI + Tailwind
-│   │   ├── mantine/       # @mantine/core
-│   │   ├── chakra/        # @chakra-ui/react
-│   │   ├── mui/           # @mui/material
-│   │   └── antd/          # Ant Design
+│   │   ├── shadcn/        # shadcn/ui look, --of-* CSS variables
+│   │   ├── mantine/       # Mantine look, Mantine CSS variables
+│   │   ├── chakra/        # Chakra UI look
+│   │   ├── mui/           # MUI look
+│   │   └── antd/          # Ant Design look
 │   ├── utils/             # Utilities (generateId, cn, positioning)
 │   └── styles/            # CSS/animations
 │
@@ -220,8 +220,7 @@ All 24 design documents specify feature requirements before implementation:
 
 ```bash
 # Development
-pnpm dev              # Start dev server
-pnpm storybook        # Start Storybook
+pnpm dev              # Start the demo site
 
 # Building
 pnpm build            # Production build
@@ -239,7 +238,9 @@ pnpm format           # Format with Prettier
 pnpm typecheck        # TypeScript check
 
 # All checks
-pnpm validate         # Run lint + typecheck + tests
+pnpm check:package    # publint + arethetypeswrong on the packed package
+pnpm validate         # Lint, typecheck, tests (before commit)
+pnpm ci:local         # Everything CI runs, E2E included
 ```
 
 ## Troubleshooting

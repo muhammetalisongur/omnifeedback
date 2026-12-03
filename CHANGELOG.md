@@ -5,38 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.0] - Unreleased
 
-### Added
-- Integration test infrastructure (tests/integration/)
-- E2E test infrastructure with Playwright (tests/e2e/)
-- PromptContainer auto-rendering in FeedbackProvider (9th container)
-- `renderPrompts` prop on FeedbackProvider for controlling Prompt container rendering
-- Drawer push content feature (`push` prop applies CSS transform to push main content)
-- MIT LICENSE file
-- GitHub Actions CI/CD workflows (ci.yml + release.yml)
-- Bundle size monitoring with size-limit and @size-limit/preset-small-lib
-- `version`, `postversion`, `size`, `size:check` scripts to package.json
-- `CHANGELOG.md` and `LICENSE` to package.json `files` array
-- `typescript` keyword to package.json
-
-### Changed
-- Updated README.md with complete API documentation for all 15 feedback types
-- Updated IMPLEMENTATION.md to reflect actual completion status
-- Updated AGENTS.md testing strategy to document co-located test approach
-- Updated design/01-core-architecture.md with all 15 FeedbackType definitions
-- Updated QUICKSTART.md with current project status, all 24 design docs, and correct URLs
-- Clarified Connection as a hook-only feature (no visual component needed)
-- Updated GitHub URLs from placeholder to muhammetalisongur
-- Drawer push effect now depends on `status` prop directly instead of internal `isVisible` state
-
-### Fixed
-- Removed incorrect `clearAll` property from useFeedback API documentation in README.md
-- Fixed PromptContainer not being auto-rendered in FeedbackProvider (Promise-based dialog bug)
-- Fixed "16 feedback types" → "15 feedback types" count in documentation
-- Fixed badge URL placeholder in README.md
-
-## [0.1.0] - 2026-02-04
+First release.
 
 ### Added
 
@@ -74,24 +45,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `useConnection`, `usePrompt`, `useSheet`
 - `useFocusTrap`, `useScrollLock`, `useDrag` (utility hooks)
 
-#### Adapters (6 x 16 components)
-- **Headless** - Pure Tailwind CSS, zero dependencies, dark mode, reference implementation
-- **shadcn/ui** - Radix UI primitives, CSS variables theming
-- **Mantine** - @mantine/core components, @tabler/icons-react
-- **Chakra UI** - @chakra-ui/react components, theme integration
-- **MUI** - @mui/material components, Material Design patterns
-- **Ant Design** - antd components, Ant Design patterns
+#### Themes ("adapters", 6 x 16 components)
+Theme presets built with Tailwind classes; none of them depends on the UI
+library whose look it follows.
+- **Headless** - plain Tailwind look, dark mode
+- **shadcn/ui look** - colors from `--of-*` CSS variables (shadcn names)
+- **Mantine look** - colors from Mantine v7 CSS variables, with defaults
+- **Chakra UI look**, **MUI look**, **Ant Design look**
 
 #### Infrastructure
-- FeedbackProvider with React Context and 9 auto-rendered containers
+- FeedbackProvider with React Context and 11 auto-rendered containers
+- `renderPrompts`, `renderAlerts`, … props to turn single containers off
+- Drawer `push` option (moves the page content with the drawer)
 - Portal-based rendering for all overlay components
 - TypeScript strict mode with exactOptionalPropertyTypes
-- 43 test files, 988+ tests passing
-- 90% coverage threshold enforced
+- 52 Vitest files (1,875 tests), adapters and containers included in coverage
+- 90% coverage threshold on statements, branches, functions and lines
+- Playwright E2E suite (72 tests) that runs every theme in Chromium
+- CI: lint, typecheck, coverage, build, package checks (publint, arethetypeswrong), bundle size, E2E
 
 #### Project Setup
 - Vite build configuration with multi-entry points for adapters
 - Vitest testing configuration with happy-dom environment
 - ESLint configuration with strict TypeScript rules (no-any enforced)
 - Tailwind CSS configuration with custom animations
+
+#### Packaging
+- ESM and CommonJS builds, one module per source file, `'use client'` on every module
+- Types for `import` and `require` (`.d.ts` / `.d.cts`), and for old `node10` resolution
+- `omnifeedback/styles.css`: prebuilt stylesheet, no Tailwind needed in the app; its reset only applies inside OmniFeedback elements
+- `omnifeedback/tailwind-preset` for apps that build the classes themselves
+- Only `react` and `react-dom` as peer dependencies
+
+### Fixed (found while preparing the release)
+- The package's main type declarations were overwritten with the headless adapter's
+- `omnifeedback/styles` pointed at a file that was not built
+- Prompt ignored the adapter and always rendered the built-in dialog
+- Two open focus traps (a confirm over a sheet, nested dialogs) overflowed the call stack
+- The shadcn modal and drawer never closed on an outside click
+- Escape pressed during a modal's enter animation was ignored
+- Progress `info` and banner `announcement` variants rendered unstyled in every theme
+- The Mantine theme had no colors unless Mantine's own CSS was loaded
 - Test setup with DOM mocks (matchMedia, ResizeObserver, IntersectionObserver)

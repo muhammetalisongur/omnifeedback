@@ -2,7 +2,7 @@
 
 ## Overview
 
-OmniFeedback is a universal React feedback management library that provides 15 feedback types (FeedbackType) through a single unified API with 6 UI library adapters (each implementing 16 adapter components).
+OmniFeedback is a universal React feedback management library that provides 15 feedback types (FeedbackType) through a single unified API with 6 theme adapters (each implementing 16 adapter components). The adapters are Tailwind-based looks; they do not depend on the UI libraries they imitate.
 
 ## Implementation Status
 
@@ -168,25 +168,23 @@ OmniFeedback is a universal React feedback management library that provides 15 f
 
 #### 17-adapter-shadcn ✅ COMPLETED (2026-02-04)
 - [x] Implement all 16 components: Toast, ToastContainer, Modal, Loading, Alert, Progress, Confirm, Banner, Drawer, Popconfirm, Skeleton, Result, Prompt, Sheet, ActionSheet, Connection
-- [x] Radix UI primitives integration
-- [x] CSS variables for theming
+- [x] CSS variables for theming (`--of-*`, shadcn names)
 - [x] Dark mode support
 
 #### 18-adapter-mantine ✅ COMPLETED (2026-02-04)
-- [x] Implement all 16 components using @mantine/core
-- [x] Mantine color variables for theming
+- [x] Implement all 16 components in the Mantine look
+- [x] Mantine v7 color variables for theming, with built-in defaults
 - [x] Mantine design patterns
 
 #### 19-adapter-chakra ✅ COMPLETED (2026-02-04)
-- [x] Implement all 16 components using @chakra-ui/react
-- [x] Chakra theme system integration
+- [x] Implement all 16 components in the Chakra UI look
 
 #### 20-adapter-mui ✅ COMPLETED (2026-02-04)
-- [x] Implement all 16 components using @mui/material
+- [x] Implement all 16 components in the MUI look
 - [x] Material Design patterns
 
 #### 21-adapter-antd ✅ COMPLETED (2026-02-04)
-- [x] Implement all 16 components using antd
+- [x] Implement all 16 components in the Ant Design look
 - [x] Ant Design patterns
 
 #### 22-adapter-headless ✅ COMPLETED (2026-02-04)
@@ -199,21 +197,23 @@ OmniFeedback is a universal React feedback management library that provides 15 f
 ### Phase 5: Quality & Publishing
 
 #### Testing ✅ COMPLETED (2026-02-04)
-- [x] Unit tests: 47 test files, 1081 tests passing
+- [x] Vitest: 52 files, 1,875 tests passing; adapters and containers included in coverage
 - [x] Co-located test strategy (tests alongside source files in src/)
 - [x] Test setup infrastructure (tests/setup.ts with DOM mocks)
 - [x] Integration tests (tests/integration/) - 4 test files: provider-hooks, toast-lifecycle, confirm-promise, queue-overflow
-- [x] E2E tests with Playwright (tests/e2e/) - 3 spec files: toast, modal, accessibility + test fixtures
+- [x] E2E tests with Playwright (tests/e2e/) - 4 spec files, 72 tests: toast, modal, accessibility, adapters (every theme)
 
-#### 23-npm-publishing ⏳ IN PROGRESS
+#### 23-npm-publishing ✅ READY (first publish pending)
 - [x] Package.json exports configured for all adapters
 - [x] Tree-shakeable build configuration
 - [x] MIT LICENSE file
 - [x] GitHub Actions CI/CD (.github/workflows/ci.yml + release.yml)
 - [x] Bundle size monitoring (size-limit with @size-limit/preset-small-lib)
 - [x] Comprehensive changelog (CHANGELOG.md)
-- [ ] Documentation site (Storybook)
-- [ ] Example projects
+- [x] Prebuilt `styles.css` (no Tailwind needed) and `tailwind-preset`
+- [x] ESM + CJS with types for both, `'use client'` on every module
+- [x] `check:package` (publint, arethetypeswrong) in CI and before publish
+- [x] Verified from the packed tarball in a Vite app and a Next.js 15 App Router app
 - [ ] First npm publish
 
 ## Architecture Summary
@@ -230,7 +230,7 @@ OmniFeedback is a universal React feedback management library that provides 15 f
 ├─────────────────────────────────────────────────────────────────────┤
 │                      PROVIDER LAYER                                 │
 │                    FeedbackProvider                                 │
-│  (React Context + 9 Auto-rendered Containers)                      │
+│  (React Context + 11 Auto-rendered Containers)                     │
 ├─────────────────────────────────────────────────────────────────────┤
 │                       CORE LAYER                                    │
 │  FeedbackManager  │  FeedbackStore  │  EventBus  │  Queue          │
@@ -254,7 +254,7 @@ OmniFeedback is a universal React feedback management library that provides 15 f
 ### Test Coverage Goals
 ```
 Statements   : >= 90%
-Branches     : >= 85%
+Branches     : >= 90%
 Functions    : >= 90%
 Lines        : >= 90%
 ```
@@ -294,14 +294,15 @@ Lines        : >= 90%
 ### Adapters (6 adapters × 16 components + 6 index + types.ts + adapters/index.ts = 104 files)
 - headless, shadcn, mantine, chakra, mui, antd
 
-### Tests (50 test files, 1081 tests)
+### Tests (52 Vitest files, 1,875 tests; 72 E2E tests)
 - Core: 4 test files
 - Hooks: 18 test files
-- Components: 17 test files
-- Utils: 3 test files
+- Components: 20 test files
+- Utils: 4 test files
+- Adapters: 1 test file (every adapter × every component)
 - Setup: 1 test file
 - Integration: 4 test files
-- E2E: 3 spec files
+- E2E: 4 spec files
 
 ## Remaining Work
 
@@ -313,10 +314,6 @@ Lines        : >= 90%
 - [x] MIT LICENSE file
 - [x] Bundle size monitoring with size-limit
 
-### Medium Priority
-- [ ] Storybook documentation
-- [ ] Example projects
-
-### Low Priority
-- [ ] NPM dry-run test + first publish
+### Next
+- [ ] First npm publish (0.1.0)
 - [ ] Documentation site

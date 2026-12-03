@@ -15,6 +15,12 @@
       ],
       "tailwind-preset": [
         "./dist/tailwind-preset.d.cts"
+      ],
+      "styles.css": [
+        "./dist/styles.css.d.ts"
+      ],
+      "styles": [
+        "./dist/styles.css.d.ts"
       ]
     }
   },
@@ -89,8 +95,14 @@
         "default": "./dist/adapters/headless/index.cjs"
       }
     },
-    "./styles.css": "./dist/styles.css",
-    "./styles": "./dist/styles.css",
+    "./styles.css": {
+      "types": "./dist/styles.css.d.ts",
+      "default": "./dist/styles.css"
+    },
+    "./styles": {
+      "types": "./dist/styles.css.d.ts",
+      "default": "./dist/styles.css"
+    },
     "./tailwind-preset": {
       "types": "./dist/tailwind-preset.d.cts",
       "default": "./dist/tailwind-preset.cjs"
