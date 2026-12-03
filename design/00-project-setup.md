@@ -1,641 +1,237 @@
 # Design: Project Setup
 
+Status: implemented in v0.1.0
+
 ## Overview
-Set up the OmniFeedback React library project with modern tooling, TypeScript strict mode, and comprehensive testing infrastructure.
 
-## Goals
-- Create a minimal, modern React library project
-- Enable tree-shaking and optimal bundle size
-- Provide excellent developer experience
-- Support all major UI library adapters
-- Comprehensive testing setup
+OmniFeedback is a React library published as a single npm package, `omnifeedback`. It is
+written in TypeScript (strict mode), built with Vite in library mode, tested with Vitest
+and Playwright, and styled with Tailwind CSS v3.
 
-## Project Structure
+The repository is a pnpm workspace with two packages:
+
+- `.` - the library itself (`omnifeedback`)
+- `demo/` - the demo site with the Playground (`omnifeedback-demo`, private, not published)
+
+The only runtime dependency is `zustand` (`^4.5.0`). `react` and `react-dom` (`>=18.0.0`)
+are peer dependencies. The library has no dependency, peer or optional, on shadcn/ui,
+Radix, Mantine, Chakra UI, MUI or Ant Design. The six built-in themes (see
+`design/17` to `design/22`) are Tailwind class sets that imitate the look of those
+libraries; they do not import them. The demo site installs some of those libraries for its
+own pages; the library does not.
+
+### Repository layout
 
 ```
 omnifeedback/
 ├── src/
-│   ├── index.ts                 # Main exports
-│   ├── core/
-│   │   ├── index.ts
-│   │   ├── FeedbackManager.ts
-│   │   ├── FeedbackStore.ts
-│   │   ├── FeedbackQueue.ts
-│   │   ├── EventBus.ts
-│   │   └── types.ts
-│   ├── hooks/
-│   │   ├── index.ts
-│   │   ├── useFeedback.ts
-│   │   ├── useToast.ts
-│   │   ├── useModal.ts
-│   │   ├── useLoading.ts
-│   │   ├── useAlert.ts
-│   │   ├── useProgress.ts
-│   │   └── useConfirm.ts
-│   ├── providers/
-│   │   ├── index.ts
-│   │   └── FeedbackProvider.tsx
-│   ├── components/
-│   │   ├── Toast/
-│   │   ├── Modal/
-│   │   ├── Loading/
-│   │   ├── Alert/
-│   │   ├── Progress/
-│   │   └── Confirm/
-│   ├── adapters/
-│   │   ├── types.ts
-│   │   ├── shadcn/
-│   │   ├── mantine/
-│   │   ├── chakra/
-│   │   ├── mui/
-│   │   ├── antd/
-│   │   └── headless/
-│   ├── utils/
-│   │   ├── classNames.ts
-│   │   ├── constants.ts
-│   │   ├── animation.ts
-│   │   ├── positioning.ts
-│   │   └── accessibility.ts
-│   └── styles/
-│       ├── base.css
-│       └── animations.css
-│
+│   ├── index.ts            # Main entry: core, hooks, providers, components, utils, adapter types
+│   ├── core/               # FeedbackManager, FeedbackStore (Zustand), FeedbackQueue, EventBus, types.ts
+│   ├── hooks/              # useFeedback, useToast, useModal, ... plus useFocusTrap, useScrollLock, useDrag
+│   ├── providers/          # FeedbackProvider, FeedbackContext
+│   ├── components/         # Built-in components and their containers, one folder per feedback type
+│   ├── adapters/           # Adapter contract (types.ts), shared building blocks, six themes
+│   ├── utils/              # cn, generateId, constants, positioning, portal, pickDefined
+│   ├── styles/             # index.css (stylesheet entry), base.css, animations.css
+│   └── tailwind/           # preset.cjs + preset.d.cts (the published Tailwind preset)
 ├── tests/
-│   ├── unit/
-│   ├── integration/
-│   └── e2e/
-│
-├── docs/
-├── demo/                        # Interactive demo site with Playground
-│
-├── package.json
-├── tsconfig.json
-├── tsconfig.build.json
-├── vite.config.ts
-├── vitest.config.ts
-├── playwright.config.ts
-├── .eslintrc.cjs
-├── .prettierrc
-├── tailwind.config.js
-└── postcss.config.js
+│   ├── setup.ts            # Global Vitest setup
+│   ├── unit/               # Setup validation test
+│   ├── integration/        # Provider + hooks, toast lifecycle, confirm promise, queue overflow
+│   └── e2e/                # Playwright specs and the fixture app (tests/e2e/fixtures)
+├── scripts/
+│   ├── fix-dts.mjs         # Post-build fix-up of the declaration files
+│   ├── copy-preset.mjs     # Copies the Tailwind preset and stylesheet types into dist/
+│   └── check-css.mjs       # Fails if a Tailwind class used in src/ produced no CSS
+├── demo/                   # Demo site (workspace package)
+├── design/                 # These design documents
+├── .github/workflows/      # ci.yml, release.yml
+├── package.json, pnpm-workspace.yaml
+├── tsconfig.json, tsconfig.build.json
+├── vite.config.ts, vitest.config.ts, playwright.config.ts
+├── tailwind.config.js, postcss.config.js
+└── .eslintrc.cjs, .prettierrc
 ```
 
-## Key Configuration Files
+Unit tests are co-located with the source (`src/**/*.test.ts(x)`).
 
-### package.json
-```json
-{
-  "name": "omnifeedback",
-  "version": "0.1.0",
-  "description": "Universal React feedback management - Toast, Modal, Loading, Alert with multi-library support",
-  "author": "Your Name",
-  "license": "MIT",
-  "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
-    },
-    "./adapters/shadcn": {
-      "import": "./dist/adapters/shadcn/index.js",
-      "require": "./dist/adapters/shadcn/index.cjs",
-      "types": "./dist/adapters/shadcn/index.d.ts"
-    },
-    "./adapters/mantine": {
-      "import": "./dist/adapters/mantine/index.js",
-      "require": "./dist/adapters/mantine/index.cjs",
-      "types": "./dist/adapters/mantine/index.d.ts"
-    },
-    "./adapters/chakra": {
-      "import": "./dist/adapters/chakra/index.js",
-      "require": "./dist/adapters/chakra/index.cjs",
-      "types": "./dist/adapters/chakra/index.d.ts"
-    },
-    "./adapters/mui": {
-      "import": "./dist/adapters/mui/index.js",
-      "require": "./dist/adapters/mui/index.cjs",
-      "types": "./dist/adapters/mui/index.d.ts"
-    },
-    "./adapters/antd": {
-      "import": "./dist/adapters/antd/index.js",
-      "require": "./dist/adapters/antd/index.cjs",
-      "types": "./dist/adapters/antd/index.d.ts"
-    },
-    "./adapters/headless": {
-      "import": "./dist/adapters/headless/index.js",
-      "require": "./dist/adapters/headless/index.cjs",
-      "types": "./dist/adapters/headless/index.d.ts"
-    },
-    "./styles": "./dist/styles/index.css"
-  },
-  "files": [
-    "dist",
-    "README.md"
-  ],
-  "sideEffects": [
-    "*.css"
-  ],
-  "keywords": [
-    "react",
-    "toast",
-    "modal",
-    "loading",
-    "alert",
-    "feedback",
-    "notification",
-    "shadcn",
-    "mantine",
-    "chakra",
-    "mui",
-    "antd",
-    "tailwind"
-  ],
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc -p tsconfig.build.json && vite build",
-    "preview": "vite preview",
-    "test": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "test:ui": "vitest --ui",
-    "test:e2e": "playwright test",
-    "lint": "eslint src --ext .ts,.tsx",
-    "lint:fix": "eslint src --ext .ts,.tsx --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit",
-    "validate": "pnpm lint && pnpm typecheck && pnpm test run",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build",
-    "prepublishOnly": "pnpm validate && pnpm build"
-  },
-  "peerDependencies": {
-    "react": ">=18.0.0",
-    "react-dom": ">=18.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@radix-ui/react-toast": { "optional": true },
-    "@radix-ui/react-dialog": { "optional": true },
-    "@mantine/core": { "optional": true },
-    "@mantine/hooks": { "optional": true },
-    "@chakra-ui/react": { "optional": true },
-    "@mui/material": { "optional": true },
-    "antd": { "optional": true }
-  },
-  "dependencies": {
-    "zustand": "^4.5.0"
-  },
-  "devDependencies": {
-    "@testing-library/jest-dom": "^6.4.0",
-    "@testing-library/react": "^14.2.0",
-    "@testing-library/user-event": "^14.5.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
-    "@typescript-eslint/eslint-plugin": "^7.0.0",
-    "@typescript-eslint/parser": "^7.0.0",
-    "@vitejs/plugin-react": "^4.2.0",
-    "@vitest/coverage-v8": "^1.3.0",
-    "@vitest/ui": "^1.3.0",
-    "autoprefixer": "^10.4.0",
-    "eslint": "^8.57.0",
-    "eslint-plugin-react": "^7.33.0",
-    "eslint-plugin-react-hooks": "^4.6.0",
-    "happy-dom": "^13.0.0",
-    "playwright": "^1.41.0",
-    "postcss": "^8.4.0",
-    "prettier": "^3.2.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "tailwindcss": "^3.4.0",
-    "typescript": "^5.3.0",
-    "vite": "^5.1.0",
-    "vite-plugin-dts": "^3.7.0",
-    "vitest": "^1.3.0"
-  }
+## API
+
+### Package entry points
+
+Defined in `package.json` `exports`. Every JavaScript entry ships as ESM (`.js`) and
+CommonJS (`.cjs`), each with its own declaration files (`.d.ts` / `.d.cts`).
+
+| Import path | Contents |
+|---|---|
+| `omnifeedback` | Core classes and types, all hooks, `FeedbackProvider`, built-in components, utilities, the adapter contract types, and `ToastProgressBar` / `ProgressRing` for custom adapters |
+| `omnifeedback/adapters/headless` | `headlessAdapter` |
+| `omnifeedback/adapters/shadcn` | `shadcnAdapter` |
+| `omnifeedback/adapters/mantine` | `mantineAdapter` |
+| `omnifeedback/adapters/chakra` | `chakraAdapter` |
+| `omnifeedback/adapters/mui` | `muiAdapter` |
+| `omnifeedback/adapters/antd` | `antdAdapter` |
+| `omnifeedback/styles.css` (alias `omnifeedback/styles`) | Precompiled stylesheet (`dist/styles.css`) |
+| `omnifeedback/tailwind-preset` | Tailwind v3 preset (`dist/tailwind-preset.cjs`) |
+
+`typesVersions` maps the subpaths for consumers that resolve types with
+`moduleResolution: node10`.
+
+### Styling options for consumers
+
+- Import `omnifeedback/styles.css`. It is compiled from `src/styles/index.css` with
+  Tailwind's preflight disabled, so it does not reset the host application. A small reset
+  and the reduced-motion rules are scoped to elements carrying `data-omnifeedback`.
+- Or, in an application that runs its own Tailwind v3 build, add
+  `omnifeedback/tailwind-preset` to `presets` and add
+  `./node_modules/omnifeedback/dist/**/*.js` to `content`.
+
+### Scripts
+
+| Script | Command |
+|---|---|
+| `dev` | `vite` |
+| `build` | `vite build`, then `scripts/fix-dts.mjs`, then the Tailwind CLI compiles `dist/styles.css`, then `scripts/copy-preset.mjs` |
+| `test` / `test:run` | `vitest` / `vitest run` |
+| `test:coverage` | `vitest run --coverage` |
+| `test:e2e` | `playwright test` |
+| `lint` / `lint:fix` | `eslint src --ext .ts,.tsx` (with `--fix`) |
+| `format` / `format:check` | Prettier over `src/**/*.{ts,tsx}` |
+| `typecheck` | `tsc --noEmit` |
+| `validate` | `lint`, `typecheck`, `test:run` |
+| `size` / `size:check` | `size-limit` (`--why` for the breakdown) |
+| `check:package` | `publint --pack npm --strict` and `attw --pack .` (the CSS entries are excluded from attw) |
+| `check:css` | `node scripts/check-css.mjs`: every Tailwind class used in `src/` has a rule in `dist/styles.css` (run after `build`) |
+| `ci:local` | lint, typecheck, coverage, build, check:css, size, check:package, e2e |
+| `prepublishOnly` | `validate`, `build`, `check:package` |
+| `dev:demo` / `build:demo` / `preview:demo` | Run the demo package |
+
+## Behaviour
+
+### TypeScript
+
+`tsconfig.json` enables `strict` and, in addition, `noUnusedLocals`,
+`noUnusedParameters`, `noImplicitReturns`, `noFallthroughCasesInSwitch`,
+`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. Module resolution is
+`bundler`; the target is ES2020. Path aliases (`@/`, `@core/`, `@hooks/`, `@providers/`,
+`@components/`, `@adapters/`, `@utils/`, `@styles/`) are declared in `tsconfig.json`,
+`vite.config.ts` and `vitest.config.ts` and must stay in sync.
+
+`tsconfig.build.json` extends it for declaration output (`declaration: true`,
+`declarationMap: false`) and excludes test and story files.
+
+Because of `exactOptionalPropertyTypes`, containers build adapter props with conditional
+spreads or `pickDefined()` (`src/utils/pickDefined.ts`) instead of passing `undefined`
+for optional props.
+
+### Build
+
+`vite.config.ts` builds seven entries (`index` and one per theme) in `es` and `cjs`
+formats with `preserveModules: true`, so the output mirrors the `src/` tree and is
+tree-shakeable. `react`, `react-dom`, `react/jsx-runtime` and `zustand` are external.
+Every output module starts with the banner `'use client';`, so Next.js server components
+can import `FeedbackProvider` directly.
+
+Declarations are produced by `vite-plugin-dts` with `rollupTypes: false` (one `.d.ts`
+per source file). `scripts/fix-dts.mjs` then rewrites every relative specifier to an
+explicit `.js` path and writes a `.d.cts` twin with `.cjs` specifiers, so types resolve
+under `node16`/`nodenext` and for the `require` condition. The script fails the build if
+a specifier cannot be resolved.
+
+The stylesheet is compiled by the Tailwind CLI with `tailwind.config.js`, which uses the
+published preset, disables preflight, scans `src/**/*.{ts,tsx}` (tests excluded), maps
+the shadcn theme's color tokens to `--of-*` CSS variables, adds `tailwindcss-animate`, and
+defines dark mode as a `.dark` ancestor, or the OS setting unless a `.light` ancestor opts
+out.
+
+Tailwind emits nothing for a class it cannot resolve, so `scripts/check-css.mjs` compares
+the classes used in `src/` with the rules in `dist/styles.css` and fails on any class
+without CSS (typos, missing steps, unsupported opacity modifiers). Arbitrary
+`duration-[…]` and `ease-[…]` values are among them: `tailwindcss-animate` also claims
+those utilities, so they are ambiguous and produce no CSS. Use the standard steps or an
+inline `style`.
+
+### Lint and format
+
+`.eslintrc.cjs` extends `@typescript-eslint/strict-type-checked`,
+`stylistic-type-checked`, `react/recommended`, `react/jsx-runtime` and
+`react-hooks/recommended`. Notable rules: `no-explicit-any` (error),
+`explicit-function-return-type` (error), `consistent-type-imports` (inline type imports),
+`consistent-type-definitions: interface`. Prettier uses single quotes, semicolons, a print
+width of 100 and LF line endings.
+
+### Bundle size budgets
+
+Enforced by `size-limit` (configured in `package.json`) on the built `dist/` files:
+
+| Check | Limit |
+|---|---|
+| `{ FeedbackManager }` from `dist/index.js` | 10 KB |
+| `{ FeedbackProvider, useToast }` from `dist/index.js` | 28 KB |
+| All of `dist/index.js` | 37 KB |
+| Each `dist/adapters/<theme>/index.js` | 17 KB |
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes and pull requests to `main`: lint, typecheck,
+tests with coverage (uploaded to Codecov), build plus `check:css` and `check:package`,
+the size-limit check on the built artifact, and the Playwright suite in Chromium.
+
+`.github/workflows/release.yml` runs on `v*` tags: lint, typecheck, coverage, build,
+`check:css`, `size`, `check:package`, then `pnpm publish --provenance --access public` and a GitHub release
+with generated notes.
+
+## Accessibility
+
+Accessibility requirements are specified per component in the following design documents.
+Two project-wide pieces live here: the shipped stylesheet turns off animations and
+transitions inside `[data-omnifeedback]` elements under `prefers-reduced-motion: reduce`,
+and the Playwright suite contains `tests/e2e/accessibility.spec.ts`.
+
+## Testing
+
+- **Vitest** (`vitest.config.ts`): `happy-dom` environment, globals enabled, setup file
+  `tests/setup.ts`, includes `src/**/*.test.{ts,tsx}` and `tests/**/*.test.{ts,tsx}`.
+  Coverage uses the v8 provider with a 90% threshold for statements, branches, functions
+  and lines. `index.ts` barrels, `types.ts` files, tests and config files are excluded
+  from coverage.
+- **`tests/setup.ts`** registers `@testing-library/jest-dom`, runs cleanup after each test,
+  and mocks `matchMedia`, `ResizeObserver`, `IntersectionObserver`,
+  `requestAnimationFrame` / `cancelAnimationFrame`, `scrollTo` and `getComputedStyle`.
+- **Playwright** (`playwright.config.ts`): specs in `tests/e2e/`, Chromium only. The
+  config starts a Vite dev server for the fixture app (`tests/e2e/fixtures/`) on port
+  5199 (override with `E2E_PORT`) and never reuses an existing server. CI runs with one
+  worker and two retries.
+
+## Examples
+
+Local setup and the checks expected before a commit:
+
+```bash
+pnpm install
+pnpm validate        # lint + typecheck + unit/integration tests
+pnpm test:coverage   # 90% thresholds
+pnpm build           # dist/ with JS, types, styles.css and the Tailwind preset
+pnpm check:css       # every Tailwind class used in src/ produced CSS
+pnpm size            # bundle size budgets
+pnpm check:package   # publint + are-the-types-wrong
+pnpm test:e2e        # Playwright
+```
+
+Consumer setup:
+
+```tsx
+import type { ReactNode } from 'react';
+import { FeedbackProvider } from 'omnifeedback';
+import { shadcnAdapter } from 'omnifeedback/adapters/shadcn';
+import 'omnifeedback/styles.css';
+
+export function Root({ children }: { children: ReactNode }) {
+  return <FeedbackProvider adapter={shadcnAdapter}>{children}</FeedbackProvider>;
 }
 ```
 
-### tsconfig.json
-```json
-{
-  "compilerOptions": {
-    "target": "ES2020",
-    "useDefineForClassFields": true,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "noEmit": true,
-    "jsx": "react-jsx",
+## Limitations
 
-    /* Strict Type Checking */
-    "strict": true,
-    "noImplicitAny": true,
-    "strictNullChecks": true,
-    "strictFunctionTypes": true,
-    "strictBindCallApply": true,
-    "strictPropertyInitialization": true,
-    "noImplicitThis": true,
-    "alwaysStrict": true,
-
-    /* Additional Checks */
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-
-    /* Path Aliases */
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["src/*"],
-      "@core/*": ["src/core/*"],
-      "@hooks/*": ["src/hooks/*"],
-      "@components/*": ["src/components/*"],
-      "@adapters/*": ["src/adapters/*"],
-      "@utils/*": ["src/utils/*"]
-    }
-  },
-  "include": ["src", "tests"],
-  "references": [{ "path": "./tsconfig.build.json" }]
-}
-```
-
-### tsconfig.build.json
-```json
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "noEmit": false,
-    "declaration": true,
-    "declarationMap": true,
-    "outDir": "./dist",
-    "allowImportingTsExtensions": false
-  },
-  "include": ["src"],
-  "exclude": ["**/*.test.ts", "**/*.test.tsx", "**/*.stories.tsx"]
-}
-```
-
-### vite.config.ts
-```typescript
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import dts from 'vite-plugin-dts';
-import { resolve } from 'path';
-
-export default defineConfig({
-  plugins: [
-    react(),
-    dts({
-      include: ['src'],
-      exclude: ['**/*.test.ts', '**/*.test.tsx', '**/*.stories.tsx'],
-    }),
-  ],
-  resolve: {
-    alias: {
-      '@': resolve(__dirname, 'src'),
-      '@core': resolve(__dirname, 'src/core'),
-      '@hooks': resolve(__dirname, 'src/hooks'),
-      '@components': resolve(__dirname, 'src/components'),
-      '@adapters': resolve(__dirname, 'src/adapters'),
-      '@utils': resolve(__dirname, 'src/utils'),
-    },
-  },
-  build: {
-    lib: {
-      entry: {
-        index: resolve(__dirname, 'src/index.ts'),
-        'adapters/shadcn/index': resolve(__dirname, 'src/adapters/shadcn/index.ts'),
-        'adapters/mantine/index': resolve(__dirname, 'src/adapters/mantine/index.ts'),
-        'adapters/chakra/index': resolve(__dirname, 'src/adapters/chakra/index.ts'),
-        'adapters/mui/index': resolve(__dirname, 'src/adapters/mui/index.ts'),
-        'adapters/antd/index': resolve(__dirname, 'src/adapters/antd/index.ts'),
-        'adapters/headless/index': resolve(__dirname, 'src/adapters/headless/index.ts'),
-      },
-      formats: ['es', 'cjs'],
-    },
-    rollupOptions: {
-      external: [
-        'react',
-        'react-dom',
-        'react/jsx-runtime',
-        '@radix-ui/react-toast',
-        '@radix-ui/react-dialog',
-        '@mantine/core',
-        '@mantine/hooks',
-        '@chakra-ui/react',
-        '@mui/material',
-        'antd',
-      ],
-      output: {
-        preserveModules: true,
-        preserveModulesRoot: 'src',
-        globals: {
-          react: 'React',
-          'react-dom': 'ReactDOM',
-        },
-      },
-    },
-    sourcemap: true,
-    minify: 'esbuild',
-  },
-});
-```
-
-### vitest.config.ts
-```typescript
-import { defineConfig } from 'vitest/config';
-import react from '@vitejs/plugin-react';
-import { resolve } from 'path';
-
-export default defineConfig({
-  plugins: [react()],
-  test: {
-    globals: true,
-    environment: 'happy-dom',
-    setupFiles: ['./tests/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-      exclude: [
-        'node_modules/',
-        'tests/',
-        '**/*.d.ts',
-        '**/*.test.{ts,tsx}',
-        '**/*.stories.tsx',
-        'src/index.ts',
-      ],
-      thresholds: {
-        statements: 90,
-        branches: 85,
-        functions: 90,
-        lines: 90,
-      },
-    },
-  },
-  resolve: {
-    alias: {
-      '@': resolve(__dirname, 'src'),
-      '@core': resolve(__dirname, 'src/core'),
-      '@hooks': resolve(__dirname, 'src/hooks'),
-      '@components': resolve(__dirname, 'src/components'),
-      '@adapters': resolve(__dirname, 'src/adapters'),
-      '@utils': resolve(__dirname, 'src/utils'),
-    },
-  },
-});
-```
-
-### .eslintrc.cjs
-```javascript
-module.exports = {
-  root: true,
-  env: { browser: true, es2020: true },
-  extends: [
-    'eslint:recommended',
-    'plugin:@typescript-eslint/strict-type-checked',
-    'plugin:@typescript-eslint/stylistic-type-checked',
-    'plugin:react/recommended',
-    'plugin:react/jsx-runtime',
-    'plugin:react-hooks/recommended',
-  ],
-  ignorePatterns: ['dist', '.eslintrc.cjs', 'vite.config.ts', 'vitest.config.ts'],
-  parser: '@typescript-eslint/parser',
-  parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json'],
-    tsconfigRootDir: __dirname,
-  },
-  plugins: ['react', '@typescript-eslint'],
-  rules: {
-    // TypeScript strict rules
-    '@typescript-eslint/no-explicit-any': 'error',
-    '@typescript-eslint/explicit-function-return-type': ['error', {
-      allowExpressions: true,
-      allowTypedFunctionExpressions: true,
-    }],
-    '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
-    '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
-    
-    // React rules
-    'react/prop-types': 'off',
-    'react/display-name': 'error',
-    'react-hooks/rules-of-hooks': 'error',
-    'react-hooks/exhaustive-deps': 'warn',
-    
-    // General
-    'no-console': ['warn', { allow: ['warn', 'error'] }],
-    'prefer-const': 'error',
-    'no-var': 'error',
-  },
-  settings: {
-    react: {
-      version: 'detect',
-    },
-  },
-};
-```
-
-### tailwind.config.js
-```javascript
-/** @type {import('tailwindcss').Config} */
-export default {
-  content: ['./src/**/*.{ts,tsx}'],
-  theme: {
-    extend: {
-      keyframes: {
-        'slide-in-right': {
-          '0%': { transform: 'translateX(100%)', opacity: '0' },
-          '100%': { transform: 'translateX(0)', opacity: '1' },
-        },
-        'slide-out-right': {
-          '0%': { transform: 'translateX(0)', opacity: '1' },
-          '100%': { transform: 'translateX(100%)', opacity: '0' },
-        },
-        'fade-in': {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
-        'fade-out': {
-          '0%': { opacity: '1' },
-          '100%': { opacity: '0' },
-        },
-        'scale-in': {
-          '0%': { transform: 'scale(0.95)', opacity: '0' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
-        },
-      },
-      animation: {
-        'slide-in-right': 'slide-in-right 0.2s ease-out',
-        'slide-out-right': 'slide-out-right 0.2s ease-in',
-        'fade-in': 'fade-in 0.2s ease-out',
-        'fade-out': 'fade-out 0.2s ease-in',
-        'scale-in': 'scale-in 0.2s ease-out',
-      },
-      zIndex: {
-        'toast': '9999',
-        'modal': '10000',
-        'modal-backdrop': '9998',
-        'loading': '10001',
-      },
-    },
-  },
-  plugins: [],
-};
-```
-
-### tests/setup.ts
-```typescript
-import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
-
-// Cleanup after each test
-afterEach(() => {
-  cleanup();
-});
-
-// Mock matchMedia
-Object.defineProperty(window, 'matchMedia', {
-  writable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
-});
-
-// Mock ResizeObserver
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
-
-// Mock IntersectionObserver
-global.IntersectionObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
-```
-
-## Implementation Steps
-
-1. **Initialize Project**
-   ```bash
-   mkdir omnifeedback
-   cd omnifeedback
-   pnpm init
-   ```
-
-2. **Install Dependencies**
-   ```bash
-   # Core dependencies
-   pnpm add zustand
-   
-   # Dev dependencies
-   pnpm add -D typescript vite @vitejs/plugin-react vite-plugin-dts
-   pnpm add -D vitest @vitest/coverage-v8 @vitest/ui happy-dom
-   pnpm add -D @testing-library/react @testing-library/jest-dom @testing-library/user-event
-   pnpm add -D eslint @typescript-eslint/eslint-plugin @typescript-eslint/parser
-   pnpm add -D eslint-plugin-react eslint-plugin-react-hooks
-   pnpm add -D prettier tailwindcss postcss autoprefixer
-   pnpm add -D react react-dom @types/react @types/react-dom
-   pnpm add -D playwright @playwright/test
-   ```
-
-3. **Create Directory Structure**
-   ```bash
-   mkdir -p src/{core,hooks,providers,components,adapters,utils,styles}
-   mkdir -p src/components/{Toast,Modal,Loading,Alert,Progress,Confirm}
-   mkdir -p src/adapters/{shadcn,mantine,chakra,mui,antd,headless}
-   mkdir -p tests/{unit,integration,e2e}
-   mkdir -p docs examples
-   ```
-
-4. **Create Configuration Files**
-   - Create all config files as shown above
-   - Make sure tsconfig is properly configured
-
-5. **Create Initial Source Files**
-   - Create `src/index.ts` with placeholder exports
-   - Create empty `index.ts` in each subdirectory
-
-6. **Verify Setup**
-   ```bash
-   pnpm typecheck    # Should pass with no errors
-   pnpm lint         # Should pass with no errors
-   pnpm test         # Should run (no tests yet)
-   pnpm build        # Should create dist folder
-   ```
-
-## Testing Checklist
-
-- [ ] `pnpm install` succeeds
-- [ ] `pnpm typecheck` passes
-- [ ] `pnpm lint` passes
-- [ ] `pnpm test` runs without error
-- [ ] `pnpm build` creates dist folder
-- [ ] `pnpm dev` starts dev server
-- [ ] Path aliases work (@core, @hooks, etc.)
-- [ ] CSS/Tailwind works
-
-## Common Issues
-
-### Issue: "Cannot find module '@/...'"
-**Solution**: Verify path aliases in both tsconfig.json and vite.config.ts match
-
-### Issue: "Type 'any' is not allowed"
-**Solution**: Enable strict mode and fix all type issues - never use `any`
-
-### Issue: "Build fails with external dependency errors"
-**Solution**: Add all peer dependencies to rollupOptions.external
-
-### Issue: "Tests fail with 'document is not defined'"
-**Solution**: Ensure vitest.config.ts has `environment: 'happy-dom'`
-
-### Issue: "CSS not included in build"
-**Solution**: Import CSS in index.ts and add to sideEffects in package.json
-
-## Agent Checklist
-
-When implementing this:
-- [ ] Create all directories as specified
-- [ ] Create package.json with all dependencies
-- [ ] Create tsconfig.json with strict mode
-- [ ] Create vite.config.ts with library build
-- [ ] Create vitest.config.ts with coverage
-- [ ] Create .eslintrc.cjs with strict rules
-- [ ] Create tailwind.config.js with animations
-- [ ] Create tests/setup.ts with mocks
-- [ ] Create placeholder index.ts files
-- [ ] Verify all commands work
-- [ ] Document any deviations
-
-## Notes
-
-- Keep dependencies minimal initially
-- Don't add UI library dependencies yet - they're peer deps
-- Focus on build infrastructure first
-- Tests should work even with no actual code
-- ESLint strict mode will catch `any` usage early
+- Only Tailwind CSS v3 is supported by the preset.
+- Playwright runs in Chromium only.

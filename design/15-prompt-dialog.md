@@ -1,663 +1,276 @@
-# Design: Prompt Dialog System
+# Design: Prompt Dialog
+
+Status: implemented in v0.1.0
 
 ## Overview
-Implement a promise-based input dialog similar to browser's `prompt()`. Used for quick user input without building a full form.
 
-## Goals
-- Promise-based API (await result)
-- Multiple input types (text, email, number, textarea)
-- Input validation support
-- Default value support
-- Cancel returns null
-- Work with all UI library adapters
-
-## Prompt vs Confirm
+A prompt is a modal dialog with one input field, the promise-based
+counterpart of the browser's `prompt()`. `usePrompt` opens it and returns a
+promise that resolves with the entered string, or with `null` when the user
+cancels.
 
 ```
-CONFIRM                          PROMPT
+Confirm (design 07)              Prompt
 ┌─────────────────────────┐     ┌─────────────────────────┐
-│   Silmek istiyor        │     │   Yeni isim girin       │
-│   musunuz?              │     │                         │
-│                         │     │   ┌─────────────────┐   │
-│   [Hayır]    [Evet]     │     │   │ document.pdf    │   │
-│                         │     │   └─────────────────┘   │
-└─────────────────────────┘     │                         │
-                                │   [İptal]   [Kaydet]    │
-   Returns: boolean             └─────────────────────────┘
-                                
-                                   Returns: string | null
+│  Delete this file?      │     │  Rename file            │
+│                         │     │  ┌───────────────────┐  │
+│   [Cancel]  [Delete]    │     │  │ document.pdf      │  │
+└─────────────────────────┘     │  └───────────────────┘  │
+  resolves: boolean             │   [Cancel]    [Save]    │
+                                └─────────────────────────┘
+                                  resolves: string | null
 ```
 
-## Prompt API
+Source files:
 
-### usePrompt Hook Interface
+| File | Purpose |
+|------|---------|
+| `src/hooks/usePrompt.ts` | `usePrompt`, `IUsePromptReturn`, `IPromptShowOptions` |
+| `src/components/Prompt/PromptContainer.tsx` | Renders the newest prompt item through a portal |
+| `src/components/Prompt/Prompt.tsx` | Built-in dialog (no adapter) |
+| `src/components/Prompt/AdapterPrompt.tsx` | Bridge that drives an adapter's controlled `PromptComponent` |
+| `src/components/Prompt/validation.ts` | `validatePromptValue`, shared by both paths |
+| `src/core/types.ts` | `IPromptOptions`, `PromptInputType` |
 
-```typescript
-// src/hooks/usePrompt.ts
+## API
 
-export interface IUsePromptReturn {
-  /** Show prompt and await result */
-  show: (options: IPromptOptions) => Promise<string | null>;
-  
-  /** Show text prompt (shorthand) */
-  text: (title: string, options?: Partial<IPromptOptions>) => Promise<string | null>;
-  
-  /** Show textarea prompt */
-  textarea: (title: string, options?: Partial<IPromptOptions>) => Promise<string | null>;
-  
-  /** Show email prompt */
-  email: (title: string, options?: Partial<IPromptOptions>) => Promise<string | null>;
-  
-  /** Show number prompt */
-  number: (title: string, options?: Partial<IPromptOptions>) => Promise<number | null>;
-  
-  /** Close prompt without result */
-  close: () => void;
-  
-  /** Check if prompt is open */
-  isOpen: boolean;
+### `usePrompt` (`IUsePromptReturn`)
+
+Also available as `useFeedback().prompt`. Must be called inside a
+`FeedbackProvider`; it throws otherwise.
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `show` | `(options: IPromptShowOptions) => Promise<string \| null>` | Opens a prompt with full options. |
+| `text` | `(title: string, options?: Partial<IPromptShowOptions>) => Promise<string \| null>` | `inputType: 'text'`. |
+| `textarea` | same as `text` | `inputType: 'textarea'`, `rows: 4` unless given. |
+| `email` | same as `text` | `inputType: 'email'`. |
+| `password` | same as `text` | `inputType: 'password'`. |
+| `number` | `(title: string, options?: Partial<IPromptShowOptions>) => Promise<number \| null>` | `inputType: 'number'`; resolves with `parseFloat(value)`, or `null` on cancel or when the value is not a number. |
+| `close` | `() => void` | Removes every open prompt; their promises resolve with `null`. |
+| `isOpen` | `boolean` | Whether a prompt opened by this hook instance is pending. |
+
+`IPromptShowOptions` is `IPromptOptions` without `onConfirm` and `onCancel`;
+the hook supplies those.
+
+### Options (`IPromptOptions`)
+
+| Option | Type | Default (via `usePrompt`) | Description |
+|--------|------|---------------------------|-------------|
+| `title` | `string` | required | Dialog title. |
+| `description` | `string` | none | Text below the title. |
+| `inputType` | `'text' \| 'password' \| 'email' \| 'number' \| 'url' \| 'tel' \| 'textarea'` | `'text'` | Input kind; `textarea` renders a `<textarea>`. |
+| `placeholder` | `string` | none | Input placeholder. |
+| `defaultValue` | `string` | `''` | Initial value. |
+| `label` | `string` | none | Label above the input; shows `*` when `required`. |
+| `confirmText` | `string` | `'OK'` | Confirm button text. |
+| `cancelText` | `string` | `'Cancel'` | Cancel button text. |
+| `required` | `boolean` | `false` | Empty or whitespace-only values fail validation. |
+| `minLength` | `number` | none | Minimum length. |
+| `maxLength` | `number` | none | Maximum length; also set on the input and shown as a counter. |
+| `pattern` | `RegExp` | none | The value must match. |
+| `validate` | `(value: string) => string \| true` | none | Returns `true` when valid, otherwise the error message. |
+| `icon` | `ReactNode` | none | Icon above (built-in) or next to (themes) the title. |
+| `rows` | `number` | `4` | Rows of a textarea. |
+| `autoFocus` | `boolean` | `true` | Focus the input when the dialog opens. |
+| `selectOnFocus` | `boolean` | `false` | Select the default value when focused. |
+| `id`, `priority`, `className`, `style`, `testId`, `data` | from `IBaseFeedbackOptions` | | `className` and `style` go to the dialog panel. |
+
+## Behaviour
+
+### Promise lifecycle
+
+1. `show` adds a `prompt` item to the store with the defaults above, then the
+   caller's options, then its own `onConfirm` / `onCancel`.
+2. Confirm (after validation passes) resolves the promise with the value and
+   removes the item. Cancel resolves with `null` and removes the item.
+3. The hook also listens for `feedback:removed`. If the item is removed from
+   elsewhere (`close()`, `manager.removeAll('prompt')`), the promise resolves
+   with `null`. A promise resolves exactly once.
+
+### Display
+
+- `PromptContainer` renders only the newest prompt item, in a positioned
+  wrapper on `Z_INDEX.PROMPT` (9500, above modals and popconfirms), through a
+  portal into `document.body`. Older prompts stay in
+  the store with their promises pending and reappear when the newer one
+  closes.
+- While a prompt is shown, the container sets `overflow: hidden` on
+  `document.body` and restores the previous value afterwards.
+- Each prompt is keyed by its id, so its input state starts fresh.
+- With an adapter, the container renders `AdapterPrompt`, which owns the
+  value and error state and passes the theme's `PromptComponent` a controlled
+  input (`value`, `onValueChange`, `error`). `description` is passed as
+  `message`; `label`, `icon`, `rows`, `autoFocus`, `selectOnFocus`,
+  `maxLength`, `required`, `placeholder`, `defaultValue`, `className` and
+  `style` are passed through. Every theme therefore receives every option the
+  built-in dialog supports.
+
+### Validation
+
+`validatePromptValue` runs when the user confirms, in this order, and stops at
+the first failure:
+
+| Rule | Message |
+|------|---------|
+| `required` | `This field is required` |
+| `minLength` | `Must be at least N characters` |
+| `maxLength` | `Must be at most N characters` |
+| `pattern` | `Invalid format` |
+| `validate` | the string it returns |
+
+The error is shown below the input and cleared on the next change. The same
+function runs in the built-in dialog and in `AdapterPrompt`, so validation is
+identical under every theme. A `pattern` with the `g` or `y` flag keeps
+`lastIndex` between calls; use a regular expression without those flags.
+
+### Keyboard and pointer
+
+- Enter in a single-line input confirms (runs validation). In a textarea,
+  Enter inserts a new line.
+- Escape cancels, through `useEscapeLayer`: prompts share one layer stack
+  with modals, drawers, sheets, confirms and popconfirms, and only the
+  topmost open layer reacts, so one Escape closes one layer. The built-in
+  dialog registers for Escape only when it has an `onCancel` (always the case
+  through `usePrompt`).
+- A click on the backdrop cancels; a click inside the panel does not.
+
+### Built-in `Prompt` component
+
+`Prompt` and `IPromptProps` (`IPromptOptions` plus `status: FeedbackStatus`)
+are exported for standalone use. When used directly, its own defaults apply
+(`confirmText 'OK'`, `cancelText 'Cancel'`, `rows 4`, `autoFocus true`). If
+`onConfirm` returns a promise, the inputs and buttons are disabled and the
+confirm button reads `Processing...` until it settles. Through `usePrompt`,
+`onConfirm` resolves synchronously, so that state is not visible.
+
+## Accessibility
+
+Built-in dialog:
+
+- The overlay has `role="dialog"`, `aria-modal="true"` and
+  `aria-labelledby` pointing at the title.
+- The `<label>` is linked to the input with `htmlFor`.
+- An invalid input has `aria-invalid="true"` and `aria-describedby` pointing
+  at the error message, which has `role="alert"`.
+- `useFocusTrap` keeps Tab and Shift+Tab inside the panel while the dialog
+  is visible and pulls focus back if it leaves. The first focus goes to the
+  input when `autoFocus` is set, otherwise to the panel itself
+  (`tabIndex={-1}`), so the input is not focused against the caller's wish.
+- With `autoFocus` and `selectOnFocus`, the default value is selected 50 ms
+  after opening.
+
+- Element ids (title, input, error) are derived from the `testId`, which
+  `PromptContainer` always sets (`prompt-<id>`), so they are unique per
+  prompt.
+
+Themes: every theme's `PromptComponent` also uses `useFocusTrap`, handles
+Escape through `useEscapeLayer`, and takes its title, input and error ids
+from `useId`. Markup and roles otherwise come from the theme.
+
+## Testing
+
+- `src/hooks/usePrompt.test.tsx`: store item and defaults, `isOpen`, each
+  shorthand, `close`, resolve on confirm and cancel, `number` parsing and
+  invalid numbers, the error outside a provider.
+- `src/components/Prompt/Prompt.test.tsx`: rendering (label, required
+  marker, description), input types and textarea rows, confirm, cancel and
+  Enter, every validation rule, ARIA attributes, visibility states, the focus
+  trap (Tab wraps to the input, focus is pulled back) and `autoFocus: false`.
+  Backdrop clicks are not covered here.
+- `src/adapters/escapeLayers.test.tsx`: for every theme and the built-in
+  dialog, Escape closes only the topmost layer when a prompt is stacked with
+  other overlays.
+- `src/components/Prompt/validation.test.ts`: rule order and messages.
+- `src/components/Prompt/AdapterPrompt.test.tsx`: through a provider with an
+  adapter, the theme prompt renders title, message and defaults, resolves
+  with the typed value, shows validation errors without resolving, and
+  resolves with `null` on cancel.
+- `src/adapters/adapters.test.tsx`: each theme's prompt.
+- `tests/e2e/adapters.spec.ts` and `tests/e2e/parity.spec.ts`: in a real
+  browser under every theme, the prompt validates and resolves with the typed
+  value, and shows its label and textarea rows.
+
+## Examples
+
+```tsx
+import { usePrompt, useFeedback } from 'omnifeedback';
+
+function FileActions({ renameFile }: { renameFile: (name: string) => Promise<void> }) {
+  const prompt = usePrompt();
+
+  const handleRename = async (): Promise<void> => {
+    const name = await prompt.text('Rename file', {
+      defaultValue: 'document.pdf',
+      selectOnFocus: true,
+      required: true,
+      confirmText: 'Save',
+    });
+    if (name !== null) {
+      await renameFile(name);
+    }
+  };
+
+  return <button onClick={() => void handleRename()}>Rename</button>;
 }
-```
 
-### Prompt Options
-
-```typescript
-// From src/core/types.ts
-
-export interface IPromptOptions extends IBaseFeedbackOptions {
-  /** Dialog title */
-  title: string;
-  /** Description text */
-  description?: string;
-  /** Input type */
-  inputType?: 'text' | 'email' | 'number' | 'password' | 'url' | 'tel' | 'textarea';
-  /** Input placeholder */
-  placeholder?: string;
-  /** Default value */
-  defaultValue?: string;
-  /** Confirm button text */
-  confirmText?: string;
-  /** Cancel button text */
-  cancelText?: string;
-  /** Input label */
-  label?: string;
-  /** Validation function */
-  validate?: (value: string) => string | true;
-  /** Required field */
-  required?: boolean;
-  /** Min length */
-  minLength?: number;
-  /** Max length */
-  maxLength?: number;
-  /** Pattern (regex) */
-  pattern?: RegExp;
-  /** Custom icon */
-  icon?: React.ReactNode;
-  /** Textarea rows (only for textarea type) */
-  rows?: number;
-  /** Auto-focus input */
-  autoFocus?: boolean;
-  /** Select all text on focus */
-  selectOnFocus?: boolean;
-}
-```
-
-## Usage Examples
-
-```typescript
-import { useFeedback } from 'omnifeedback';
-
-function MyComponent() {
+function ProjectCreator({ existing }: { existing: string[] }) {
   const { prompt } = useFeedback();
 
-  // ===== BASIC TEXT PROMPT =====
-  const handleRename = async () => {
-    const newName = await prompt.text('Yeni dosya adı', {
-      defaultValue: 'document.pdf',
-      placeholder: 'Dosya adını girin',
-    });
-
-    if (newName) {
-      await renameFile(newName);
-    }
-  };
-
-  // ===== WITH VALIDATION =====
-  const handleEmail = async () => {
-    const email = await prompt.email('E-posta adresiniz', {
-      placeholder: 'ornek@mail.com',
-      validate: (value) => {
-        if (!value.includes('@')) {
-          return 'Geçerli bir e-posta adresi girin';
-        }
-        return true;
-      },
-    });
-
-    if (email) {
-      await subscribe(email);
-    }
-  };
-
-  // ===== TEXTAREA FOR FEEDBACK =====
-  const handleFeedback = async () => {
-    const feedback = await prompt.textarea('Geri bildiriminiz', {
-      placeholder: 'Düşüncelerinizi yazın...',
-      description: 'Deneyiminizi nasıl iyileştirebileceğimizi bize bildirin.',
-      rows: 5,
-      maxLength: 500,
-    });
-
-    if (feedback) {
-      await submitFeedback(feedback);
-    }
-  };
-
-  // ===== NUMBER INPUT =====
-  const handleQuantity = async () => {
-    const quantity = await prompt.number('Adet', {
-      defaultValue: '1',
-      placeholder: 'Miktar girin',
-      validate: (value) => {
-        const num = parseInt(value);
-        if (num < 1 || num > 100) {
-          return '1-100 arası bir değer girin';
-        }
-        return true;
-      },
-    });
-
-    if (quantity !== null) {
-      updateQuantity(quantity);
-    }
-  };
-
-  // ===== FULL OPTIONS =====
-  const handleCustom = async () => {
-    const result = await prompt.show({
-      title: 'Proje Adı',
-      description: 'Projeniz için benzersiz bir ad seçin',
-      inputType: 'text',
-      placeholder: 'ornek-proje',
-      defaultValue: '',
-      label: 'Proje Adı',
-      confirmText: 'Oluştur',
-      cancelText: 'Vazgeç',
+  const handleCreate = async (): Promise<void> => {
+    const slug = await prompt.show({
+      title: 'New project',
+      description: 'Lowercase letters, digits and dashes.',
+      label: 'Project slug',
+      placeholder: 'my-project',
       required: true,
       minLength: 3,
       maxLength: 50,
       pattern: /^[a-z0-9-]+$/,
-      validate: (value) => {
-        if (value.startsWith('-')) {
-          return 'Tire ile başlayamaz';
-        }
-        if (existingProjects.includes(value)) {
-          return 'Bu isim zaten kullanılıyor';
-        }
-        return true;
-      },
-      icon: <FolderIcon className="w-6 h-6 text-blue-500" />,
-      autoFocus: true,
-      selectOnFocus: true,
+      validate: (value) => (existing.includes(value) ? 'This name is taken' : true),
+      confirmText: 'Create',
     });
-
-    if (result) {
-      await createProject(result);
+    if (slug !== null) {
+      console.log('create', slug);
     }
   };
 
-  // ===== PASSWORD PROMPT =====
-  const handlePassword = async () => {
-    const password = await prompt.show({
-      title: 'Şifre Doğrulama',
-      description: 'Devam etmek için şifrenizi girin',
-      inputType: 'password',
-      placeholder: '••••••••',
-      confirmText: 'Doğrula',
-      required: true,
+  const handleQuantity = async (): Promise<void> => {
+    const quantity = await prompt.number('Quantity', {
+      defaultValue: '1',
+      validate: (value) => {
+        const n = Number(value);
+        return n >= 1 && n <= 100 ? true : 'Enter a number from 1 to 100';
+      },
     });
+    if (quantity !== null) {
+      console.log('quantity', quantity);
+    }
+  };
 
-    if (password) {
-      await verifyPassword(password);
+  const handleFeedback = async (): Promise<void> => {
+    const text = await prompt.textarea('Your feedback', { rows: 5, maxLength: 500 });
+    if (text) {
+      console.log('feedback', text);
     }
   };
 
   return (
-    <div>
-      <button onClick={handleRename}>Yeniden Adlandır</button>
-      <button onClick={handleEmail}>E-posta</button>
-      <button onClick={handleFeedback}>Geri Bildirim</button>
-      <button onClick={handleQuantity}>Adet Seç</button>
-    </div>
+    <>
+      <button onClick={() => void handleCreate()}>New project</button>
+      <button onClick={() => void handleQuantity()}>Set quantity</button>
+      <button onClick={() => void handleFeedback()}>Send feedback</button>
+    </>
   );
 }
 ```
 
-## Hook Implementation
+## Limitations
 
-```typescript
-// src/hooks/usePrompt.ts
-
-import { useCallback, useContext, useState } from 'react';
-import { FeedbackContext } from '../providers/FeedbackProvider';
-import type { IPromptOptions } from '../core/types';
-
-export function usePrompt(): IUsePromptReturn {
-  const context = useContext(FeedbackContext);
-  const [isOpen, setIsOpen] = useState(false);
-
-  if (!context) {
-    throw new Error('usePrompt must be used within FeedbackProvider');
-  }
-
-  const { manager } = context;
-
-  const show = useCallback(
-    (options: IPromptOptions): Promise<string | null> => {
-      return new Promise((resolve) => {
-        setIsOpen(true);
-
-        const id = manager.add('prompt', {
-          inputType: 'text',
-          confirmText: 'Tamam',
-          cancelText: 'İptal',
-          autoFocus: true,
-          selectOnFocus: false,
-          ...options,
-          onConfirm: (value: string) => {
-            manager.remove(id);
-            setIsOpen(false);
-            resolve(value);
-          },
-          onCancel: () => {
-            manager.remove(id);
-            setIsOpen(false);
-            resolve(null);
-          },
-        });
-      });
-    },
-    [manager]
-  );
-
-  const text = useCallback(
-    (title: string, options?: Partial<IPromptOptions>) =>
-      show({ title, inputType: 'text', ...options }),
-    [show]
-  );
-
-  const textarea = useCallback(
-    (title: string, options?: Partial<IPromptOptions>) =>
-      show({ title, inputType: 'textarea', rows: 4, ...options }),
-    [show]
-  );
-
-  const email = useCallback(
-    (title: string, options?: Partial<IPromptOptions>) =>
-      show({ title, inputType: 'email', ...options }),
-    [show]
-  );
-
-  const number = useCallback(
-    async (title: string, options?: Partial<IPromptOptions>): Promise<number | null> => {
-      const result = await show({ title, inputType: 'number', ...options });
-      return result !== null ? parseFloat(result) : null;
-    },
-    [show]
-  );
-
-  const close = useCallback((): void => {
-    manager.removeAll('prompt');
-    setIsOpen(false);
-  }, [manager]);
-
-  return {
-    show,
-    text,
-    textarea,
-    email,
-    number,
-    close,
-    isOpen,
-  };
-}
-```
-
-## Component Architecture
-
-### Prompt Component
-
-```typescript
-// src/components/Prompt/Prompt.tsx
-
-import React, { memo, forwardRef, useState, useRef, useEffect, useCallback } from 'react';
-import { cn } from '../../utils/classNames';
-import type { IPromptOptions, FeedbackStatus } from '../../core/types';
-
-export interface IPromptProps extends IPromptOptions {
-  status: FeedbackStatus;
-  onConfirm: (value: string) => void;
-  onCancel: () => void;
-}
-
-export const Prompt = memo(
-  forwardRef<HTMLDivElement, IPromptProps>(function Prompt(props, ref) {
-    const {
-      title,
-      description,
-      inputType = 'text',
-      placeholder,
-      defaultValue = '',
-      confirmText = 'Tamam',
-      cancelText = 'İptal',
-      label,
-      validate,
-      required,
-      minLength,
-      maxLength,
-      pattern,
-      icon,
-      rows = 4,
-      autoFocus = true,
-      selectOnFocus = false,
-      status,
-      onConfirm,
-      onCancel,
-      className,
-      testId,
-    } = props;
-
-    const [value, setValue] = useState(defaultValue);
-    const [error, setError] = useState<string | null>(null);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
-
-    const isVisible = status === 'visible' || status === 'entering';
-    const isExiting = status === 'exiting';
-
-    // Auto-focus input
-    useEffect(() => {
-      if (isVisible && autoFocus && inputRef.current) {
-        inputRef.current.focus();
-        if (selectOnFocus && defaultValue) {
-          inputRef.current.select();
-        }
-      }
-    }, [isVisible, autoFocus, selectOnFocus, defaultValue]);
-
-    // ESC key handler
-    useEffect(() => {
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          onCancel();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [onCancel]);
-
-    // Validation
-    const validateValue = useCallback(
-      (val: string): string | null => {
-        if (required && !val.trim()) {
-          return 'Bu alan zorunludur';
-        }
-        if (minLength && val.length < minLength) {
-          return `En az ${minLength} karakter olmalıdır`;
-        }
-        if (maxLength && val.length > maxLength) {
-          return `En fazla ${maxLength} karakter olabilir`;
-        }
-        if (pattern && !pattern.test(val)) {
-          return 'Geçersiz format';
-        }
-        if (validate) {
-          const result = validate(val);
-          if (result !== true) {
-            return result;
-          }
-        }
-        return null;
-      },
-      [required, minLength, maxLength, pattern, validate]
-    );
-
-    // Handle submit
-    const handleSubmit = useCallback(
-      (e: React.FormEvent) => {
-        e.preventDefault();
-
-        const validationError = validateValue(value);
-        if (validationError) {
-          setError(validationError);
-          return;
-        }
-
-        setIsSubmitting(true);
-        onConfirm(value);
-      },
-      [value, validateValue, onConfirm]
-    );
-
-    // Handle change
-    const handleChange = useCallback(
-      (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const newValue = e.target.value;
-        setValue(newValue);
-        
-        // Clear error on change
-        if (error) {
-          setError(null);
-        }
-      },
-      [error]
-    );
-
-    // Input component based on type
-    const InputComponent = inputType === 'textarea' ? 'textarea' : 'input';
-    const inputProps = {
-      ref: inputRef as any,
-      value,
-      onChange: handleChange,
-      placeholder,
-      className: cn(
-        'w-full px-3 py-2 border rounded-lg',
-        'focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent',
-        'dark:bg-gray-700 dark:border-gray-600 dark:text-white',
-        error && 'border-red-500 focus:ring-red-500',
-        inputType === 'textarea' && 'resize-none'
-      ),
-      ...(inputType === 'textarea' ? { rows } : { type: inputType }),
-      ...(maxLength && { maxLength }),
-    };
-
-    return (
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="prompt-title"
-        data-testid={testId}
-        className={cn(
-          'fixed inset-0 flex items-center justify-center p-4',
-          'bg-black/50 backdrop-blur-sm',
-          'transition-opacity duration-200',
-          isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        )}
-        style={{ zIndex: 10000 }}
-        onClick={onCancel}
-      >
-        <form
-          onSubmit={handleSubmit}
-          className={cn(
-            'relative w-full max-w-md bg-white dark:bg-gray-800',
-            'rounded-lg shadow-xl p-6',
-            'transition-all duration-200',
-            isVisible && !isExiting ? 'opacity-100 scale-100' : 'opacity-0 scale-95',
-            className
-          )}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Icon */}
-          {icon && (
-            <div className="flex justify-center mb-4">{icon}</div>
-          )}
-
-          {/* Title */}
-          <h2
-            id="prompt-title"
-            className="text-lg font-semibold text-center text-gray-900 dark:text-gray-100 mb-2"
-          >
-            {title}
-          </h2>
-
-          {/* Description */}
-          {description && (
-            <p className="text-sm text-gray-500 dark:text-gray-400 text-center mb-4">
-              {description}
-            </p>
-          )}
-
-          {/* Input */}
-          <div className="mb-4">
-            {label && (
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {label}
-                {required && <span className="text-red-500 ml-1">*</span>}
-              </label>
-            )}
-            <InputComponent {...inputProps} />
-            
-            {/* Character count */}
-            {maxLength && (
-              <div className="text-xs text-gray-400 text-right mt-1">
-                {value.length}/{maxLength}
-              </div>
-            )}
-            
-            {/* Error message */}
-            {error && (
-              <p className="text-sm text-red-500 mt-1">{error}</p>
-            )}
-          </div>
-
-          {/* Buttons */}
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={isSubmitting}
-              className={cn(
-                'flex-1 px-4 py-2 rounded-lg',
-                'border border-gray-300 dark:border-gray-600',
-                'text-gray-700 dark:text-gray-300',
-                'hover:bg-gray-50 dark:hover:bg-gray-700',
-                'transition-colors disabled:opacity-50'
-              )}
-            >
-              {cancelText}
-            </button>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={cn(
-                'flex-1 px-4 py-2 rounded-lg font-medium',
-                'bg-blue-600 text-white hover:bg-blue-700',
-                'transition-colors disabled:opacity-50'
-              )}
-            >
-              {isSubmitting ? 'İşleniyor...' : confirmText}
-            </button>
-          </div>
-        </form>
-      </div>
-    );
-  })
-);
-
-Prompt.displayName = 'Prompt';
-```
-
-## Accessibility
-
-```typescript
-role="dialog"
-aria-modal="true"
-aria-labelledby="prompt-title"
-
-// Input should have:
-id="prompt-input"
-aria-describedby="prompt-error" // if error exists
-aria-invalid={!!error}
-
-// Error message:
-id="prompt-error"
-role="alert"
-```
-
-## Testing Checklist
-
-```typescript
-describe('usePrompt', () => {
-  it('should resolve with value on confirm', async () => {});
-  it('should resolve with null on cancel', async () => {});
-  it('should resolve with null on ESC', async () => {});
-  it('should validate required field', () => {});
-  it('should validate min/max length', () => {});
-  it('should validate pattern', () => {});
-  it('should validate custom function', () => {});
-  it('should return number for number prompt', async () => {});
-});
-
-describe('Prompt', () => {
-  it('should render title', () => {});
-  it('should render description', () => {});
-  it('should render text input', () => {});
-  it('should render textarea', () => {});
-  it('should render email input', () => {});
-  it('should show error message', () => {});
-  it('should auto-focus input', () => {});
-  it('should select text on focus', () => {});
-  it('should show character count', () => {});
-});
-```
-
-## Implementation Checklist
-
-- [ ] Create `src/hooks/usePrompt.ts`
-- [ ] Create `src/components/Prompt/Prompt.tsx`
-- [ ] Create `src/components/Prompt/PromptContainer.tsx`
-- [ ] Create `src/components/Prompt/index.ts`
-- [ ] Add prompt to core types
-- [ ] Write unit tests
-- [ ] Verify accessibility
-- [ ] Test with all adapters
-- [ ] Update IMPLEMENTATION.md
-
-## Common Pitfalls
-
-### 1. Missing Validation Feedback
-❌ **Don't:** Silently fail validation
-✅ **Do:** Show clear error message
-
-### 2. No Default Focus
-❌ **Don't:** Require user to click input
-✅ **Do:** Auto-focus input on open
-
-### 3. Form Submit on Enter
-❌ **Don't:** Ignore Enter key in text input
-✅ **Do:** Submit form on Enter (except textarea)
-
-### 4. Backdrop Click
-❌ **Don't:** Close and lose input on accidental click
-✅ **Do:** Consider if backdrop click should close
-
-## Notes
-
-- Only 1 prompt visible at a time
-- Enter key submits (except textarea)
-- ESC key cancels
-- Returns null on cancel (not undefined)
-- number() returns number | null
+- `isOpen` is local to the hook instance. When one instance opens several
+  prompts, it becomes `false` as soon as the first of them settles.
+- `validate` is synchronous. The adapter contract allows an async `validate`
+  prop, but `AdapterPrompt` does not pass one; validation always runs in the
+  bridge.
+- Validation messages are English and cannot be changed, except through
+  `validate`.

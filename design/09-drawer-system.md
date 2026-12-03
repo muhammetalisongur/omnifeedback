@@ -1,678 +1,223 @@
 # Design: Drawer System
 
+Status: implemented in v0.1.0
+
 ## Overview
-Implement a slide-out drawer/panel system that can appear from any edge of the screen. Alternative to modal for settings, navigation, and detail views.
 
-## Goals
-- Slide from left, right, top, or bottom
-- Multiple size options
-- Overlay backdrop support
-- Push content option (not just overlay)
-- Nested drawer support
-- Focus trap and scroll lock
-- Work with all UI library adapters
+A drawer is a panel that slides in from an edge of the viewport. It is used for
+settings, navigation and detail views where a modal would hide too much of the
+page. Drawers are feedback items of type `drawer`, opened through `useDrawer`
+(also available as `useFeedback().drawer`) and rendered by `DrawerContainer`,
+which `FeedbackProvider` renders by default (`renderDrawers = true`). The
+container portals drawers into `document.body`.
 
-## Drawer Positions
+### Files
 
-```
-     ┌─────────────────────────────────┐
-     │           TOP DRAWER            │
-     ├─────────────────────────────────┤
-┌────┤                                 ├────┐
-│ L  │                                 │ R  │
-│ E  │                                 │ I  │
-│ F  │         MAIN CONTENT            │ G  │
-│ T  │                                 │ H  │
-│    │                                 │ T  │
-└────┤                                 ├────┘
-     ├─────────────────────────────────┤
-     │         BOTTOM DRAWER           │
-     └─────────────────────────────────┘
-```
+| File | Purpose |
+| --- | --- |
+| `src/hooks/useDrawer.ts` | Hook: `open`, `close`, `closeAll`, `update`, `isOpen`, `openDrawers`, `drawers` |
+| `src/components/Drawer/Drawer.tsx` | Built-in drawer |
+| `src/components/Drawer/DrawerContainer.tsx` | Portal, z-index per drawer, adapter switch |
+| `src/components/Drawer/AdapterDrawerFrame.tsx` | Applies `push` around an adapter drawer |
+| `src/hooks/useDrawerPush.ts` | Moves `document.body` for `push`; size tables |
+| `src/hooks/useFocusTrap.ts`, `src/hooks/useScrollLock.ts` | Focus trap and scroll lock |
+| `src/core/types.ts` | `IDrawerOptions`, `DrawerPlacement`, `DrawerSize` |
 
-## Drawer API
+## API
 
-### useDrawer Hook Interface
+### Options (`IDrawerOptions`)
 
-```typescript
-// src/hooks/useDrawer.ts
+`IDrawerOptions` extends `IBaseFeedbackOptions` (`id`, `priority`,
+`className`, `style`, `data`, `testId`).
 
-export interface IUseDrawerReturn {
-  /** Open drawer with full options */
-  open: (options: IDrawerOptions) => string;
-  
-  /** Close specific drawer */
-  close: (id: string) => void;
-  
-  /** Close all drawers */
-  closeAll: () => void;
-  
-  /** Update drawer content */
-  update: (id: string, options: Partial<IDrawerOptions>) => void;
-  
-  /** Check if any drawer is open */
-  isOpen: boolean;
-  
-  /** Get open drawer IDs */
-  openDrawers: string[];
-}
-```
+| Option | Type | Default (set by `useDrawer.open`) | Description |
+| --- | --- | --- | --- |
+| `content` | `ReactNode` | required | Body of the drawer |
+| `title` | `ReactNode` | - | Header title |
+| `position` | `DrawerPlacement` | `'right'` | `'left' \| 'right' \| 'top' \| 'bottom'` |
+| `size` | `DrawerSize` | `'md'` | `'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` |
+| `customSize` | `string \| number` | - | Width (left/right) or height (top/bottom); a number is px; overrides `size` |
+| `overlay` | `boolean` | `true` | Dim the page behind the drawer |
+| `overlayOpacity` | `number` | `0.5` | Overlay opacity, 0 to 1 |
+| `closeOnOverlayClick` | `boolean` | `true` | Close on a click on the overlay |
+| `closeOnEscape` | `boolean` | `true` | Close on Escape |
+| `closable` | `boolean` | `true` | Show the close button |
+| `footer` | `ReactNode` | - | Footer below the content |
+| `preventScroll` | `boolean` | `true` | Lock page scrolling while open |
+| `initialFocus` | `string` | - | CSS selector of the element to focus when the drawer opens |
+| `returnFocus` | `boolean` | `true` | Focus the previously focused element after closing |
+| `push` | `boolean` | `false` | Move the page aside instead of overlaying it |
+| `onClose` | `() => void` | - | Called once when the drawer starts to close, whatever closes it (see Behaviour) |
+| `onOpen` | `() => void` | - | Called by `open` right after the item is added |
 
-### Drawer Options
+Sizes:
 
-```typescript
-// From src/core/types.ts
+| Size | Left / right width | Top / bottom height |
+| --- | --- | --- |
+| `sm` | 280px | 200px |
+| `md` | 400px | 300px |
+| `lg` | 600px | 400px |
+| `xl` | 800px | 500px |
+| `full` | full width | full height |
 
-export interface IDrawerOptions extends IBaseFeedbackOptions {
-  /** Drawer title */
-  title?: React.ReactNode;
-  /** Drawer content (required) */
-  content: React.ReactNode;
-  /** Position on screen */
-  position?: 'left' | 'right' | 'top' | 'bottom';
-  /** Drawer size */
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-  /** Custom width/height (overrides size) */
-  customSize?: string | number;
-  /** Show overlay backdrop */
-  overlay?: boolean;
-  /** Overlay opacity */
-  overlayOpacity?: number;
-  /** Close when clicking overlay */
-  closeOnOverlayClick?: boolean;
-  /** Close when pressing ESC */
-  closeOnEscape?: boolean;
-  /** Show close button */
-  closable?: boolean;
-  /** Footer content */
-  footer?: React.ReactNode;
-  /** Prevent body scroll */
-  preventScroll?: boolean;
-  /** Push main content instead of overlay */
-  push?: boolean;
-  /** Callback when closed */
-  onClose?: () => void;
-  /** Callback when opened */
-  onOpen?: () => void;
-}
+### Hook (`IUseDrawerReturn`)
 
-export type DrawerPosition = 'left' | 'right' | 'top' | 'bottom';
-export type DrawerSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
-```
+| Member | Signature | Behaviour |
+| --- | --- | --- |
+| `open` | `(options: IDrawerOptions) => string` | Merges the defaults, adds the drawer, calls `onOpen`, returns the id |
+| `close` | `(id: string) => void` | Removes the drawer (the manager calls `onClose` once); ignores unknown and leaving ids |
+| `closeAll` | `() => void` | Calls `close` for every drawer in `openDrawers` |
+| `update` | `(id: string, options: Partial<IDrawerOptions>) => void` | Merges options into an open drawer |
+| `isOpen` | `boolean` | `true` while any drawer item exists |
+| `openDrawers` | `string[]` | Ids of drawer items whose status is not `'removed'` |
+| `drawers` | `IDrawerItem[]` | The same items with their options |
 
-## Size Definitions
+`openDrawers` and `isOpen` include a drawer that is playing its exit animation.
 
-```typescript
-// Horizontal drawers (left/right)
-const horizontalSizes = {
-  sm: '280px',
-  md: '400px',
-  lg: '600px',
-  xl: '800px',
-  full: '100%',
-};
+`useDrawer` throws `useDrawer must be used within FeedbackProvider` outside a
+provider.
 
-// Vertical drawers (top/bottom)
-const verticalSizes = {
-  sm: '200px',
-  md: '300px',
-  lg: '400px',
-  xl: '500px',
-  full: '100%',
-};
-```
+### Adapter contract
 
-## Usage Examples
+With an adapter, `DrawerContainer` renders `adapter.DrawerComponent` through
+`AdapterDrawerFrame` with `IAdapterDrawerProps`. Option names are mapped:
+`position` becomes `placement` and `closeOnOverlayClick` becomes
+`closeOnBackdropClick`. The other props are `content`, `title`, `size`,
+`closable`, `closeOnEscape`, `footer`, `status`, `onRequestClose`,
+`className`, `style`, `testId`, and, when set, `customSize`, `overlay`,
+`overlayOpacity`, `preventScroll`, `initialFocus` and `returnFocus`. The
+container wraps each theme drawer in the drawer layer, so its own z-index only
+orders elements inside it. `push` is not
+passed to the theme: `AdapterDrawerFrame` applies it with `useDrawerPush`, so
+it works the same with every theme. The themes imitate the look of their
+libraries with Tailwind classes; they do not import those libraries.
 
-```typescript
+## Behaviour
+
+- **One drawer by default.** The manager keeps one drawer item
+  (`maxVisible.drawer = 1`). Opening a second drawer starts the exit animation
+  of the first and calls its `onClose`. To stack drawers,
+  raise the limit with the provider's `config` (`maxVisible: { drawer: 2 }`).
+  A partial `maxVisible` merges with the defaults, so the other types keep
+  their limits.
+- **Stacking.** Each rendered drawer, built-in or theme, sits in a layer
+  wrapper with `z-index: Z_INDEX.DRAWER + index` (9100 + index), so later
+  drawers sit above earlier ones, and sheets and modals opened from a drawer
+  sit above it.
+- **Escape.** The built-in drawer and all six themes register with
+  `useEscapeLayer`, the stack shared with modals, sheets and dialogs, while the
+  drawer is entering or visible. One Escape press closes only the topmost open
+  layer; a topmost drawer with `closeOnEscape: false` keeps Escape from the
+  layers below it, and a drawer playing its exit transition passes Escape on.
+- **Closing.** The close button, a click on the overlay (when
+  `closeOnOverlayClick`) and Escape (when `closeOnEscape`) call the
+  container's close handler, which removes the item; so do `close(id)` and
+  `closeAll()`. The manager calls `onClose` once when the drawer starts to
+  leave, on every path: these, the visible limit, `manager.removeAll` and
+  replacement by the same id. A second close during the exit animation does
+  nothing.
+- **Animation.** The panel slides in from its edge with a 300 ms transform
+  transition; the overlay fades to `overlayOpacity`.
+- **Scroll lock.** With `preventScroll`, page scrolling is locked while the
+  drawer is entering or visible.
+- **Push.** With `push: true`, `useDrawerPush` sets a `translateX` or
+  `translateY` transform on `document.body` equal to the drawer size (or
+  `customSize`), with a 300 ms transition, and sets `overflow: hidden` on the
+  body while the drawer is entering or visible. It clears the transform,
+  transition and overflow when the drawer closes. The built-in drawer hides its
+  overlay and lets clicks reach the page in push mode; themes still draw the
+  overlay unless `overlay` is `false`.
+- **SSR.** The container renders nothing when `document` is undefined.
+
+## Accessibility
+
+- The panel has `role="dialog"` and `aria-modal="true"`. The built-in drawer
+  sets `aria-labelledby` to the title element when both a title and a test id
+  are present (the container always supplies a test id).
+- Focus is trapped in the panel while it is entering or visible
+  (`useFocusTrap`), on the built-in drawer and in all six themes: the element
+  matching `initialFocus` (else the first focusable element) receives focus,
+  Tab and Shift+Tab cycle inside the panel, and focus returns to the
+  previously focused element when the trap ends, unless `returnFocus` is
+  `false`.
+- The built-in close button has `aria-label="Close drawer"`.
+- The overlay is `aria-hidden`.
+
+## Testing
+
+| File | Covers |
+| --- | --- |
+| `src/hooks/useDrawer.test.tsx` | Defaults, custom options, `onOpen`, `close`, `closeAll`, `onClose`, `update`, `isOpen`, `openDrawers`, positions, sizes |
+| `src/components/Drawer/Drawer.test.tsx` | Rendering, ARIA, positions, sizes, overlay, Escape, close button, push |
+| `src/adapters/drawerEscape.test.tsx` | Every theme and the built-in drawer close on Escape only while open, never during the exit transition |
+| `src/adapters/escapeLayers.test.tsx` | One Escape closes only the topmost of stacked drawers, modals and dialogs |
+| `src/hooks/useFocusTrap.test.tsx`, `src/hooks/useScrollLock.test.tsx` | Focus trap and scroll lock |
+| `src/adapters/drawerFocus.test.tsx` | `initialFocus` and `returnFocus` (default and `false`) on the built-in drawer and every theme |
+| `src/core/closeOnce.test.tsx` | `onClose` runs once: a second `close()` during the exit animation, a user close followed by Escape, manager removal and `closeAll()` |
+| `src/components/containerParity.test.tsx` | Size, overlay and scroll options reach the adapter; push moves the page with an adapter |
+| `src/adapters/adapters.test.tsx`, `src/adapters/parity.test.tsx` | Every theme: backdrop and close button, `customSize`, `overlay`, `overlayOpacity`, `preventScroll` |
+
+## Examples
+
+```tsx
 import { useFeedback } from 'omnifeedback';
 
-function MyComponent() {
+function Toolbar(): JSX.Element {
   const { drawer } = useFeedback();
 
-  // Right drawer (settings panel)
-  const openSettings = () => {
-    drawer.open({
-      title: 'Ayarlar',
-      position: 'right',
-      size: 'md',
-      content: <SettingsPanel />,
+  const openSettings = (): void => {
+    const id = drawer.open({
+      title: 'Settings',
+      content: <p>Settings form</p>,
       footer: (
-        <div className="flex gap-2 justify-end">
-          <Button variant="secondary" onClick={() => drawer.closeAll()}>
-            İptal
-          </Button>
-          <Button onClick={saveSettings}>Kaydet</Button>
-        </div>
+        <button type="button" onClick={() => drawer.close(id)}>
+          Done
+        </button>
       ),
     });
   };
 
-  // Left drawer (navigation menu)
-  const openNavigation = () => {
+  const openNavigation = (): void => {
     drawer.open({
       position: 'left',
       size: 'sm',
-      content: <NavigationMenu />,
-      closable: false, // No close button, click overlay to close
-      overlay: true,
-      closeOnOverlayClick: true,
+      closable: false,
+      content: <nav>Navigation links</nav>,
     });
   };
 
-  // Bottom drawer (mobile actions)
-  const openActions = () => {
+  const openPushed = (): void => {
     drawer.open({
-      position: 'bottom',
-      size: 'sm',
-      content: (
-        <div className="space-y-2">
-          <button className="w-full p-3 text-left hover:bg-gray-100">
-            📷 Fotoğraf Çek
-          </button>
-          <button className="w-full p-3 text-left hover:bg-gray-100">
-            🖼️ Galeriden Seç
-          </button>
-          <button className="w-full p-3 text-left hover:bg-gray-100">
-            📁 Dosya Seç
-          </button>
-        </div>
-      ),
-    });
-  };
-
-  // Full screen drawer
-  const openFullDrawer = () => {
-    drawer.open({
-      title: 'Detaylı Görünüm',
+      title: 'Details',
       position: 'right',
-      size: 'full',
-      content: <DetailView />,
-    });
-  };
-
-  // Custom size
-  const openCustomSize = () => {
-    drawer.open({
-      title: 'Özel Boyut',
-      position: 'right',
-      customSize: '500px',
-      content: <CustomContent />,
-    });
-  };
-
-  // Push content (not overlay)
-  const openPushDrawer = () => {
-    drawer.open({
-      title: 'Push Drawer',
-      position: 'left',
-      size: 'md',
-      push: true, // Main content will slide
-      overlay: false,
-      content: <SidePanel />,
-    });
-  };
-
-  // Nested drawers
-  const openFirstDrawer = () => {
-    const firstId = drawer.open({
-      title: 'First Drawer',
-      position: 'right',
-      content: (
-        <div>
-          <p>This is the first drawer</p>
-          <button onClick={() => {
-            drawer.open({
-              title: 'Second Drawer',
-              position: 'right',
-              size: 'sm',
-              content: <p>This is nested!</p>,
-            });
-          }}>
-            Open Nested
-          </button>
-        </div>
-      ),
+      customSize: 360,
+      push: true,
+      content: <p>The page moves 360px to the left.</p>,
     });
   };
 
   return (
-    <div>
-      <button onClick={openSettings}>⚙️ Ayarlar</button>
-      <button onClick={openNavigation}>☰ Menü</button>
-      <button onClick={openActions}>Aksiyonlar</button>
-    </div>
-  );
-}
-```
-
-## Hook Implementation
-
-```typescript
-// src/hooks/useDrawer.ts
-
-import { useCallback, useContext, useMemo } from 'react';
-import { FeedbackContext } from '../providers/FeedbackProvider';
-import { useFeedbackStore } from '../core/FeedbackStore';
-import type { IDrawerOptions } from '../core/types';
-
-export function useDrawer(): IUseDrawerReturn {
-  const context = useContext(FeedbackContext);
-
-  if (!context) {
-    throw new Error('useDrawer must be used within FeedbackProvider');
-  }
-
-  const { manager } = context;
-
-  const drawers = useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter(
-      (item) => item.type === 'drawer' && item.status !== 'removed'
-    )
-  );
-
-  const openDrawers = useMemo(
-    () => drawers.map((d) => d.id),
-    [drawers]
-  );
-
-  const isOpen = openDrawers.length > 0;
-
-  const open = useCallback(
-    (options: IDrawerOptions): string => {
-      const id = manager.add('drawer', {
-        position: 'right',
-        size: 'md',
-        overlay: true,
-        overlayOpacity: 0.5,
-        closeOnOverlayClick: true,
-        closeOnEscape: true,
-        closable: true,
-        preventScroll: true,
-        push: false,
-        ...options,
-      });
-
-      options.onOpen?.();
-      return id;
-    },
-    [manager]
-  );
-
-  const close = useCallback(
-    (id: string): void => {
-      const drawer = manager.get(id);
-      if (drawer) {
-        (drawer.options as IDrawerOptions).onClose?.();
-        manager.remove(id);
-      }
-    },
-    [manager]
-  );
-
-  const closeAll = useCallback((): void => {
-    openDrawers.forEach((id) => close(id));
-  }, [openDrawers, close]);
-
-  const update = useCallback(
-    (id: string, options: Partial<IDrawerOptions>): void => {
-      manager.update(id, options);
-    },
-    [manager]
-  );
-
-  return {
-    open,
-    close,
-    closeAll,
-    update,
-    isOpen,
-    openDrawers,
-  };
-}
-```
-
-## Component Architecture
-
-### Drawer Component (Headless)
-
-```typescript
-// src/components/Drawer/Drawer.tsx
-
-import React, { memo, forwardRef, useEffect, useRef, useCallback } from 'react';
-import { cn } from '../../utils/classNames';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { useScrollLock } from '../../hooks/useScrollLock';
-import type { IDrawerOptions, FeedbackStatus } from '../../core/types';
-
-export interface IDrawerProps extends IDrawerOptions {
-  status: FeedbackStatus;
-  onRequestClose: () => void;
-}
-
-const horizontalSizes = {
-  sm: 'w-[280px]',
-  md: 'w-[400px]',
-  lg: 'w-[600px]',
-  xl: 'w-[800px]',
-  full: 'w-full',
-};
-
-const verticalSizes = {
-  sm: 'h-[200px]',
-  md: 'h-[300px]',
-  lg: 'h-[400px]',
-  xl: 'h-[500px]',
-  full: 'h-full',
-};
-
-const positionStyles = {
-  left: 'left-0 top-0 bottom-0',
-  right: 'right-0 top-0 bottom-0',
-  top: 'top-0 left-0 right-0',
-  bottom: 'bottom-0 left-0 right-0',
-};
-
-const transformStyles = {
-  left: { open: 'translate-x-0', closed: '-translate-x-full' },
-  right: { open: 'translate-x-0', closed: 'translate-x-full' },
-  top: { open: 'translate-y-0', closed: '-translate-y-full' },
-  bottom: { open: 'translate-y-0', closed: 'translate-y-full' },
-};
-
-export const Drawer = memo(
-  forwardRef<HTMLDivElement, IDrawerProps>(function Drawer(props, ref) {
-    const {
-      title,
-      content,
-      position = 'right',
-      size = 'md',
-      customSize,
-      overlay = true,
-      overlayOpacity = 0.5,
-      closeOnOverlayClick = true,
-      closeOnEscape = true,
-      closable = true,
-      footer,
-      preventScroll = true,
-      status,
-      onRequestClose,
-      className,
-      style,
-      testId,
-    } = props;
-
-    const drawerRef = useRef<HTMLDivElement>(null);
-    const isVisible = status === 'visible' || status === 'entering';
-    const isExiting = status === 'exiting';
-    const isHorizontal = position === 'left' || position === 'right';
-
-    useFocusTrap(drawerRef, { enabled: isVisible });
-    useScrollLock(preventScroll && isVisible);
-
-    // ESC key handler
-    useEffect(() => {
-      if (!closeOnEscape) return;
-
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onRequestClose();
-        }
-      };
-
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [closeOnEscape, onRequestClose]);
-
-    // Overlay click handler
-    const handleOverlayClick = useCallback(
-      (e: React.MouseEvent) => {
-        if (closeOnOverlayClick && e.target === e.currentTarget) {
-          onRequestClose();
-        }
-      },
-      [closeOnOverlayClick, onRequestClose]
-    );
-
-    // Determine size class
-    const sizeClass = customSize
-      ? ''
-      : isHorizontal
-        ? horizontalSizes[size]
-        : verticalSizes[size];
-
-    const sizeStyle = customSize
-      ? isHorizontal
-        ? { width: customSize }
-        : { height: customSize }
-      : {};
-
-    return (
-      <>
-        {/* Overlay */}
-        {overlay && (
-          <div
-            className={cn(
-              'fixed inset-0 bg-black transition-opacity duration-300',
-              isVisible && !isExiting ? 'opacity-100' : 'opacity-0 pointer-events-none'
-            )}
-            style={{ 
-              zIndex: 9998,
-              opacity: isVisible && !isExiting ? overlayOpacity : 0,
-            }}
-            onClick={handleOverlayClick}
-            aria-hidden="true"
-          />
-        )}
-
-        {/* Drawer Panel */}
-        <div
-          ref={ref}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={title ? 'drawer-title' : undefined}
-          data-testid={testId}
-          className={cn(
-            'fixed bg-white dark:bg-gray-900 shadow-xl',
-            'flex flex-col',
-            'transition-transform duration-300 ease-out',
-            positionStyles[position],
-            sizeClass,
-            isVisible && !isExiting
-              ? transformStyles[position].open
-              : transformStyles[position].closed,
-            className
-          )}
-          style={{
-            zIndex: 9999,
-            ...sizeStyle,
-            ...style,
-          }}
-        >
-          {/* Header */}
-          {(title || closable) && (
-            <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
-              {title && (
-                <h2
-                  id="drawer-title"
-                  className="text-lg font-semibold text-gray-900 dark:text-gray-100"
-                >
-                  {title}
-                </h2>
-              )}
-              {closable && (
-                <button
-                  type="button"
-                  onClick={onRequestClose}
-                  className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                  aria-label="Close drawer"
-                >
-                  <XIcon className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Content */}
-          <div
-            ref={drawerRef}
-            className="flex-1 overflow-y-auto p-4"
-          >
-            {content}
-          </div>
-
-          {/* Footer */}
-          {footer && (
-            <div className="p-4 border-t dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-              {footer}
-            </div>
-          )}
-        </div>
-      </>
-    );
-  })
-);
-
-Drawer.displayName = 'Drawer';
-```
-
-### Drawer Container
-
-```typescript
-// src/components/Drawer/DrawerContainer.tsx
-
-import React, { memo } from 'react';
-import { createPortal } from 'react-dom';
-import { useFeedbackStore } from '../../core/FeedbackStore';
-import { useAdapter } from '../../providers/FeedbackProvider';
-import { getFeedbackManager } from '../../core/FeedbackManager';
-
-export const DrawerContainer = memo(function DrawerContainer() {
-  const adapter = useAdapter();
-  const DrawerComponent = adapter.DrawerComponent;
-  const manager = getFeedbackManager();
-
-  const drawers = useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter(
-      (item) => item.type === 'drawer' && item.status !== 'removed'
-    )
-  );
-
-  if (drawers.length === 0) {
-    return null;
-  }
-
-  if (typeof document === 'undefined') {
-    return null;
-  }
-
-  return createPortal(
     <>
-      {drawers.map((drawer, index) => (
-        <DrawerComponent
-          key={drawer.id}
-          {...drawer.options}
-          status={drawer.status}
-          onRequestClose={() => manager.remove(drawer.id)}
-        />
-      ))}
-    </>,
-    document.body
+      <button onClick={openSettings}>Settings</button>
+      <button onClick={openNavigation}>Menu</button>
+      <button onClick={openPushed}>Details</button>
+    </>
   );
-});
-
-DrawerContainer.displayName = 'DrawerContainer';
+}
 ```
 
-## Accessibility Requirements
+Allowing two stacked drawers:
 
-### ARIA Attributes
+```tsx
+import { FeedbackProvider } from 'omnifeedback';
 
-```typescript
-role="dialog"
-aria-modal="true"
-aria-labelledby="drawer-title"
-
-// Close button
-aria-label="Close drawer"
+<FeedbackProvider config={{ maxVisible: { drawer: 2 } }}>
+  <App />
+</FeedbackProvider>;
 ```
 
-### Keyboard Support
+## Limitations
 
-| Key | Action |
-|-----|--------|
-| Tab | Navigate focusable elements |
-| Shift + Tab | Navigate backwards |
-| Escape | Close drawer |
-
-## Testing Checklist
-
-### Unit Tests
-
-```typescript
-describe('useDrawer', () => {
-  it('should open drawer with default options', () => {});
-  it('should close specific drawer', () => {});
-  it('should close all drawers', () => {});
-  it('should update drawer content', () => {});
-  it('should track open drawers', () => {});
-  it('should call onOpen callback', () => {});
-  it('should call onClose callback', () => {});
-});
-
-describe('Drawer', () => {
-  it('should render content', () => {});
-  it('should render title', () => {});
-  it('should render footer', () => {});
-  it('should render at left position', () => {});
-  it('should render at right position', () => {});
-  it('should render at top position', () => {});
-  it('should render at bottom position', () => {});
-  it('should apply size styles', () => {});
-  it('should apply custom size', () => {});
-  it('should close on ESC', () => {});
-  it('should close on overlay click', () => {});
-  it('should trap focus', () => {});
-  it('should prevent body scroll', () => {});
-});
-```
-
-## Implementation Checklist
-
-- [ ] Create `src/hooks/useDrawer.ts`
-- [ ] Create `src/components/Drawer/Drawer.tsx`
-- [ ] Create `src/components/Drawer/DrawerContainer.tsx`
-- [ ] Create `src/components/Drawer/index.ts`
-- [ ] Add drawer to core types
-- [ ] Write unit tests
-- [ ] Verify accessibility
-- [ ] Test all positions
-- [ ] Test with all adapters
-- [ ] Update IMPLEMENTATION.md
-
-## Common Pitfalls
-
-### 1. Transform Direction
-❌ **Don't:** Use wrong transform for position
-✅ **Do:** Match transform direction to position
-
-### 2. Size Units
-❌ **Don't:** Mix percentage and pixels incorrectly
-✅ **Do:** Use consistent units per axis
-
-### 3. Nested Drawers
-❌ **Don't:** Forget z-index stacking for nested
-✅ **Do:** Increment z-index for each drawer
-
-### 4. Mobile Responsiveness
-❌ **Don't:** Use fixed large sizes on mobile
-✅ **Do:** Consider responsive sizes or full width
-
-## Notes
-
-- Default position is 'right'
-- Supports nested drawers
-- Push mode not implemented in v1 (future feature)
-- Focus returns to trigger on close
-- SSR safe
+- `onOpen` runs synchronously inside `open`, before the drawer has rendered.
+- Push mode transforms `document.body`, which changes the containing block of
+  `position: fixed` descendants of the body while it is active.

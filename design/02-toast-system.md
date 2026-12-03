@@ -1,1063 +1,361 @@
 # Design: Toast System
 
+Status: implemented in v0.1.0
+
 ## Overview
-Implement the toast notification system with full customization, accessibility, and multi-library adapter support.
 
-## Goals
-- Beautiful, accessible toast notifications
-- Fully customizable appearance and behavior
-- Support all positions on screen
-- Smooth enter/exit animations
-- Action buttons and custom content
-- Stack multiple toasts properly
-- Promise-based toast for async operations
-- Work with all UI library adapters
+Toasts are short, non-blocking notifications that float above the page in one of six
+screen positions and usually dismiss themselves after a duration.
 
-## Toast Positions
+| Piece | File |
+|---|---|
+| `useToast()` hook | `src/hooks/useToast.ts` |
+| `Toast` (built-in component) | `src/components/Toast/Toast.tsx` |
+| `ToastContainer` (portal, grouping, stacking) | `src/components/Toast/ToastContainer.tsx` |
+| `AdapterToastFrame` (timing for theme toasts) | `src/components/Toast/AdapterToastFrame.tsx` |
+| Icons (`SuccessIcon`, `ErrorIcon`, `WarningIcon`, `InfoIcon`, `CloseIcon`, `LoadingIcon`) | `src/components/Toast/icons.tsx` |
+| Options and types | `IToastOptions`, `ToastPosition`, `ToastAnimation`, `ToastTheme` in `src/core/types.ts` |
+| Theme contract | `IAdapterToastProps`, `IAdapterToastProgress` in `src/adapters/types.ts` |
 
-```
-┌────────────────────────────────────────────────────────┐
-│  [top-left]       [top-center]        [top-right]     │
-│                                                        │
-│                                                        │
-│                      VIEWPORT                          │
-│                                                        │
-│                                                        │
-│  [bottom-left]   [bottom-center]    [bottom-right]    │
-└────────────────────────────────────────────────────────┘
-```
+`FeedbackProvider` mounts one `ToastContainer`. `useToast()` and `useFeedback().toast`
+return the same API.
 
-## Toast API
+## API
 
-### useToast Hook Interface
+### useToast
 
-```typescript
-// src/hooks/useToast.ts
-
-export interface IUseToastReturn {
-  /** Show toast with full options */
+```ts
+interface IUseToastReturn {
   show: (options: IToastOptions) => string;
-  
-  /** Show success toast */
   success: (message: string, options?: Partial<IToastOptions>) => string;
-  
-  /** Show error toast */
   error: (message: string, options?: Partial<IToastOptions>) => string;
-  
-  /** Show warning toast */
   warning: (message: string, options?: Partial<IToastOptions>) => string;
-  
-  /** Show info toast */
   info: (message: string, options?: Partial<IToastOptions>) => string;
-  
-  /** Dismiss specific toast */
+  loading: (message: string, options?: Partial<IToastOptions>) => string;
   dismiss: (id: string) => void;
-  
-  /** Dismiss all toasts */
   dismissAll: () => void;
-  
-  /** Promise-based toast */
-  promise: <T>(
-    promise: Promise<T>,
-    options: IToastPromiseOptions<T>
-  ) => Promise<T>;
-  
-  /** Update existing toast */
   update: (id: string, options: Partial<IToastOptions>) => void;
+  promise: <T>(promise: Promise<T>, options: IToastPromiseOptions<T>) => Promise<T>;
 }
 
-export interface IToastPromiseOptions<T> {
-  /** Message while loading */
+interface IToastPromiseOptions<T> {
   loading: string;
-  /** Message on success (can be function) */
   success: string | ((data: T) => string);
-  /** Message on error (can be function) */
   error: string | ((error: Error) => string);
-  /** Additional options */
   options?: Partial<IToastOptions>;
 }
 ```
 
-### Toast Options
+Every method that shows a toast returns its id.
 
-```typescript
-// From src/core/types.ts
+- `success`, `error`, `warning`, `info` set `variant`; values in `options` override it.
+- `loading` shows `variant: 'default'`, `duration: 0`, `dismissible: false`, `loading: true`
+  (a spinner).
+- `dismiss(id)` calls `manager.dismiss(id)` (the toast's `onDismiss` runs once, then it is
+  removed); `dismissAll()` calls `manager.removeAll('toast')` and calls no `onDismiss`.
+- `update(id, options)` merges options into a live toast. A new `duration` restarts
+  auto-dismiss from the update (`0` keeps the toast), so a `loading()` toast can be
+  turned into `update(id, { loading: false, variant: 'success', message: 'Saved', duration: 3000 })`.
+- `promise` shows a loading toast (spinner, `duration: 0`, not dismissible), waits for the
+  promise, then turns the same toast into the success or error toast in place:
+  `loading: false`, the variant and message, dismissible, and auto-dismiss from then on
+  (`options.options.duration`, else `defaultDuration`). No toast is removed, so no
+  `onDismiss` runs. If the loading toast was already closed, the result is shown as a new
+  toast. `options.options` applies to both phases. It resolves with the promise's value,
+  or rethrows its error.
 
-export interface IToastOptions extends IBaseFeedbackOptions {
-  /** Toast message (required) */
-  message: string;
-  /** Optional title */
-  title?: string;
-  /** Visual variant */
-  variant?: 'success' | 'error' | 'warning' | 'info' | 'default';
-  /** Duration in ms (0 = infinite) */
-  duration?: number;
-  /** Screen position */
-  position?: ToastPosition;
-  /** Show close button */
-  dismissible?: boolean;
-  /** Custom icon */
-  icon?: React.ReactNode;
-  /** Action button */
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
-  /** Callback when dismissed */
-  onDismiss?: () => void;
-  /** Callback when shown */
-  onShow?: () => void;
-  
-  // ===== COUNTDOWN PROGRESS BAR =====
-  /** Show countdown progress bar */
-  showProgress?: boolean;
-  /** Progress bar position */
-  progressPosition?: 'top' | 'bottom';
-  /** Custom progress bar color (defaults to variant color) */
-  progressColor?: string;
-  /** Pause countdown on hover */
-  pauseOnHover?: boolean;
-  /** Pause countdown when window loses focus */
-  pauseOnFocusLoss?: boolean;
+The hook throws when used outside `FeedbackProvider`.
 
-  // ===== ANIMATION =====
-  /** Animation style (default: 'slide') */
-  animation?: ToastAnimation;
+### IToastOptions
 
-  // ===== STYLING =====
-  /** Show left border with variant color */
-  showLeftBorder?: boolean;
-  /** Toast theme style (default: 'colored') */
-  theme?: ToastTheme;
+Base options (`id`, `priority`, `className`, `style`, `data`, `testId`) are described in
+`design/01-core-architecture.md`.
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `message` | `string` | required | Body text |
+| `title` | `string` | none | Bold first line |
+| `variant` | `'default' \| 'success' \| 'error' \| 'warning' \| 'info'` | `'default'` | Color and icon |
+| `duration` | `number` | `config.defaultDuration` (4000 ms) | Time on screen; `0` disables auto-dismiss |
+| `position` | `ToastPosition` | provider `toastPosition` (`'top-right'`) | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` |
+| `dismissible` | `boolean` | `true` | Show the close button |
+| `icon` | `ReactNode` | variant icon (none for `'default'`) | Replaces the variant icon (and the loading spinner) |
+| `loading` | `boolean` | `false` | Shows the theme's spinner in place of the variant icon and sets `aria-busy="true"`; set by `loading()` and `promise()`, turned off with `update(id, { loading: false })` |
+| `action` | `{ label: string; onClick: () => void }` | none | One action button under the message |
+| `onDismiss` | `() => void` | none | Called once on an explicit dismissal: the close button (built-in or theme) or `dismiss(id)`. Not called on auto-dismiss, `dismissAll()`, `maxVisible` eviction or replacement by the same id |
+| `showProgress` | `boolean` | `false` | Countdown bar (only when `duration > 0`) |
+| `progressPosition` | `'top' \| 'bottom'` | `'bottom'` | Edge for the countdown bar |
+| `progressColor` | `string` (CSS color) | variant color | Countdown bar color |
+| `pauseOnHover` | `boolean` | `false` | Pause the countdown while the pointer is over the toast |
+| `pauseOnFocusLoss` | `boolean` | `false` | Pause the countdown while the document is hidden |
+| `animation` | `'slide' \| 'fade' \| 'scale' \| 'bounce' \| 'none'` | `'slide'` | Enter/exit animation |
+| `showLeftBorder` | `boolean` | `false` | Accent border in the variant color on the leading edge |
+| `theme` | `'colored' \| 'light' \| 'dark' \| 'auto'` | `'colored'` | Color scheme of the toast |
+
+### Provider props that affect toasts
+
+| Prop | Default | Meaning |
+|---|---|---|
+| `toastPosition` | `'top-right'` | Position for toasts without `position` |
+| `toastGap` | `12` | Gap between toasts in px |
+| `toastStacked` | `false` | Collapsed card stack that expands on hover |
+| `toastMaxVisible` | `5` | Toasts rendered per position; also sets `maxVisible.toast` in the manager |
+| `renderToasts` | `true` | Mount the toast container |
+
+### ToastContainer (exported)
+
+Mounted by the provider; it can also be used directly with `renderToasts={false}`.
+
+| Prop | Default | Meaning |
+|---|---|---|
+| `position` | `'top-right'` | Position for toasts without `position` |
+| `gap` | `12` | Gap in px |
+| `stacked` | `false` | Card-stack mode |
+| `expandOnHover` | - | Deprecated and ignored; stacked mode always expands on hover |
+| `maxVisibleToasts` | `5` | Toasts rendered per position |
+| `className` | none | Classes on each position group |
+| `ToastComponent` | `Toast` | Replacement for the built-in component (not used when an adapter is set) |
+| `container` | `document.body` | Portal target |
+
+## Behaviour
+
+### Lifecycle and timing
+
+1. `show()` calls `manager.add('toast', options)`. The item goes `entering` at once and
+   `visible` after 200 ms.
+2. If `duration > 0` and `pauseOnHover` is off, the manager removes the toast after
+   `duration + 200` ms.
+3. If `pauseOnHover` is on, the manager schedules nothing. The countdown starts when the
+   toast becomes `visible` and is owned by the built-in `Toast`, or by
+   `AdapterToastFrame` when a theme is active. It stops while the pointer is over the
+   toast (and while the document is hidden, with `pauseOnFocusLoss`), resumes with the
+   remaining time, and requests removal when it reaches zero.
+4. Removal sets `exiting`, the toast plays its exit transition, and the item leaves the
+   store 150 ms later.
+
+`pauseOnFocusLoss` delays dismissal only together with `pauseOnHover`. Without it the
+manager's timer keeps running and only the countdown bar pauses.
+
+The container resolves a missing `duration` to `config.defaultDuration` before passing it
+to the component, so the bar and the manager use the same value.
+
+### Countdown bar
+
+Shown when `showProgress` is true and the resolved duration is above zero. The built-in
+toast draws it itself. A theme receives a `progress` prop
+(`{ duration, paused, position, color? }`) and draws it, normally with the exported
+`ToastProgressBar`. `paused` is true while the countdown is paused and while the toast is
+not yet `visible`.
+
+### Positions, order and limits
+
+The container groups live toasts by `options.position ?? toastPosition` and renders one
+fixed, portalled group per used position (`Z_INDEX.TOAST`, 9800, the topmost layer). Inside a
+group the newest toast comes first. Each group renders at most `maxVisibleToasts`
+toasts. Independently, the manager's `maxVisible.toast` (5 by default) counts toasts in
+all positions together and removes the oldest when it is exceeded.
+
+Position groups have `pointer-events: none` and each toast `pointer-events: auto`, so the
+empty area of a group does not block the page. In stacked mode the group itself receives
+pointer events, to detect hover.
+
+### Stacked mode
+
+With `toastStacked`, toasts after the first overlap it as a card stack: each one is scaled
+down by a further 5%, faded by a further 8%, and shows a 10 px edge behind the one in
+front. The overlap uses the measured height of the front toast (64 px before the first
+measurement). Hovering the group expands it to a normal list with `toastGap` spacing.
+Top positions shrink towards the top edge, bottom positions towards the bottom edge.
+
+### Animations (built-in toast)
+
+| `animation` | Hidden state | Notes |
+|---|---|---|
+| `slide` | Off-screen towards the nearest edge, 95% scale | Right positions slide from the right, left positions from the left, `top-center` from the top, `bottom-center` from the bottom |
+| `fade` | Transparent, shifted 0.5 rem up | |
+| `scale` | Transparent, 75% scale | |
+| `bounce` | Transparent, 50% scale | 500 ms with an overshooting `cubic-bezier(0.34, 1.56, 0.64, 1)` |
+| `none` | Transparent | No movement |
+
+All except `bounce` use a 300 ms ease-out transition of `transform` and `opacity`.
+Themes receive `animation` and `position` and implement their own motion.
+
+### Color themes (built-in toast)
+
+| `theme` | Result |
+|---|---|
+| `colored` | Variant-tinted background and border (green, red, yellow, blue; white for `default`), with dark-mode variants |
+| `light` | White card; the variant color appears only on the icon, border accent and bar |
+| `dark` | Dark gray card |
+| `auto` | `dark` or `light`, resolved as described below |
+
+`auto` is resolved by `resolveToastTheme()` (`src/components/Toast/resolveToastTheme.ts`),
+the same way for the built-in toast and for themes, and in the same order as the
+stylesheet's dark mode (`darkMode` in `tailwind.config.js`): a `dark` or `light` class on
+`<html>` wins; without one, the `prefers-color-scheme` media query decides. A theme
+receives the resolved value, never `auto`.
+
+### Themes (adapters)
+
+With an adapter, each toast is rendered by `adapter.ToastComponent` inside
+`AdapterToastFrame`. The container passes `message`, `variant`, `dismissible`, `status`,
+`onDismiss`, `onRemove`, `position` and, when set, `title`, `icon`, `action`,
+`animation`, `className`, `style` and `testId`. The frame adds `showLeftBorder`, the
+resolved `theme` and `progress`. Timing, pausing and limits are the same for every theme.
+
+The theme's close button calls the `onDismiss` prop, which goes through
+`manager.dismiss(id)`: the toast's own `onDismiss` option runs once, exactly as with the
+built-in close button, and a second click on a leaving toast is ignored.
+
+The adapter contract has no toast container component: the built-in container always
+groups, positions and stacks the toasts and renders each one with `ToastComponent`.
+Each theme still exports a standalone toast container (`HeadlessToastContainer`,
+`MuiToastContainer`, …) for apps that lay out theme toasts themselves.
+
+### Server rendering
+
+The container returns `null` when there are no toasts or when `document` is undefined.
+
+## Accessibility
+
+- Each toast has `role="alert"`, `aria-live="assertive"` for the `error` variant and
+  `"polite"` otherwise, and `aria-atomic="true"`. All six themes use the same attributes.
+- The close button is a native `<button>` with an accessible label
+  (`"Dismiss notification"` in the built-in toast; themes use `"Dismiss"` or similar).
+- The action is a native `<button>` and is reachable with Tab.
+- The built-in countdown bar has `role="progressbar"` with `aria-valuenow` (0-100).
+- Toasts never take focus and have no keyboard shortcut; Escape does not dismiss them.
+- Under `prefers-reduced-motion: reduce` the shipped stylesheet shortens all transitions
+  inside OmniFeedback elements to near zero.
+
+For messages that must not disappear before they are read, use `duration: 0` or
+`pauseOnHover`.
+
+## Testing
+
+- `src/hooks/useToast.test.tsx`: every method, option merging, `loading()` without
+  auto-dismiss, `promise()` success and failure (string and function messages), error
+  outside the provider.
+- `src/components/Toast/Toast.test.tsx`: rendering, ARIA attributes, close button and
+  `onDismiss`, action button, countdown bar.
+- `src/components/Toast/ToastContainer.test.tsx`: a theme's close button calls
+  `onDismiss` once, `auto` is resolved like the built-in toast, adapter toasts render
+  with `ToastComponent` alone.
+- `src/components/Toast/resolveToastTheme.test.ts`: class on `<html>` first, then the
+  media query.
+- `src/adapters/toastLoading.test.tsx`: built-in plus every theme: `loading()` shows a
+  spinner (`data-of-toast-spinner`) with `aria-busy`, `update({ loading: false })`
+  removes it, `promise()` updates one toast in place, an explicit `icon` wins.
+- `tests/e2e/parity.spec.ts`: in every theme the loading toast's spinner turns in the
+  browser and is gone once the promise settles.
+- `tests/integration/toast-lifecycle.test.tsx`: status sequence, auto-dismiss, max visible,
+  `dismissAll`, events.
+- `src/components/containerParity.test.tsx`: the container passes every option to the
+  theme, and timing and pause behave the same with an adapter.
+- `src/adapters/parity.test.tsx`: every theme renders those options.
+- `tests/e2e/toast.spec.ts`: appearance, auto-dismiss, close button, stacking, positions,
+  dismiss-all, `dismissible: false`.
+- `tests/e2e/accessibility.spec.ts`: `role`, `aria-live`, `aria-atomic`, close button label.
+- `tests/e2e/parity.spec.ts`: for every theme, the countdown runs, pauses on hover and
+  then dismisses.
+
+## Examples
+
+```tsx
+import { useToast } from 'omnifeedback';
+
+interface IUploadResult {
+  name: string;
 }
 
-export type ToastPosition =
-  | 'top-left'
-  | 'top-center'
-  | 'top-right'
-  | 'bottom-left'
-  | 'bottom-center'
-  | 'bottom-right';
+declare function uploadFile(file: File): Promise<IUploadResult>;
 
-export type ToastAnimation =
-  | 'slide'   // Position-based slide animation (default)
-  | 'fade'    // Fade in/out only
-  | 'scale'   // Scale + fade effect
-  | 'bounce'  // Bounce animation
-  | 'none';   // No animation
+function UploadButton({ file }: { file: File }) {
+  const toast = useToast();
 
-export type ToastTheme =
-  | 'light'    // White background, variant color only on icon/border
-  | 'dark'     // Dark background
-  | 'colored'; // Variant-colored background (default)
-```
-
-## Animation Types
-
-Toast supports multiple animation styles:
-
-| Animation | Description |
-|-----------|-------------|
-| `slide` | Position-based slide animation (default) - slides from nearest edge |
-| `fade` | Simple fade in/out only |
-| `scale` | Scale + fade effect |
-| `bounce` | Bounce animation with scale |
-| `none` | No animation - instant show/hide |
-
-### Position-Based Slide Animation
-When using `animation: 'slide'` (default), the toast slides from the nearest edge:
-
-| Position | Direction |
-|----------|-----------|
-| `top-right`, `bottom-right` | Slides from right |
-| `top-left`, `bottom-left` | Slides from left |
-| `top-center` | Slides from top |
-| `bottom-center` | Slides from bottom |
-
-## Toast Theme
-
-| Theme | Description |
-|-------|-------------|
-| `colored` | Variant-colored background (default) - green for success, red for error, etc. |
-| `light` | White background with variant color only on icon and border |
-| `dark` | Dark background with light text |
-| `auto` | Auto-detect from Tailwind `dark` class on document root, syncing with the app's theme toggle |
-
-## Stack Behavior
-
-Stacking is controlled at the FeedbackProvider level via `toastStacked` prop:
-
-| Prop | Description |
-|------|-------------|
-| `toastStacked` | Enable collapsed card-stack mode - auto expands on hover |
-| `toastMaxVisible` | Maximum number of visible toasts per position (default: 5) |
-
-When stacked mode is enabled:
-- Background toasts get progressively smaller (5% scale reduction per step) and more transparent (8% opacity reduction per step)
-- Each background toast peeks 10px below the one above (card-deck effect)
-- Scale origin adapts to position: top positions shrink upward, bottom positions shrink downward
-- Hovering over the stack container expands all toasts to full size with normal gap
-
-## Usage Examples
-
-```typescript
-import { useFeedback } from 'omnifeedback';
-
-function MyComponent() {
-  const { toast } = useFeedback();
-
-  // Simple variants
-  const handleSuccess = () => {
-    toast.success('Profile updated successfully!');
-  };
-
-  const handleError = () => {
-    toast.error('Failed to save changes');
-  };
-
-  // With countdown progress bar
-  const handleWithProgress = () => {
-    toast.success('File uploaded!', {
-      showProgress: true,           // Geri sayım çubuğu göster
-      progressPosition: 'bottom',   // Alt kısımda
-      pauseOnHover: true,           // Hover'da duraklat
-      duration: 5000,
+  const handleUpload = async (): Promise<void> => {
+    await toast.promise(uploadFile(file), {
+      loading: 'Uploading...',
+      success: (result) => `Uploaded ${result.name}`,
+      error: (err) => `Upload failed: ${err.message}`,
     });
   };
 
-  // Progress bar with pause on focus loss
-  const handlePauseOnFocus = () => {
-    toast.info('New notification', {
+  return <button onClick={() => void handleUpload()}>Upload</button>;
+}
+
+declare function syncAll(): Promise<void>;
+
+function ToastExamples() {
+  const toast = useToast();
+
+  const showVariants = (): void => {
+    toast.success('Profile updated');
+    toast.error('Could not save changes', { title: 'Error', duration: 0 });
+  };
+
+  // Countdown bar that pauses on hover and while the tab is hidden
+  const showWithCountdown = (): void => {
+    toast.info('New message received', {
       showProgress: true,
       pauseOnHover: true,
-      pauseOnFocusLoss: true,  // Sekme değişince duraklat
+      pauseOnFocusLoss: true,
+      duration: 6000,
     });
   };
 
-  // Full options
-  const handleCustom = () => {
+  const showFull = (): void => {
     toast.show({
-      message: 'File uploaded successfully',
-      title: 'Upload Complete',
+      title: 'Upload complete',
+      message: 'report.pdf was uploaded.',
       variant: 'success',
-      duration: 5000,
-      position: 'top-right',
-      dismissible: true,
-      showProgress: true,
-      progressPosition: 'bottom',
-      progressColor: '#10B981',  // Custom yeşil
-      pauseOnHover: true,
-      icon: <CheckCircleIcon />,
-      action: {
-        label: 'View File',
-        onClick: () => navigate('/files'),
-      },
-      onDismiss: () => console.log('Toast dismissed'),
+      position: 'bottom-right',
+      animation: 'bounce',
+      theme: 'light',
+      showLeftBorder: true,
+      action: { label: 'Open', onClick: () => window.open('/files/report.pdf') },
+      onDismiss: () => console.info('closed by the user'),
     });
   };
 
-  // Promise toast
-  const handleUpload = async () => {
-    const file = await toast.promise(
-      uploadFile(selectedFile),
-      {
-        loading: 'Uploading file...',
-        success: (data) => `Uploaded ${data.name} (${data.size}KB)`,
-        error: (err) => `Upload failed: ${err.message}`,
-      }
-    );
-  };
-
-  // Update existing toast
-  const handleProgress = () => {
-    const id = toast.show({ 
-      message: 'Processing: 0%', 
-      duration: 0 
-    });
-    
-    // Simulate progress
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += 10;
-      toast.update(id, { message: `Processing: ${progress}%` });
-      
-      if (progress >= 100) {
-        clearInterval(interval);
-        toast.update(id, { 
-          message: 'Processing complete!', 
-          variant: 'success',
-          duration: 3000,
-        });
-      }
-    }, 500);
+  // A loading toast (spinner) turned into the result when the work is done
+  const sync = async (): Promise<void> => {
+    const id = toast.loading('Syncing...');
+    try {
+      await syncAll();
+      toast.update(id, { loading: false, variant: 'success', message: 'Synced', duration: 3000 });
+    } catch {
+      toast.update(id, { loading: false, variant: 'error', message: 'Sync failed', dismissible: true });
+    }
   };
 
   return (
-    <div>
-      <button onClick={handleSuccess}>Success Toast</button>
-      <button onClick={handleError}>Error Toast</button>
-      <button onClick={handleCustom}>Custom Toast</button>
-      <button onClick={handleUpload}>Promise Toast</button>
-      <button onClick={handleProgress}>Progress Toast</button>
-    </div>
-  );
-}
-```
-
-## Hook Implementation
-
-```typescript
-// src/hooks/useToast.ts
-
-import { useCallback, useContext } from 'react';
-import { FeedbackContext } from '../providers/FeedbackProvider';
-import type { IToastOptions, FeedbackVariant } from '../core/types';
-
-export function useToast(): IUseToastReturn {
-  const context = useContext(FeedbackContext);
-
-  if (!context) {
-    throw new Error('useToast must be used within FeedbackProvider');
-  }
-
-  const { manager } = context;
-
-  const show = useCallback(
-    (options: IToastOptions): string => {
-      return manager.add('toast', options);
-    },
-    [manager]
-  );
-
-  const createVariantToast = useCallback(
-    (variant: FeedbackVariant) =>
-      (message: string, options?: Partial<IToastOptions>): string => {
-        return show({ message, variant, ...options });
-      },
-    [show]
-  );
-
-  const success = useCallback(
-    (message: string, options?: Partial<IToastOptions>) =>
-      show({ message, variant: 'success', ...options }),
-    [show]
-  );
-
-  const error = useCallback(
-    (message: string, options?: Partial<IToastOptions>) =>
-      show({ message, variant: 'error', ...options }),
-    [show]
-  );
-
-  const warning = useCallback(
-    (message: string, options?: Partial<IToastOptions>) =>
-      show({ message, variant: 'warning', ...options }),
-    [show]
-  );
-
-  const info = useCallback(
-    (message: string, options?: Partial<IToastOptions>) =>
-      show({ message, variant: 'info', ...options }),
-    [show]
-  );
-
-  const dismiss = useCallback(
-    (id: string): void => {
-      manager.remove(id);
-    },
-    [manager]
-  );
-
-  const dismissAll = useCallback((): void => {
-    manager.removeAll('toast');
-  }, [manager]);
-
-  const update = useCallback(
-    (id: string, options: Partial<IToastOptions>): void => {
-      manager.update(id, options);
-    },
-    [manager]
-  );
-
-  const promise = useCallback(
-    async <T>(
-      promiseToResolve: Promise<T>,
-      options: IToastPromiseOptions<T>
-    ): Promise<T> => {
-      const loadingId = show({
-        message: options.loading,
-        variant: 'default',
-        duration: 0,
-        dismissible: false,
-        ...options.options,
-      });
-
-      try {
-        const result = await promiseToResolve;
-        dismiss(loadingId);
-
-        const successMessage =
-          typeof options.success === 'function'
-            ? options.success(result)
-            : options.success;
-
-        success(successMessage, options.options);
-        return result;
-      } catch (err) {
-        dismiss(loadingId);
-
-        const errorMessage =
-          typeof options.error === 'function'
-            ? options.error(err as Error)
-            : options.error;
-
-        error(errorMessage, options.options);
-        throw err;
-      }
-    },
-    [show, dismiss, success, error]
-  );
-
-  return {
-    show,
-    success,
-    error,
-    warning,
-    info,
-    dismiss,
-    dismissAll,
-    update,
-    promise,
-  };
-}
-```
-
-## Component Architecture
-
-### Toast Component (Headless)
-
-```typescript
-// src/components/Toast/Toast.tsx
-
-import React, { memo, forwardRef, useState, useEffect, useCallback, useRef } from 'react';
-import { cn } from '../../utils/classNames';
-import type { IToastOptions, FeedbackStatus } from '../../core/types';
-
-export interface IToastProps extends IToastOptions {
-  /** Current animation status */
-  status: FeedbackStatus;
-  /** Callback when dismiss animation completes */
-  onRemove: () => void;
-}
-
-export const Toast = memo(
-  forwardRef<HTMLDivElement, IToastProps>(function Toast(props, ref) {
-    const {
-      message,
-      title,
-      variant = 'default',
-      duration = 5000,
-      dismissible = true,
-      icon,
-      action,
-      status,
-      onDismiss,
-      onRemove,
-      // Progress bar options
-      showProgress = false,
-      progressPosition = 'bottom',
-      progressColor,
-      pauseOnHover = false,
-      pauseOnFocusLoss = false,
-      className,
-      style,
-      testId,
-    } = props;
-
-    const [isVisible, setIsVisible] = useState(false);
-    const [progress, setProgress] = useState(100);
-    const [isPaused, setIsPaused] = useState(false);
-    
-    const startTimeRef = useRef<number>(0);
-    const remainingTimeRef = useRef<number>(duration);
-    const animationFrameRef = useRef<number>();
-
-    // Handle enter animation
-    useEffect(() => {
-      if (status === 'entering' || status === 'visible') {
-        const raf = requestAnimationFrame(() => {
-          setIsVisible(true);
-        });
-        return () => cancelAnimationFrame(raf);
-      }
-    }, [status]);
-
-    // Handle exit animation
-    useEffect(() => {
-      if (status === 'exiting') {
-        setIsVisible(false);
-      }
-    }, [status]);
-
-    // ===== COUNTDOWN PROGRESS BAR LOGIC =====
-    useEffect(() => {
-      if (!showProgress || duration === 0 || status !== 'visible') return;
-
-      const animate = (timestamp: number) => {
-        if (!startTimeRef.current) {
-          startTimeRef.current = timestamp;
-        }
-
-        if (!isPaused) {
-          const elapsed = timestamp - startTimeRef.current;
-          const remaining = remainingTimeRef.current - elapsed;
-          const newProgress = Math.max(0, (remaining / duration) * 100);
-          
-          setProgress(newProgress);
-
-          if (remaining > 0) {
-            animationFrameRef.current = requestAnimationFrame(animate);
-          }
-        }
-      };
-
-      animationFrameRef.current = requestAnimationFrame(animate);
-
-      return () => {
-        if (animationFrameRef.current) {
-          cancelAnimationFrame(animationFrameRef.current);
-        }
-      };
-    }, [showProgress, duration, status, isPaused]);
-
-    // Pause/Resume logic
-    useEffect(() => {
-      if (isPaused) {
-        // Save remaining time when paused
-        if (animationFrameRef.current) {
-          cancelAnimationFrame(animationFrameRef.current);
-        }
-      } else {
-        // Reset start time when resuming
-        startTimeRef.current = 0;
-      }
-    }, [isPaused]);
-
-    // Pause on focus loss
-    useEffect(() => {
-      if (!pauseOnFocusLoss) return;
-
-      const handleVisibilityChange = () => {
-        setIsPaused(document.hidden);
-      };
-
-      document.addEventListener('visibilitychange', handleVisibilityChange);
-      return () => {
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
-      };
-    }, [pauseOnFocusLoss]);
-
-    // Mouse enter/leave handlers for pause on hover
-    const handleMouseEnter = useCallback(() => {
-      if (pauseOnHover) {
-        setIsPaused(true);
-      }
-    }, [pauseOnHover]);
-
-    const handleMouseLeave = useCallback(() => {
-      if (pauseOnHover) {
-        setIsPaused(false);
-      }
-    }, [pauseOnHover]);
-
-    // Handle animation end
-    const handleAnimationEnd = useCallback(() => {
-      if (status === 'exiting') {
-        onRemove();
-      }
-    }, [status, onRemove]);
-
-    // Handle dismiss
-    const handleDismiss = useCallback(() => {
-      onDismiss?.();
-    }, [onDismiss]);
-
-    // Variant styles
-    const variantStyles: Record<string, string> = {
-      default: 'bg-white border-gray-200 text-gray-900',
-      success: 'bg-green-50 border-green-200 text-green-900',
-      error: 'bg-red-50 border-red-200 text-red-900',
-      warning: 'bg-yellow-50 border-yellow-200 text-yellow-900',
-      info: 'bg-blue-50 border-blue-200 text-blue-900',
-    };
-
-    // Progress bar colors (matching variants)
-    const progressColors: Record<string, string> = {
-      default: 'bg-gray-400',
-      success: 'bg-green-500',
-      error: 'bg-red-500',
-      warning: 'bg-yellow-500',
-      info: 'bg-blue-500',
-    };
-
-    // Default icons
-    const defaultIcons: Record<string, React.ReactNode> = {
-      success: <SuccessIcon className="w-5 h-5 text-green-500" />,
-      error: <ErrorIcon className="w-5 h-5 text-red-500" />,
-      warning: <WarningIcon className="w-5 h-5 text-yellow-500" />,
-      info: <InfoIcon className="w-5 h-5 text-blue-500" />,
-    };
-
-    const displayIcon = icon ?? defaultIcons[variant];
-
-    // Progress bar component
-    const ProgressBar = showProgress && duration > 0 && (
-      <div
-        className={cn(
-          'absolute left-0 right-0 h-1 overflow-hidden',
-          progressPosition === 'top' ? 'top-0 rounded-t-lg' : 'bottom-0 rounded-b-lg'
-        )}
-      >
-        <div
-          className={cn(
-            'h-full transition-none',
-            progressColor ? '' : progressColors[variant]
-          )}
-          style={{
-            width: `${progress}%`,
-            backgroundColor: progressColor,
-          }}
-        />
-      </div>
-    );
-
-    return (
-      <div
-        ref={ref}
-        role="alert"
-        aria-live={variant === 'error' ? 'assertive' : 'polite'}
-        aria-atomic="true"
-        data-testid={testId}
-        onTransitionEnd={handleAnimationEnd}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        className={cn(
-          // Base styles
-          'relative flex items-start gap-3 p-4 rounded-lg border shadow-lg',
-          'pointer-events-auto max-w-sm w-full',
-          // Animation
-          'transition-all duration-200 ease-out',
-          isVisible
-            ? 'opacity-100 translate-x-0'
-            : 'opacity-0 translate-x-4',
-          // Variant
-          variantStyles[variant],
-          // Overflow hidden for progress bar
-          'overflow-hidden',
-          className
-        )}
-        style={style}
-      >
-        {/* Progress Bar (Top) */}
-        {progressPosition === 'top' && ProgressBar}
-
-        {/* Icon */}
-        {displayIcon && (
-          <span className="flex-shrink-0 mt-0.5">{displayIcon}</span>
-        )}
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          {title && (
-            <p className="font-semibold text-sm mb-1">{title}</p>
-          )}
-          <p className="text-sm">{message}</p>
-
-          {/* Action Button */}
-          {action && (
-            <button
-              type="button"
-              onClick={action.onClick}
-              className="mt-2 text-sm font-medium underline hover:no-underline"
-            >
-              {action.label}
-            </button>
-          )}
-        </div>
-
-        {/* Dismiss Button */}
-        {dismissible && (
-          <button
-            type="button"
-            onClick={handleDismiss}
-            className="flex-shrink-0 p-1 rounded hover:bg-black/5 transition-colors"
-            aria-label="Dismiss"
-          >
-            <CloseIcon className="w-4 h-4" />
-          </button>
-        )}
-
-        {/* Progress Bar (Bottom) */}
-        {progressPosition === 'bottom' && ProgressBar}
-      </div>
-    );
-  })
-);
-
-Toast.displayName = 'Toast';
-```
-
-### Toast Container
-
-```typescript
-// src/components/Toast/ToastContainer.tsx
-
-import React, { memo, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { useFeedbackStore } from '../../core/FeedbackStore';
-import { useAdapter } from '../../providers/FeedbackProvider';
-import { cn } from '../../utils/classNames';
-import { Z_INDEX } from '../../utils/constants';
-import type { ToastPosition, IFeedbackItem } from '../../core/types';
-
-export interface IToastContainerProps {
-  /** Default position for toasts */
-  position?: ToastPosition;
-  /** Gap between toasts */
-  gap?: number;
-  /** Custom container className */
-  className?: string;
-}
-
-const positionStyles: Record<ToastPosition, string> = {
-  'top-left': 'top-4 left-4 items-start',
-  'top-center': 'top-4 left-1/2 -translate-x-1/2 items-center',
-  'top-right': 'top-4 right-4 items-end',
-  'bottom-left': 'bottom-4 left-4 items-start',
-  'bottom-center': 'bottom-4 left-1/2 -translate-x-1/2 items-center',
-  'bottom-right': 'bottom-4 right-4 items-end',
-};
-
-export const ToastContainer = memo(function ToastContainer({
-  position = 'top-right',
-  gap = 12,
-  className,
-}: IToastContainerProps) {
-  const adapter = useAdapter();
-  const ToastComponent = adapter.ToastComponent;
-
-  // Get toasts from store
-  const toasts = useFeedbackStore((state) =>
-    Array.from(state.items.values()).filter(
-      (item) => item.type === 'toast' && item.status !== 'removed'
-    )
-  );
-
-  // Group toasts by position
-  const groupedToasts = useMemo(() => {
-    const groups: Record<ToastPosition, IFeedbackItem[]> = {
-      'top-left': [],
-      'top-center': [],
-      'top-right': [],
-      'bottom-left': [],
-      'bottom-center': [],
-      'bottom-right': [],
-    };
-
-    toasts.forEach((toast) => {
-      const toastPosition =
-        (toast.options as { position?: ToastPosition }).position ?? position;
-      groups[toastPosition].push(toast);
-    });
-
-    return groups;
-  }, [toasts, position]);
-
-  // Don't render if no toasts
-  if (toasts.length === 0) {
-    return null;
-  }
-
-  // Check for SSR
-  if (typeof document === 'undefined') {
-    return null;
-  }
-
-  return createPortal(
     <>
-      {Object.entries(groupedToasts).map(([pos, positionToasts]) => {
-        if (positionToasts.length === 0) return null;
-
-        const isBottom = pos.startsWith('bottom');
-
-        return (
-          <div
-            key={pos}
-            className={cn(
-              'fixed flex flex-col pointer-events-none',
-              positionStyles[pos as ToastPosition],
-              className
-            )}
-            style={{
-              zIndex: Z_INDEX.TOAST,
-              gap: `${gap}px`,
-              contain: 'layout',
-            }}
-          >
-            {/* Reverse order for bottom positions */}
-            {(isBottom ? [...positionToasts].reverse() : positionToasts).map(
-              (toast) => (
-                <ToastComponent
-                  key={toast.id}
-                  {...toast.options}
-                  status={toast.status}
-                  onRemove={() => {
-                    // Handled by manager
-                  }}
-                />
-              )
-            )}
-          </div>
-        );
-      })}
-    </>,
-    document.body
+      <button onClick={showVariants}>Variants</button>
+      <button onClick={showWithCountdown}>Countdown</button>
+      <button onClick={showFull}>Full options</button>
+      <button onClick={() => void sync()}>Sync</button>
+    </>
   );
-});
-
-ToastContainer.displayName = 'ToastContainer';
-```
-
-## Animation Strategy
-
-### CSS Animations
-
-```css
-/* src/styles/toast-animations.css */
-
-/* Enter animations by position */
-@keyframes toast-slide-in-right {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes toast-slide-in-left {
-  from {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes toast-slide-in-top {
-  from {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes toast-slide-in-bottom {
-  from {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-/* Exit animations */
-@keyframes toast-fade-out {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-}
-
-/* Animation classes */
-.toast-enter-right {
-  animation: toast-slide-in-right 200ms ease-out;
-}
-
-.toast-enter-left {
-  animation: toast-slide-in-left 200ms ease-out;
-}
-
-.toast-exit {
-  animation: toast-fade-out 150ms ease-in forwards;
 }
 ```
 
-### Animation by Position
+Provider setup with stacking:
 
-```typescript
-// src/utils/animation.ts
+```tsx
+import type { ReactNode } from 'react';
+import { FeedbackProvider } from 'omnifeedback';
 
-export function getToastEnterAnimation(position: ToastPosition): string {
-  if (position.includes('right')) return 'toast-enter-right';
-  if (position.includes('left')) return 'toast-enter-left';
-  if (position.includes('top')) return 'toast-enter-top';
-  return 'toast-enter-bottom';
-}
-
-export function getToastExitAnimation(): string {
-  return 'toast-exit';
+function Root({ children }: { children: ReactNode }) {
+  return (
+    <FeedbackProvider toastPosition="bottom-right" toastStacked toastMaxVisible={4}>
+      {children}
+    </FeedbackProvider>
+  );
 }
 ```
 
-## Accessibility Requirements
+## Limitations
 
-### ARIA Attributes
-
-```typescript
-// Toast must have:
-role="alert"
-aria-live={variant === 'error' ? 'assertive' : 'polite'}
-aria-atomic="true"
-
-// Dismiss button must have:
-aria-label="Dismiss notification"
-```
-
-### Keyboard Support
-
-```typescript
-// When toast has action, it should be focusable
-// Tab order: Action button → Dismiss button
-// Enter/Space: Activate focused button
-// Escape: Dismiss toast (optional)
-```
-
-### Screen Reader Considerations
-
-- Success/info toasts use `aria-live="polite"` (announced after current speech)
-- Error toasts use `aria-live="assertive"` (announced immediately)
-- Use `aria-atomic="true"` to announce entire toast content
-
-## Testing Checklist
-
-### Unit Tests
-
-```typescript
-describe('useToast', () => {
-  it('should show toast with default options', () => {});
-  it('should show success variant', () => {});
-  it('should show error variant', () => {});
-  it('should show warning variant', () => {});
-  it('should show info variant', () => {});
-  it('should dismiss specific toast', () => {});
-  it('should dismiss all toasts', () => {});
-  it('should update existing toast', () => {});
-  it('should handle promise success', () => {});
-  it('should handle promise error', () => {});
-  it('should auto-dismiss after duration', () => {});
-  it('should not auto-dismiss when duration is 0', () => {});
-});
-
-describe('Toast', () => {
-  it('should render message', () => {});
-  it('should render title when provided', () => {});
-  it('should render custom icon', () => {});
-  it('should render action button', () => {});
-  it('should call onDismiss when dismiss clicked', () => {});
-  it('should have correct ARIA attributes', () => {});
-  it('should apply variant styles', () => {});
-  it('should animate on enter', () => {});
-  it('should animate on exit', () => {});
-});
-
-describe('ToastContainer', () => {
-  it('should render in portal', () => {});
-  it('should group toasts by position', () => {});
-  it('should apply correct z-index', () => {});
-  it('should reverse order for bottom positions', () => {});
-  it('should not render when no toasts', () => {});
-});
-```
-
-### Integration Tests
-
-```typescript
-describe('Toast Integration', () => {
-  it('should show and auto-dismiss toast', async () => {});
-  it('should stack multiple toasts', () => {});
-  it('should update toast content', () => {});
-  it('should handle rapid add/remove', () => {});
-  it('should work with all adapters', () => {});
-});
-```
-
-### E2E Tests
-
-```typescript
-describe('Toast E2E', () => {
-  it('should display toast in correct position', () => {});
-  it('should animate smoothly', () => {});
-  it('should be accessible', () => {});
-  it('should handle multiple toasts', () => {});
-});
-```
-
-## Implementation Checklist
-
-- [ ] Create `src/hooks/useToast.ts`
-- [ ] Create `src/components/Toast/Toast.tsx`
-- [ ] Create `src/components/Toast/ToastContainer.tsx`
-- [ ] Create `src/components/Toast/index.ts`
-- [ ] Add toast animations to `src/styles/animations.css`
-- [ ] Create `src/components/Toast/icons.tsx` (default icons)
-- [ ] Write unit tests for useToast hook
-- [ ] Write unit tests for Toast component
-- [ ] Write unit tests for ToastContainer
-- [ ] Write integration tests
-- [ ] Verify accessibility
-- [ ] Test with all adapters
-- [ ] Update IMPLEMENTATION.md
-
-## Common Pitfalls
-
-### 1. Z-Index Issues
-❌ **Don't:** Use arbitrary z-index values
-✅ **Do:** Use centralized Z_INDEX constants from utils
-
-### 2. Memory Leaks
-❌ **Don't:** Forget to clear timers on unmount
-✅ **Do:** Manager handles all timer cleanup
-
-### 3. Animation Jank
-❌ **Don't:** Animate `height` or `width`
-✅ **Do:** Use `transform` and `opacity` only
-
-### 4. Layout Shifts
-❌ **Don't:** Insert toasts in document flow
-✅ **Do:** Use `position: fixed` via portal
-
-### 5. Screen Reader Issues
-❌ **Don't:** Forget ARIA attributes
-✅ **Do:** Always include `role="alert"` and `aria-live`
-
-## Notes
-
-- Toast duration of 0 means infinite (won't auto-dismiss)
-- Maximum 5 visible toasts by default (configurable)
-- Oldest toasts removed when max exceeded
-- Exit animation completes before removal from DOM
-- SSR safe - checks for `document` before portal render
+- Toasts cannot be dismissed with the keyboard except through the close button, and there
+  is no swipe-to-dismiss.

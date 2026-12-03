@@ -1,286 +1,173 @@
-# OmniFeedback Quick Start Guide
+# Quick start
 
-## Project Status
+This guide takes you from installation to a first toast, confirm dialog and
+prompt. The [README](README.md) is the full reference: every hook, option and
+guarantee is described there.
 
-Phase 1-4 completed. Phase 5 (Quality & Publishing): ready for the first npm release (0.1.0).
-
-- 15 feedback types, 18 hooks, 15 component directories
-- 6 theme adapters (96 adapter components; Tailwind-based looks, no UI library dependency)
-- 53 Vitest files (48 co-located, 4 integration, 1 setup) with 1,884 tests; 4 Playwright specs with 72 E2E tests; 90% coverage threshold on every metric
-
-## Requirements
-
-- **Node.js** 18.0.0 or higher
-- **pnpm** (recommended) or npm/yarn
-- **React** 18.0.0 or higher
-
-## Development Setup
-
-### 1. Clone and Install
+## 1. Install
 
 ```bash
-git clone https://github.com/muhammetalisongur/omnifeedback.git
-cd omnifeedback
-pnpm install
+npm install omnifeedback
+# or: pnpm add omnifeedback / yarn add omnifeedback
 ```
 
-### 2. Start Development Server
+Requirements: React 18 or 19 (`react` and `react-dom` are the only peer
+dependencies) and an evergreen browser.
 
-```bash
-pnpm dev
+## 2. Import the stylesheet
+
+Import the prebuilt stylesheet once, in your entry file or root layout:
+
+```tsx
+import 'omnifeedback/styles.css';
 ```
 
-### 3. Run Tests
+It contains every class the components use. Its reset only applies inside
+OmniFeedback's own elements, so your page's styles are not affected. You do
+not need Tailwind. If you build with Tailwind v3 and prefer to generate the
+classes yourself, see [Styles and theming](README.md#styles-and-theming).
 
-```bash
-# Run all tests (unit + integration)
-pnpm test
+## 3. Add the provider
 
-# Run with coverage
-pnpm test:coverage
+Wrap your application in `FeedbackProvider`. It holds the feedback state and
+renders the containers for toasts, dialogs, drawers and the other overlays.
 
-# Run in watch mode
-pnpm test -- --watch
+```tsx
+import type { ReactElement } from 'react';
+import { FeedbackProvider } from 'omnifeedback';
+import 'omnifeedback/styles.css';
 
-# Run E2E tests
-pnpm test:e2e
+export function App(): ReactElement {
+  return (
+    <FeedbackProvider toastPosition="top-right">
+      <Page />
+    </FeedbackProvider>
+  );
+}
 ```
 
-### 4. Build Library
+## 4. Show your first feedback
 
-```bash
-pnpm build
+Every feature is available from `useFeedback()`, or from its own hook
+(`useToast`, `useConfirm`, `usePrompt`, ...). The hooks must be called inside
+the provider.
+
+```tsx
+import type { ReactElement } from 'react';
+import { useFeedback } from 'omnifeedback';
+
+export function Page(): ReactElement {
+  const { toast, confirm, prompt } = useFeedback();
+
+  const notify = (): void => {
+    toast.success('Settings saved');
+  };
+
+  const remove = async (): Promise<void> => {
+    // Resolves to true (confirmed) or false (cancelled or closed)
+    const ok = await confirm.danger('This cannot be undone.', { title: 'Delete project?' });
+    if (ok) {
+      toast.info('Project deleted');
+    }
+  };
+
+  const rename = async (): Promise<void> => {
+    // Resolves to the entered value, or null when cancelled
+    const name = await prompt.show({
+      title: 'Rename project',
+      label: 'Project name',
+      defaultValue: 'My project',
+      required: true,
+      minLength: 3,
+    });
+    if (name !== null) {
+      toast.success(`Renamed to ${name}`);
+    }
+  };
+
+  return (
+    <>
+      <button onClick={notify}>Save</button>
+      <button onClick={() => void remove()}>Delete</button>
+      <button onClick={() => void rename()}>Rename</button>
+    </>
+  );
+}
 ```
 
-## Project Structure
+Validation, Escape handling, focus management and stacking work out of the
+box. See [Behaviour you can rely on](README.md#behaviour-you-can-rely-on).
 
-```
-omnifeedback/
-├── AGENTS.md              # AI agent development principles
-├── README.md              # User documentation
-├── IMPLEMENTATION.md      # Implementation status tracking
-├── QUICKSTART.md          # This file
-├── CHANGELOG.md           # Version history
-│
-├── design/                # Feature design documents (24 files)
-│   ├── 00-project-setup.md
-│   ├── 01-core-architecture.md
-│   ├── 02-toast-system.md
-│   ├── ...
-│   ├── 22-adapter-headless.md
-│   └── 23-npm-publishing.md
-│
-├── src/                   # Source code
-│   ├── index.ts           # Main library entry point
-│   ├── core/              # Core logic (UI agnostic)
-│   │   ├── types.ts       # 877-line type definitions
-│   │   ├── FeedbackManager.ts
-│   │   ├── FeedbackStore.ts
-│   │   ├── FeedbackQueue.ts
-│   │   └── EventBus.ts
-│   ├── hooks/             # 18 React hooks (co-located tests)
-│   ├── providers/         # FeedbackProvider (React context)
-│   ├── components/        # 15 component directories
-│   ├── adapters/          # 6 theme adapters (Tailwind classes only)
-│   │   ├── headless/      # Pure Tailwind CSS (reference impl)
-│   │   ├── shadcn/        # shadcn/ui look, --of-* CSS variables
-│   │   ├── mantine/       # Mantine look, Mantine CSS variables
-│   │   ├── chakra/        # Chakra UI look
-│   │   ├── mui/           # MUI look
-│   │   └── antd/          # Ant Design look
-│   ├── utils/             # Utilities (generateId, cn, positioning)
-│   └── styles/            # CSS/animations
-│
-├── tests/                 # Test infrastructure & cross-cutting tests
-│   ├── setup.ts           # Global test setup (DOM mocks, cleanup)
-│   ├── unit/              # Setup validation tests
-│   ├── integration/       # Provider + Core integration tests
-│   └── e2e/               # Playwright E2E tests
-│
-│   NOTE: Unit tests are co-located with source files (src/**/*.test.{ts,tsx})
-│
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
-├── vitest.config.ts
-└── playwright.config.ts
+## 5. Pick a theme
+
+Without an `adapter`, the built-in components are used. Six themes are
+available; each is a set of Tailwind-based components that reproduces the
+look of a design system:
+
+| Theme | Import |
+| --- | --- |
+| Headless | `import { headlessAdapter } from 'omnifeedback/adapters/headless'` |
+| shadcn/ui look | `import { shadcnAdapter } from 'omnifeedback/adapters/shadcn'` |
+| Mantine look | `import { mantineAdapter } from 'omnifeedback/adapters/mantine'` |
+| Chakra UI look | `import { chakraAdapter } from 'omnifeedback/adapters/chakra'` |
+| MUI look | `import { muiAdapter } from 'omnifeedback/adapters/mui'` |
+| Ant Design look | `import { antdAdapter } from 'omnifeedback/adapters/antd'` |
+
+```tsx
+import type { ReactElement, ReactNode } from 'react';
+import { FeedbackProvider } from 'omnifeedback';
+import { shadcnAdapter } from 'omnifeedback/adapters/shadcn';
+import 'omnifeedback/styles.css';
+
+export function Providers({ children }: { children: ReactNode }): ReactElement {
+  return <FeedbackProvider adapter={shadcnAdapter}>{children}</FeedbackProvider>;
+}
 ```
 
-## Implementation Phases
+The themes do not use or require the libraries they imitate: you do not
+install `@mui/material` or `antd` to use the MUI or Ant Design theme. Every
+option works in every theme, so switching themes changes the look, not the
+behaviour. Colors and dark mode are covered in
+[Styles and theming](README.md#styles-and-theming).
 
-### Phase 1: Foundation ✅
-1. Project setup (tooling, TypeScript, Vite, Vitest)
-2. Core architecture (FeedbackManager, Store, Queue, EventBus)
+## 6. Next.js (App Router)
 
-### Phase 2: Core Components (6) ✅
-3. Toast system (6 positions, countdown, pause on hover, promise API)
-4. Modal system (focus trap, scroll lock, nested modals, 5 sizes)
-5. Loading system (5 spinners, overlay, wrap() API, cancellable)
-6. Alert system (5 variants, dismissible, action buttons)
-7. Progress system (linear + circular, indeterminate, striped)
-8. Confirm dialog (Promise-based, primary/danger variants)
+Every module of the package is marked `'use client'`, so you can render
+`FeedbackProvider` directly in a server `layout.tsx` and import the
+stylesheet there:
 
-### Phase 3: Extended Components (9) ✅
-9. Banner system (full-width, localStorage dismiss, sticky)
-10. Drawer system (4 positions, 5 sizes, overlay)
-11. Popconfirm system (12 placements, arrow, popover-based)
-12. Skeleton system (compound: Text, Avatar, Card, Table)
-13. Empty state (8 presets: no-data, 404, 403, 500, etc.)
-14. Result page (7 status types)
-15. Connection status (online/offline detection, action queue)
-16. Prompt dialog (Promise-based input, validation)
-17. Sheet system (snap points, drag-to-dismiss, action sheet)
+```tsx
+// app/layout.tsx
+import type { ReactElement, ReactNode } from 'react';
+import { FeedbackProvider } from 'omnifeedback';
+import 'omnifeedback/styles.css';
 
-### Phase 4: Adapters (6 x 16 components) ✅
-18. shadcn/ui adapter
-19. Mantine adapter
-20. Chakra UI adapter
-21. MUI adapter
-22. Ant Design adapter
-23. Headless (Tailwind) adapter
-
-### Phase 5: Quality & Publishing ⏳
-24. NPM publishing setup
-25. Integration tests ✅
-26. E2E tests ✅
-
-## Testing
-
-### Test Strategy
-
-| Type | Location | Count |
-|------|----------|-------|
-| Unit tests | `src/**/*.test.{ts,tsx}` (co-located) | 42 files |
-| Integration tests | `tests/integration/` | 4 files |
-| E2E tests | `tests/e2e/` | 3 specs |
-| Setup | `tests/setup.ts` | 1 file |
-
-### Running Tests
-
-```bash
-# Unit + integration tests
-pnpm test
-
-# Visual test runner
-pnpm test:ui
-
-# Coverage report (90% threshold)
-pnpm test:coverage
-
-# E2E tests (Playwright)
-pnpm test:e2e
+export default function RootLayout({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <html lang="en">
+      <body>
+        <FeedbackProvider>{children}</FeedbackProvider>
+      </body>
+    </html>
+  );
+}
 ```
 
-### Writing Tests
+Components that call the hooks (`useFeedback`, `useToast`, ...) must be
+client components (`'use client'` at the top of their file). To use a theme,
+put the provider with its `adapter` in a small client component (like
+`Providers` in step 5) and render that from the layout. For skeletons in
+server components, see
+[Next.js and server rendering](README.md#nextjs-and-server-rendering).
 
-Unit tests are co-located next to source files:
+## Where to go next
 
-```
-src/
-├── hooks/
-│   ├── useToast.ts
-│   └── useToast.test.tsx
-├── core/
-│   ├── FeedbackManager.ts
-│   └── FeedbackManager.test.ts
-```
-
-## Design Documents
-
-All 24 design documents specify feature requirements before implementation:
-
-| # | Feature | Design Doc |
-|---|---------|------------|
-| 00 | Project Setup | `design/00-project-setup.md` |
-| 01 | Core Architecture | `design/01-core-architecture.md` |
-| 02 | Toast System | `design/02-toast-system.md` |
-| 03 | Modal System | `design/03-modal-system.md` |
-| 04 | Loading System | `design/04-loading-system.md` |
-| 05 | Alert System | `design/05-alert-system.md` |
-| 06 | Progress System | `design/06-progress-system.md` |
-| 07 | Confirm Dialog | `design/07-confirm-dialog.md` |
-| 08 | Banner System | `design/08-banner-system.md` |
-| 09 | Drawer System | `design/09-drawer-system.md` |
-| 10 | Popconfirm System | `design/10-popconfirm-system.md` |
-| 11 | Skeleton System | `design/11-skeleton-system.md` |
-| 12 | Empty State | `design/12-empty-state.md` |
-| 13 | Result Page | `design/13-result-page.md` |
-| 14 | Connection Status | `design/14-connection-status.md` |
-| 15 | Prompt Dialog | `design/15-prompt-dialog.md` |
-| 16 | Sheet System | `design/16-sheet-system.md` |
-| 17 | shadcn/ui Adapter | `design/17-adapter-shadcn.md` |
-| 18 | Mantine Adapter | `design/18-adapter-mantine.md` |
-| 19 | Chakra UI Adapter | `design/19-adapter-chakra.md` |
-| 20 | MUI Adapter | `design/20-adapter-mui.md` |
-| 21 | Ant Design Adapter | `design/21-adapter-antd.md` |
-| 22 | Headless Adapter | `design/22-adapter-headless.md` |
-| 23 | NPM Publishing | `design/23-npm-publishing.md` |
-
-## Available Commands
-
-```bash
-# Development
-pnpm dev              # Start the demo site
-
-# Building
-pnpm build            # Production build
-
-# Testing
-pnpm test             # Run unit + integration tests
-pnpm test:coverage    # Run with coverage report
-pnpm test:ui          # Visual test runner
-pnpm test:e2e         # Run Playwright E2E tests
-
-# Code Quality
-pnpm lint             # Lint code
-pnpm lint:fix         # Fix lint errors
-pnpm format           # Format with Prettier
-pnpm typecheck        # TypeScript check
-
-# All checks
-pnpm check:package    # publint + arethetypeswrong on the packed package
-pnpm validate         # Lint, typecheck, tests (before commit)
-pnpm ci:local         # Everything CI runs, E2E included
-```
-
-## Troubleshooting
-
-### Issue: "Cannot find module '@/...'"
-
-**Solution**: Check that path aliases are configured in both `tsconfig.json` and `vite.config.ts`.
-
-### Issue: Tests fail with "document is not defined"
-
-**Solution**: Ensure `vitest.config.ts` has `environment: 'happy-dom'` configured.
-
-### Issue: Build fails with peer dependency warnings
-
-**Solution**: UI library adapters have peer dependencies. Install the required library for your adapter.
-
-### Issue: TypeScript errors about `any`
-
-**Solution**: This project uses strict mode. Never use `any` - create proper types instead.
-
-## Contribution Guidelines
-
-1. Read the design document before implementing
-2. Write tests first (TDD preferred)
-3. Ensure all tests pass before committing
-4. Keep coverage above 90%
-5. Update IMPLEMENTATION.md with progress
-6. Follow the code style in AGENTS.md
-
-## Resources
-
-- [React Documentation](https://react.dev/)
-- [Zustand](https://github.com/pmndrs/zustand)
-- [Vitest](https://vitest.dev/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [Playwright](https://playwright.dev/)
-
-## Getting Help
-
-- Check design docs for specifications
-- Check existing tests for usage examples
-- Check AGENTS.md for development principles
-- Open an issue at [GitHub](https://github.com/muhammetalisongur/omnifeedback/issues)
+- [README: API](README.md#api) for modals, drawers, sheets, banners, alerts,
+  progress, loading, popconfirm, result pages, skeletons, empty states and
+  connection status.
+- [README: Provider options](README.md#provider-options) for durations,
+  limits and turning off individual containers.
+- [README: Testing your app](README.md#testing-your-app) for querying the
+  dialogs with Testing Library.
+- [`design/`](design/) for the design document of each feature.
+- [CONTRIBUTING.md](CONTRIBUTING.md) to work on the library itself.

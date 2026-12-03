@@ -1,283 +1,162 @@
 # Contributing to OmniFeedback
 
-Thank you for your interest in contributing to OmniFeedback! This document provides guidelines and instructions for contributing to this project.
+Thank you for helping. This document explains how the project is set up, the
+rules a change has to meet, and how a release is cut. For what the library
+does, read the [README](README.md); for the detailed code conventions, read
+[AGENTS.md](AGENTS.md).
 
-## Table of Contents
+## Setup
 
-- [Code of Conduct](#code-of-conduct)
-- [Getting Started](#getting-started)
-- [Development Setup](#development-setup)
-- [Development Workflow](#development-workflow)
-- [Code Style](#code-style)
-- [Testing Requirements](#testing-requirements)
-- [Commit Message Format](#commit-message-format)
-- [Pull Request Process](#pull-request-process)
-- [CI Validation](#ci-validation)
-- [Reporting Issues](#reporting-issues)
-
-## Code of Conduct
-
-This project adheres to the [Contributor Covenant Code of Conduct](./CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code. Please report unacceptable behavior via the repository's issue tracker.
-
-## Getting Started
-
-1. **Fork** the repository on GitHub: [muhammetalisongur/omnifeedback](https://github.com/muhammetalisongur/omnifeedback)
-2. **Clone** your fork locally:
-   ```bash
-   git clone https://github.com/<your-username>/omnifeedback.git
-   cd omnifeedback
-   ```
-3. **Add the upstream remote:**
-   ```bash
-   git remote add upstream https://github.com/muhammetalisongur/omnifeedback.git
-   ```
-4. **Create a feature branch** from `main`:
-   ```bash
-   git checkout -b feat/your-feature-name
-   ```
-
-## Development Setup
-
-### Prerequisites
-
-- **Node.js** >= 18.0.0
-- **pnpm** (recommended package manager)
-
-### Installation
+Requirements: Node.js 18 or later (CI uses Node.js 20) and pnpm 8 (the
+version is pinned in `packageManager` in `package.json`).
 
 ```bash
-# Install dependencies
+git clone https://github.com/muhammetalisongur/omnifeedback.git
+cd omnifeedback
 pnpm install
-
-# Start the development server
-pnpm dev
+pnpm dev          # playground at the repository root (Vite)
+pnpm dev:demo     # the demo site in demo/
 ```
 
-### Useful Commands
+## Scripts
 
-| Command               | Description                          |
-| --------------------- | ------------------------------------ |
-| `pnpm dev`            | Start the development server         |
-| `pnpm build`          | Create a production build            |
-| `pnpm test`           | Run unit tests                       |
-| `pnpm test:coverage`  | Run tests with coverage report       |
-| `pnpm test:e2e`       | Run Playwright E2E tests             |
-| `pnpm lint`           | Lint the codebase                    |
-| `pnpm lint:fix`       | Automatically fix lint errors        |
-| `pnpm typecheck`      | Run TypeScript type checking         |
-| `pnpm ci:local`       | Run the full CI pipeline locally     |
-| `pnpm validate`       | Run all quality checks before commit |
+| Script | What it does |
+| --- | --- |
+| `pnpm test` | Vitest in watch mode |
+| `pnpm test:run` | Vitest once |
+| `pnpm test:coverage` | Vitest once with coverage; fails below the thresholds |
+| `pnpm test:e2e` | Playwright (Chromium) against the fixture app in `tests/e2e/fixtures` |
+| `pnpm lint` / `pnpm lint:fix` | ESLint on `src` |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm format` / `pnpm format:check` | Prettier on `src` |
+| `pnpm build` | Library build into `dist/`: Vite (ESM + CJS), declaration fix-up, `dist/styles.css`, Tailwind preset |
+| `pnpm check:css` | After a build: fails if a class used in `src` has no rule in `dist/styles.css` |
+| `pnpm check:package` | After a build: publint and Are The Types Wrong on the packed package |
+| `pnpm size` | After a build: size-limit budgets from `package.json` |
+| `pnpm validate` | `lint`, `typecheck`, `test:run` (the quick check before a commit) |
+| `pnpm ci:local` | Everything CI runs: `lint`, `typecheck`, `test:coverage`, `build`, `check:css`, `size`, `check:package`, `test:e2e` |
 
-## Development Workflow
+Run `pnpm validate` while you work and `pnpm ci:local` before you open a pull
+request. Install the Playwright browser once with
+`pnpm exec playwright install chromium`.
 
-1. **Sync your fork** with upstream before starting work:
-   ```bash
-   git fetch upstream
-   git rebase upstream/main
-   ```
-2. **Create a feature branch** with a descriptive name:
-   ```bash
-   git checkout -b feat/add-snackbar-component
-   ```
-3. **Make your changes** following the code style and testing guidelines below.
-4. **Run validation** to ensure everything passes:
-   ```bash
-   pnpm ci:local
-   ```
-5. **Commit your changes** using the commit message format described below.
-6. **Push your branch** and open a Pull Request against `main`.
+## How a change is made
 
-## Code Style
+### Design first
 
-OmniFeedback enforces strict code quality standards via **ESLint** and **Prettier**. Please refer to [AGENTS.md](./AGENTS.md) for the full code style specification.
+Every feature has a design document in [`design/`](design/) (for example
+`design/02-toast-system.md`). The design document describes the options,
+defaults, behaviour, accessibility and tests of the feature, and it must
+match the code.
 
-### Key Rules
+1. Read the design document of the feature you are changing.
+2. For a new option or a change in behaviour, update the design document in
+   the same pull request.
+3. Write the tests, then the implementation.
+4. Update `CHANGELOG.md` under the unreleased section for any user-facing
+   change, and the README if the public API or a documented behaviour
+   changes.
 
-- **Language:** All code artifacts (variable names, function names, comments, JSDoc, string literals) must be written in **English**.
-- **TypeScript Strict Mode:** `strict: true` is enabled. No `any` types are allowed.
-- **Explicit return types** on all public functions and exported members.
-- **Comprehensive JSDoc** comments on all public APIs.
-- **SOLID principles** must be followed in all implementations.
+### Every option works in every theme
 
-### Naming Conventions
+The library has built-in components and six themes (`headless`, `shadcn`,
+`mantine`, `chakra`, `mui`, `antd`) in `src/adapters/<theme>/`. A theme is a
+set of Tailwind-based components behind the adapter contract in
+`src/adapters/types.ts`. Themes must not import the libraries they imitate.
 
-| Element              | Convention          | Example                |
-| -------------------- | ------------------- | ---------------------- |
-| Components           | PascalCase          | `Toast.tsx`            |
-| Hooks                | camelCase with `use` | `useToast.ts`          |
-| Utilities            | camelCase           | `classNames.ts`        |
-| Interfaces           | PascalCase + `I`    | `IToastOptions`        |
-| Constants            | UPPER_SNAKE_CASE    | `DEFAULT_DURATION`     |
-| Variables/Functions  | camelCase           | `handleDismiss`        |
+An option that a built-in component supports must work in all six themes,
+and behaviour (timers, focus, Escape layering, page push) is implemented
+once, outside the themes. A change to an option is therefore a change to the
+contract, to every theme and to the container that passes the option on.
 
-### File Organization
+The parity suites are the acceptance tests for any change to a theme, an
+option or a container:
 
-Follow this order within each file:
+| Suite | Checks |
+| --- | --- |
+| `src/adapters/parity.test.tsx` | Each option changes every theme's output or behaviour; an ignored option fails |
+| `src/adapters/resultSheetParity.test.tsx` | Result options and sheet titles in every theme |
+| `src/adapters/skeletonParity.test.tsx` | Skeleton colors and timing in every theme |
+| `src/components/containerParity.test.tsx` | Containers hand every option to the theme; shared behaviour works with and without a theme |
+| `src/adapters/adapters.test.tsx` | Every theme implements the full contract |
+| `src/adapters/escapeLayers.test.tsx`, `modalLayering.test.tsx`, `drawerEscape.test.tsx` | Escape and stacking across themes |
+| `tests/e2e/parity.spec.ts`, `tests/e2e/adapters.spec.ts` | The same in a real browser: computed sizes and colors, clicks, Escape, the countdown |
 
-1. Imports (external, then internal, then types)
-2. Constants
-3. Types (if not in a separate file)
-4. Helper functions
-5. Main component/function
-6. Sub-components
-7. Default export (if needed)
+A new option is not done until it has a case in these suites that fails when
+any theme ignores it.
 
-### Linting
+## Code rules
 
-```bash
-# Check for lint errors
-pnpm lint
+The full conventions are in [AGENTS.md](AGENTS.md). The ones checked on every
+pull request:
 
-# Auto-fix lint errors
-pnpm lint:fix
-```
+- **Strict TypeScript.** `strict` plus `noUncheckedIndexedAccess`,
+  `exactOptionalPropertyTypes`, `noUnusedLocals` and `noUnusedParameters`
+  are on (`tsconfig.json`). `pnpm typecheck` must pass.
+- **No `any`.** `@typescript-eslint/no-explicit-any` is an error. Write a
+  specific type.
+- **Explicit return types** on functions (enforced by ESLint), and JSDoc on
+  public APIs.
+- **Coverage of at least 90 %** for statements, branches, functions and lines
+  (`vitest.config.ts`). `pnpm test:coverage` fails below that.
+- Unit tests live next to the source (`src/**/*.test.ts(x)`); integration
+  tests in `tests/integration/`; browser tests in `tests/e2e/`.
+- Code, comments and messages are in English.
+- SSR safety: no access to `window` or `document` during render.
+- Clean up timers, listeners and subscriptions; use portals and the shared
+  z-index order for overlays.
 
-All lint errors must be resolved before submitting a PR.
+## Commits and pull requests
 
-## Testing Requirements
-
-OmniFeedback maintains high test coverage standards. All contributions must include appropriate tests.
-
-### Coverage Thresholds
-
-All coverage metrics must meet or exceed **90%**:
-
-- **Statements:** >= 90%
-- **Branches:** >= 90%
-- **Functions:** >= 90%
-- **Lines:** >= 90%
-
-### Running Tests
-
-```bash
-# Run all unit tests
-pnpm test
-
-# Run tests with coverage report
-pnpm test:coverage
-
-# Run E2E tests
-pnpm test:e2e
-```
-
-### Test Guidelines
-
-- **Unit tests** are co-located with source files (`src/**/*.test.{ts,tsx}`).
-- **Integration tests** live in `tests/integration/`.
-- **E2E tests** live in `tests/e2e/`.
-- Use **React Testing Library** for component tests.
-- Use **`renderHook`** for hook tests.
-- Test the following for every feature:
-  - Happy path works correctly
-  - Error cases are handled gracefully
-  - Accessibility requirements are met (ARIA, keyboard navigation)
-  - No memory leaks or layout shifts
-  - Compatibility with all adapters
-
-## Commit Message Format
-
-This project follows the [Conventional Commits](https://www.conventionalcommits.org/) specification.
-
-### Format
+Commit messages follow the Conventional Commits style used in the history:
 
 ```
-<type>(<scope>): <short description>
+<type>(<optional scope>): <summary in lower case, no trailing period>
 
-[optional body]
-
-[optional footer(s)]
+<body: what changed and why, as a short list or paragraphs>
 ```
 
-### Types
-
-| Type       | Description                                       |
-| ---------- | ------------------------------------------------- |
-| `feat`     | A new feature                                     |
-| `fix`      | A bug fix                                         |
-| `docs`     | Documentation only changes                        |
-| `style`    | Changes that do not affect the meaning of the code |
-| `refactor` | A code change that neither fixes a bug nor adds a feature |
-| `perf`     | A code change that improves performance           |
-| `test`     | Adding missing tests or correcting existing tests |
-| `chore`    | Changes to the build process or auxiliary tools   |
-| `ci`       | Changes to CI configuration files and scripts     |
-
-### Scopes
-
-Common scopes include: `core`, `toast`, `modal`, `loading`, `alert`, `progress`, `confirm`, `banner`, `drawer`, `popconfirm`, `skeleton`, `result`, `connection`, `prompt`, `sheet`, `adapters`, `hooks`, `providers`, `utils`, `docs`, `config`.
-
-### Examples
+Types used: `feat`, `fix`, `docs`, `test`, `refactor`, `ci`, `chore`.
+Scopes are a feature or area when it helps (`toast`, `drawer`, `adapters`,
+`build`, `e2e`). Examples from the log:
 
 ```
-feat(toast): add promise-based toast API
-fix(modal): resolve z-index conflict with drawer
-docs(readme): update installation instructions
-test(adapters): add integration tests for MUI adapter
-refactor(core): extract event bus into separate module
+fix: Result and Skeleton follow the adapter; Skeleton parts work in RSC
+fix(build): ship working types and a standalone stylesheet
+test(e2e): run every theme in the browser; fix Escape during enter, CI gates
 ```
 
-## Pull Request Process
+Work on a branch named after the change (`fix/...`, `feat/...`,
+`docs/...`) and open a pull request against `main`. CI
+(`.github/workflows/ci.yml`) runs lint, type check, tests with coverage,
+build with `check:css` and `check:package`, bundle size and the Playwright
+suite; all jobs must pass before merging.
 
-### Before Submitting
+## Releases
 
-1. Ensure your branch is up to date with `main`.
-2. Run the full CI pipeline locally:
-   ```bash
-   pnpm ci:local
-   ```
-3. Verify that all of the following pass:
-   - All tests pass (`pnpm test`)
-   - Coverage thresholds are met (`pnpm test:coverage`)
-   - No lint errors (`pnpm lint`)
-   - No type errors (`pnpm typecheck`)
-   - Build succeeds (`pnpm build`)
+Releases are published to npm by `.github/workflows/release.yml` when a tag
+matching `v*` is pushed. Maintainers:
 
-### PR Checklist
+1. Make sure CI is green on `main`.
+2. In `CHANGELOG.md`, give the unreleased section its version and date
+   ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format).
+3. Run `pnpm version <patch|minor|major>`. The `version` script stages
+   `CHANGELOG.md` into the version commit, and `postversion` pushes the
+   commit and the tag. (For a version that is already set in
+   `package.json`, commit and push the tag `v<version>` yourself.)
+4. The workflow then runs lint, type check and tests with coverage, builds,
+   runs `check:css`, the size budgets and `check:package`, publishes with
+   `pnpm publish --provenance --access public` using the `NPM_TOKEN` secret, and creates a GitHub Release with
+   generated notes.
 
-- [ ] My code follows the project's code style guidelines
-- [ ] I have written tests for my changes
-- [ ] All new and existing tests pass
-- [ ] Test coverage meets the 90%+ threshold
-- [ ] Lint and typecheck pass with no errors
-- [ ] `pnpm ci:local` passes successfully
-- [ ] I have updated documentation if needed
-- [ ] I have updated CHANGELOG.md for user-facing changes
-- [ ] My commits follow the conventional commit format
+The release workflow does not run the Playwright suite; CI on `main` does,
+which is why step 1 matters.
+`design/23-npm-publishing.md` describes the package layout and the release in
+detail.
 
-### Review Process
+## Reporting issues
 
-1. A maintainer will review your PR.
-2. Address any requested changes.
-3. Once approved, a maintainer will merge your PR.
-
-## CI Validation
-
-Before submitting any Pull Request, you **must** run the local CI pipeline:
-
-```bash
-pnpm ci:local
-```
-
-This command runs the same checks that the CI pipeline executes on GitHub:
-
-- Linting (ESLint + Prettier)
-- Type checking (TypeScript strict mode)
-- Unit and integration tests with coverage
-- Production build
-- Bundle size validation
-
-**A PR will not be merged if `pnpm ci:local` does not pass.**
-
-## Reporting Issues
-
-- Use the [Bug Report](https://github.com/muhammetalisongur/omnifeedback/issues/new?template=bug_report.md) template for bugs.
-- Use the [Feature Request](https://github.com/muhammetalisongur/omnifeedback/issues/new?template=feature_request.md) template for new ideas.
-- Check existing issues before creating a new one.
-
-## Questions?
-
-If you have questions about contributing, feel free to open a [Discussion](https://github.com/muhammetalisongur/omnifeedback/discussions) on the repository.
-
----
-
-Thank you for helping make OmniFeedback better!
+Use [GitHub issues](https://github.com/muhammetalisongur/omnifeedback/issues)
+for bugs and feature requests. Include the version, the theme (or none), the
+React version, and a minimal reproduction. Report security problems privately
+as described in [SECURITY.md](SECURITY.md).

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -11,81 +11,131 @@ First release.
 
 ### Added
 
-#### Core Architecture
-- FeedbackManager singleton with add/remove/update/updateStatus operations
-- FeedbackStore with Zustand - Map-based reactive state with 12 selector hooks
-- FeedbackQueue with priority ordering (error=100, warning=75, success=50, info=25)
-- EventBus with type-safe pub/sub (on, once, off, emit)
-- 877-line type definitions covering 15 feedback types
-- Utility functions: generateId, cn (class merger), positioning
+#### Feedback types
 
-#### Core Components (6)
-- **Toast** - 6 positions, countdown progress bar, pause on hover/focus loss, promise API
-- **Modal** - Focus trap, scroll lock, nested modals, 5 sizes, keyboard navigation
-- **Loading** - 5 spinner variants, overlay with backdrop blur, wrap() API, cancellable
-- **Alert** - 5 variants, dismissible, action buttons, auto-dismiss, custom icons
-- **Progress** - Linear + Circular variants, indeterminate, striped, animated
-- **Confirm** - Promise-based API returning boolean, primary/danger variants
+- **Toast**: six positions; slide, fade, scale, bounce or no animation; a
+  countdown bar that pauses on hover and when the window loses focus;
+  `loading()` with a spinner in every theme and `promise()` that turns the
+  same toast into success/error; light, dark or `auto` theme.
+- **Modal**: five sizes, focus trap and focus return, scroll lock, inside or
+  outside scrolling, nested modals, `initialFocus`/`returnFocus`.
+- **Confirm** and **Prompt**: promise-based dialogs; `confirm.danger()`;
+  prompt validation (`required`, `minLength`, `maxLength`, `pattern`,
+  `validate`), textarea, label and focus options.
+- **Popconfirm**: twelve placements, arrow, offset, outside-click dismissal.
+- **Drawer**: four sides, five sizes or a custom size, optional overlay, page
+  push, focus trap with `initialFocus`/`returnFocus`.
+- **Sheet**: bottom sheet with snap points and drag-to-dismiss; action sheets.
+- **Banner**: page-wide announcements with actions, sticky and centered
+  layouts, `rememberDismiss`, auto-dismiss.
+- **Alert**, **Progress** (linear and circular, striped, animated,
+  indeterminate), **Loading** (five spinners, overlay, blur, cancel,
+  `wrap()`).
+- **Result**: success, error, info, warning, 404, 403 and 500 pages, as a
+  component or as a full-screen overlay through `useResult`.
+- **Connection**: online/offline state, one shared status banner per provider,
+  an action queue that runs when the connection returns.
+- **Skeleton** (text, avatar, card, table; pulse and wave) and **Empty** (eight
+  presets).
 
-#### Extended Components (9)
-- **Banner** - Full-width announcements, localStorage dismiss memory, sticky positioning
-- **Drawer** - 4 positions (left/right/top/bottom), 5 sizes, overlay, ESC close
-- **Popconfirm** - 12 placement options, arrow, offset, popover-based
-- **Skeleton** - Compound component (Text, Avatar, Card, Table), pulse/wave animations
-- **Empty** - 8 preset types (no-data, no-results, no-permission, error, offline, 404, 403, 500)
-- **Result** - 7 status types (success, error, info, warning, 404, 403, 500)
-- **Connection** - Online/offline detection, action queue, ping mechanism
-- **Prompt** - Promise-based input dialog, validation, multiple input types
-- **Sheet** - Bottom sheet with snap points, drag-to-dismiss, action sheet variant
+#### Themes
 
-#### Hooks (18)
-- `useFeedback` - Combined hook for all feedback types
-- `useToast`, `useModal`, `useLoading`, `useAlert`, `useProgress`, `useConfirm`
-- `useBanner`, `useDrawer`, `usePopconfirm`, `useSkeleton`, `useResult`
-- `useConnection`, `usePrompt`, `useSheet`
-- `useFocusTrap`, `useScrollLock`, `useDrag` (utility hooks)
+Six adapters, theme presets built with Tailwind classes. None of them depends
+on the UI library whose look it follows.
 
-#### Themes ("adapters", 6 x 16 components)
-Theme presets built with Tailwind classes; none of them depends on the UI
-library whose look it follows.
-- **Headless** - plain Tailwind look, dark mode
-- **shadcn/ui look** - colors from `--of-*` CSS variables (shadcn names)
-- **Mantine look** - colors from Mantine v7 CSS variables, with defaults
-- **Chakra UI look**, **MUI look**, **Ant Design look**
+- Headless, and the look of shadcn/ui (colors from `--of-*` variables),
+  Mantine (Mantine v7 variables with defaults), Chakra UI, MUI and Ant Design.
+- Every option of every component works in every theme, and every theme has
+  a dark variant.
+- `ToastProgressBar`, `ProgressRing`, `useFocusTrap` and `useEscapeLayer`
+  are exported for custom adapters; overlays built with the hooks join the
+  library's focus and Escape stacks.
+- The adapter contract (`IFeedbackAdapter`) lists only components the
+  library renders. Each theme also exports a toast container and a
+  connection indicator (`MuiToastContainer`, `AntdConnection`, …) for
+  standalone use.
 
-#### Infrastructure
-- FeedbackProvider with React Context and 11 auto-rendered containers
-- `renderPrompts`, `renderAlerts`, … props to turn single containers off
-- Drawer `push` option (moves the page content with the drawer)
-- Portal-based rendering for all overlay components
-- TypeScript strict mode with exactOptionalPropertyTypes
-- 53 Vitest files (1,884 tests), adapters and containers included in coverage
-- 90% coverage threshold on statements, branches, functions and lines
-- Playwright E2E suite (72 tests) that runs every theme in Chromium
-- CI: lint, typecheck, coverage, build, package checks (publint, arethetypeswrong), bundle size, E2E
+#### API and behaviour
 
-#### Project Setup
-- Vite build configuration with multi-entry points for adapters
-- Vitest testing configuration with happy-dom environment
-- ESLint configuration with strict TypeScript rules (no-any enforced)
-- Tailwind CSS configuration with custom animations
+- `useFeedback()` plus one hook per feature; `FeedbackProvider` with
+  `render*` props to turn individual containers off and a deep-merged
+  `config`.
+- One Escape stack for all overlays: Escape closes only the topmost layer.
+- One z-index scale (`Z_INDEX`, exported) used by the built-in components and
+  every theme.
+- Callback rules: the `onClose` of a modal, drawer or sheet runs once on
+  every removal; `onDismiss`
+  runs only on explicit dismissal; confirm, popconfirm and prompt promises
+  always settle.
+- `FeedbackManager.dismiss(id)` and `removeAfter(id, delay)`.
+- `update(id, { duration })` restarts a toast's, alert's or banner's
+  auto-dismiss from the update (`0` keeps it), so a loading toast can turn
+  into one that closes by itself.
+- Accessibility: `useId`-based ids, ARIA roles and live regions (warning and
+  error banners are `alert`, the others `status`), focus traps in every
+  dialog, `prefers-reduced-motion`.
 
 #### Packaging
-- ESM and CommonJS builds, one module per source file, `'use client'` on every module
-- Types for `import` and `require` (`.d.ts` / `.d.cts`), and for old `node10` resolution
-- `omnifeedback/styles.css`: prebuilt stylesheet, no Tailwind needed in the app; its reset only applies inside OmniFeedback elements
-- `omnifeedback/tailwind-preset` for apps that build the classes themselves
-- Only `react` and `react-dom` as peer dependencies
+
+- ESM and CommonJS builds, one module per source file, `'use client'` on
+  every module.
+- Types for `import` and `require` (`.d.ts` / `.d.cts`) and for `node10`
+  resolution.
+- `omnifeedback/styles.css`: a prebuilt stylesheet, so apps need no Tailwind;
+  its reset applies only inside OmniFeedback's elements.
+- `omnifeedback/tailwind-preset` for apps that build the classes themselves.
+- Only `react` and `react-dom` (18 or 19) as peer dependencies.
+
+#### Quality
+
+- Unit and integration tests (Vitest) with a 90% threshold on every coverage
+  metric.
+- Theme parity suites: each option must change every theme's output or
+  behaviour, and every container must pass it on.
+- Playwright tests that run every overlay in every theme in Chromium,
+  including option parity and stacking order.
+- CI: lint, type check, coverage, build, `check:css` (every class used has a
+  rule in the stylesheet), publint and Are The Types Wrong, size budgets,
+  browser tests.
 
 ### Fixed (found while preparing the release)
-- The package's main type declarations were overwritten with the headless adapter's
-- `omnifeedback/styles` pointed at a file that was not built
-- Prompt ignored the adapter and always rendered the built-in dialog
-- Two open focus traps (a confirm over a sheet, nested dialogs) overflowed the call stack
-- The shadcn modal and drawer never closed on an outside click
-- Escape pressed during a modal's enter animation was ignored
-- Progress `info` and banner `announcement` variants rendered unstyled in every theme
-- The Mantine theme had no colors unless Mantine's own CSS was loaded
-- `Result` and `Skeleton` (with its composites) ignored the provider's adapter; they now take the theme's look
-- `Skeleton.Text` and the other parts were undefined in Next.js server components; they are also exported as `SkeletonText`, `SkeletonAvatar`, `SkeletonCard`, `SkeletonTable`
-- Test setup with DOM mocks (matchMedia, ResizeObserver, IntersectionObserver)
+
+#### Packaging
+
+- The main type declarations were overwritten with the headless adapter's.
+- `omnifeedback/styles` pointed at a file that was not built.
+- `Skeleton.Text` and the other parts were undefined in Next.js server
+  components. They are now also exported as `SkeletonText`, `SkeletonAvatar`,
+  `SkeletonCard` and `SkeletonTable`.
+
+#### Themes
+
+- Prompt, Result and Skeleton ignored the provider's adapter.
+- Many visual options were silently ignored by some themes: toast animation,
+  position and countdown bar, loading spinner and blur, circular and striped
+  progress, banner actions, drawer size and push, popconfirm offset, prompt
+  textarea, skeleton colors, and others.
+- Classes that generated no CSS: opacity on CSS-variable and `currentColor`
+  colors, arbitrary `duration-[…]`/`ease-[…]` values, `h-18`, `pb-safe`. The
+  Mantine theme had no colors without Mantine's own CSS.
+- Progress `info` and banner `announcement` variants were unstyled.
+- The Ant Design theme had no dark mode.
+
+#### Behaviour
+
+- Escape closed every open overlay at once, and was ignored during a modal's
+  enter animation.
+- Toasts and the loading overlay appeared under drawers and sheets; a modal
+  opened from a drawer appeared under it.
+- Two open focus traps overflowed the call stack.
+- The shadcn modal and drawer never closed on an outside click.
+- Dialog ids were fixed strings, so two open dialogs shared them.
+- `onDismiss` and `onClose` ran twice, never, or on the wrong events;
+  `rememberDismiss` was stored on auto-dismiss.
+- Confirm, popconfirm and prompt promises could stay pending forever.
+- Reusing an id left the old item's timers running.
+- Progress `onComplete` ran more than once.
+- `useConnection` showed one banner per component and nothing when the page
+  loaded offline.
+- Toast `theme: 'auto'` ignored the page's `dark` class.
+- `config` passed to the provider replaced nested defaults instead of merging.

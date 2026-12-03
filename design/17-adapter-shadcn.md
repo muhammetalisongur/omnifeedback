@@ -1,472 +1,177 @@
-# Design: shadcn/ui Adapter
+# Design: shadcn/ui Theme Adapter
+
+Status: implemented in v0.1.0
 
 ## Overview
-Implement the shadcn/ui adapter using Radix UI primitives with Tailwind CSS styling.
 
-## Goals
-- Integrate with Radix UI Toast and Dialog
-- Match shadcn/ui design language
-- Support dark mode via CSS variables
-- Maintain shadcn component patterns
-- Tree-shakeable adapter
+`shadcnAdapter` is a theme preset that gives every OmniFeedback component the
+look of shadcn/ui: neutral surfaces built from semantic color tokens
+(`background`, `foreground`, `primary`, `muted`, `destructive`, ...), thin
+borders, `rounded-md`/`rounded-lg` corners, a heavy `bg-black/80` dialog
+overlay and the small outline/ghost buttons of the shadcn button variants.
 
-## Dependencies
+What it is not: it does not import, wrap or require shadcn/ui, Radix UI,
+lucide-react or any other library. The components are plain React elements
+styled with Tailwind classes that ship in `omnifeedback/styles.css`. Nothing
+needs to be installed besides `omnifeedback`, `react` and `react-dom`.
 
-```json
-{
-  "peerDependencies": {
-    "@radix-ui/react-toast": "^1.1.0",
-    "@radix-ui/react-dialog": "^1.0.0",
-    "@radix-ui/react-alert-dialog": "^1.0.0",
-    "@radix-ui/react-progress": "^1.0.0"
-  }
+The adapter implements the full `IFeedbackAdapter` contract
+(`src/adapters/types.ts`, described in `22-adapter-headless.md`) and supports
+every option the built-in components support.
+
+## Installation and usage
+
+```tsx
+import type { ReactNode } from 'react';
+import { FeedbackProvider, useToast } from 'omnifeedback';
+import { shadcnAdapter } from 'omnifeedback/adapters/shadcn';
+import 'omnifeedback/styles.css';
+
+export function AppProviders({ children }: { children: ReactNode }) {
+  return <FeedbackProvider adapter={shadcnAdapter}>{children}</FeedbackProvider>;
+}
+
+export function SaveButton() {
+  const toast = useToast();
+  return <button onClick={() => toast.success('Saved')}>Save</button>;
 }
 ```
 
-## Adapter Structure
+Entry point: `omnifeedback/adapters/shadcn` (ESM and CJS, see `package.json`
+`exports`). It exports `shadcnAdapter` and the 16 components (`ShadcnToast`,
+`ShadcnToastContainer`, `ShadcnModal`, `ShadcnLoading`, `ShadcnAlert`,
+`ShadcnProgress`, `ShadcnConfirm`, `ShadcnBanner`, `ShadcnDrawer`,
+`ShadcnPopconfirm`, `ShadcnSkeleton`, `ShadcnResult`, `ShadcnPrompt`,
+`ShadcnSheet`, `ShadcnActionSheet`, `ShadcnConnection`) for building a mixed
+adapter.
 
-```typescript
-// src/adapters/shadcn/index.ts
+## Styling and customisation
 
-import type { IFeedbackAdapter } from '../types';
-import { ShadcnToast } from './Toast';
-import { ShadcnToastContainer } from './ToastContainer';
-import { ShadcnModal } from './Modal';
-import { ShadcnLoading } from './Loading';
-import { ShadcnLoadingOverlay } from './LoadingOverlay';
-import { ShadcnAlert } from './Alert';
-import { ShadcnProgress } from './Progress';
-import { ShadcnConfirm } from './Confirm';
+There are two ways to get the CSS:
 
-export const shadcnAdapter: IFeedbackAdapter = {
-  name: 'shadcn',
-  version: '1.0.0',
-  
-  // Components
-  ToastComponent: ShadcnToast,
-  ToastContainerComponent: ShadcnToastContainer,
-  ModalComponent: ShadcnModal,
-  LoadingComponent: ShadcnLoading,
-  LoadingOverlayComponent: ShadcnLoadingOverlay,
-  AlertComponent: ShadcnAlert,
-  ProgressComponent: ShadcnProgress,
-  ConfirmComponent: ShadcnConfirm,
-  
-  // Theme
-  getThemeStyles: () => ({
-    '--toast-bg': 'hsl(var(--background))',
-    '--toast-fg': 'hsl(var(--foreground))',
-    '--toast-border': 'hsl(var(--border))',
-  }),
-  
-  // Dark mode detection
-  isDarkMode: () => {
-    if (typeof document === 'undefined') return false;
-    return document.documentElement.classList.contains('dark');
-  },
-  
-  // Animation config
-  animations: {
-    enter: 'animate-in slide-in-from-right fade-in',
-    exit: 'animate-out slide-out-to-right fade-out',
-    duration: 200,
-  },
-};
+1. **Shipped stylesheet** (works without Tailwind): `import 'omnifeedback/styles.css'`.
+   It contains every class the six themes use, compiled without Tailwind's
+   preflight, plus a reset scoped to `[data-omnifeedback]`.
+2. **Tailwind v3 preset**: add `omnifeedback/tailwind-preset` to `presets` and
+   `./node_modules/omnifeedback/dist/**/*.js` to `content`. The preset adds the
+   keyframes, z-index scale and stripe helpers. The shadcn theme also needs the
+   shadcn color tokens in the app's Tailwind theme and the `tailwindcss-animate`
+   plugin (for `animate-in`, `zoom-in-95`, `slide-in-from-*`); every shadcn/ui
+   project already has both. Importing `omnifeedback/styles.css` as well is
+   safe.
 
-export default shadcnAdapter;
-```
-
-## Toast Component
-
-```typescript
-// src/adapters/shadcn/Toast.tsx
-
-import React, { memo, forwardRef } from 'react';
-import * as ToastPrimitive from '@radix-ui/react-toast';
-import { cn } from '../../utils/classNames';
-import type { IToastProps } from '../../components/Toast/Toast';
-
-const variantStyles = {
-  default: 'border bg-background text-foreground',
-  success: 'border-green-500 bg-green-50 text-green-900 dark:bg-green-900/20 dark:text-green-100',
-  error: 'border-red-500 bg-red-50 text-red-900 dark:bg-red-900/20 dark:text-red-100',
-  warning: 'border-yellow-500 bg-yellow-50 text-yellow-900 dark:bg-yellow-900/20 dark:text-yellow-100',
-  info: 'border-blue-500 bg-blue-50 text-blue-900 dark:bg-blue-900/20 dark:text-blue-100',
-};
-
-export const ShadcnToast = memo(
-  forwardRef<HTMLLIElement, IToastProps>(function ShadcnToast(props, ref) {
-    const {
-      message,
-      title,
-      variant = 'default',
-      dismissible = true,
-      icon,
-      action,
-      status,
-      onDismiss,
-      className,
-    } = props;
-
-    const isOpen = status !== 'removed' && status !== 'exiting';
-
-    return (
-      <ToastPrimitive.Root
-        ref={ref}
-        open={isOpen}
-        onOpenChange={(open) => !open && onDismiss?.()}
-        className={cn(
-          'group pointer-events-auto relative flex w-full items-center justify-between',
-          'space-x-4 overflow-hidden rounded-md border p-4 pr-6 shadow-lg',
-          'transition-all',
-          'data-[state=open]:animate-in data-[state=closed]:animate-out',
-          'data-[state=closed]:fade-out-80 data-[state=open]:fade-in-0',
-          'data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-right-full',
-          variantStyles[variant],
-          className
-        )}
-      >
-        <div className="flex items-start gap-3">
-          {icon && <span className="flex-shrink-0">{icon}</span>}
-          <div className="grid gap-1">
-            {title && (
-              <ToastPrimitive.Title className="text-sm font-semibold">
-                {title}
-              </ToastPrimitive.Title>
-            )}
-            <ToastPrimitive.Description className="text-sm opacity-90">
-              {message}
-            </ToastPrimitive.Description>
-          </div>
-        </div>
-
-        {action && (
-          <ToastPrimitive.Action
-            altText={action.label}
-            onClick={action.onClick}
-            className={cn(
-              'inline-flex h-8 shrink-0 items-center justify-center rounded-md',
-              'border bg-transparent px-3 text-sm font-medium',
-              'transition-colors hover:bg-secondary focus:outline-none focus:ring-2'
-            )}
-          >
-            {action.label}
-          </ToastPrimitive.Action>
-        )}
-
-        {dismissible && (
-          <ToastPrimitive.Close
-            className={cn(
-              'absolute right-2 top-2 rounded-md p-1',
-              'text-foreground/50 opacity-0 transition-opacity',
-              'hover:text-foreground focus:opacity-100 focus:outline-none',
-              'group-hover:opacity-100'
-            )}
-          >
-            <XIcon className="h-4 w-4" />
-          </ToastPrimitive.Close>
-        )}
-      </ToastPrimitive.Root>
-    );
-  })
-);
-```
-
-## Modal Component
-
-```typescript
-// src/adapters/shadcn/Modal.tsx
-
-import React, { memo, forwardRef } from 'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { cn } from '../../utils/classNames';
-import type { IModalProps } from '../../components/Modal/Modal';
-
-const sizeStyles = {
-  sm: 'max-w-sm',
-  md: 'max-w-md',
-  lg: 'max-w-lg',
-  xl: 'max-w-xl',
-  full: 'max-w-full h-full',
-};
-
-export const ShadcnModal = memo(
-  forwardRef<HTMLDivElement, IModalProps>(function ShadcnModal(props, ref) {
-    const {
-      title,
-      content,
-      size = 'md',
-      closable = true,
-      footer,
-      header,
-      status,
-      onRequestClose,
-      className,
-    } = props;
-
-    const isOpen = status !== 'removed' && status !== 'exiting';
-
-    return (
-      <DialogPrimitive.Root open={isOpen} onOpenChange={(open) => !open && onRequestClose()}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay
-            className={cn(
-              'fixed inset-0 z-50 bg-black/80',
-              'data-[state=open]:animate-in data-[state=closed]:animate-out',
-              'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0'
-            )}
-          />
-          <DialogPrimitive.Content
-            ref={ref}
-            className={cn(
-              'fixed left-[50%] top-[50%] z-50 grid w-full translate-x-[-50%] translate-y-[-50%]',
-              'gap-4 border bg-background p-6 shadow-lg duration-200',
-              'data-[state=open]:animate-in data-[state=closed]:animate-out',
-              'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-              'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-              'data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%]',
-              'data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
-              'sm:rounded-lg',
-              sizeStyles[size],
-              className
-            )}
-          >
-            {header !== undefined ? header : (
-              title && (
-                <DialogPrimitive.Title className="text-lg font-semibold leading-none tracking-tight">
-                  {title}
-                </DialogPrimitive.Title>
-              )
-            )}
-            
-            <div className="text-sm text-muted-foreground">
-              {content}
-            </div>
-
-            {footer && (
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
-                {footer}
-              </div>
-            )}
-
-            {closable && (
-              <DialogPrimitive.Close
-                className={cn(
-                  'absolute right-4 top-4 rounded-sm opacity-70',
-                  'ring-offset-background transition-opacity hover:opacity-100',
-                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-                  'disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground'
-                )}
-              >
-                <XIcon className="h-4 w-4" />
-                <span className="sr-only">Close</span>
-              </DialogPrimitive.Close>
-            )}
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
-    );
-  })
-);
-```
-
-## Progress Component
-
-```typescript
-// src/adapters/shadcn/Progress.tsx
-
-import React, { memo, forwardRef } from 'react';
-import * as ProgressPrimitive from '@radix-ui/react-progress';
-import { cn } from '../../utils/classNames';
-import type { IProgressProps } from '../../components/Progress/LinearProgress';
-
-export const ShadcnProgress = memo(
-  forwardRef<HTMLDivElement, IProgressProps>(function ShadcnProgress(props, ref) {
-    const {
-      value,
-      max = 100,
-      label,
-      showPercentage,
-      indeterminate,
-      className,
-    } = props;
-
-    const percentage = Math.min(Math.max((value / max) * 100, 0), 100);
-
-    return (
-      <div className="w-full">
-        {(label || showPercentage) && (
-          <div className="flex justify-between mb-2 text-sm">
-            {label && <span className="text-muted-foreground">{label}</span>}
-            {showPercentage && !indeterminate && (
-              <span className="text-muted-foreground">{Math.round(percentage)}%</span>
-            )}
-          </div>
-        )}
-        <ProgressPrimitive.Root
-          ref={ref}
-          className={cn(
-            'relative h-2 w-full overflow-hidden rounded-full bg-secondary',
-            className
-          )}
-        >
-          <ProgressPrimitive.Indicator
-            className={cn(
-              'h-full bg-primary transition-all',
-              indeterminate && 'animate-indeterminate'
-            )}
-            style={{ 
-              transform: indeterminate 
-                ? undefined 
-                : `translateX(-${100 - percentage}%)` 
-            }}
-          />
-        </ProgressPrimitive.Root>
-      </div>
-    );
-  })
-);
-```
-
-## Confirm Component
-
-```typescript
-// src/adapters/shadcn/Confirm.tsx
-
-import React, { memo, forwardRef } from 'react';
-import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
-import { cn } from '../../utils/classNames';
-import type { IConfirmProps } from '../../components/Confirm/Confirm';
-
-export const ShadcnConfirm = memo(
-  forwardRef<HTMLDivElement, IConfirmProps>(function ShadcnConfirm(props, ref) {
-    const {
-      message,
-      title,
-      confirmText = 'Confirm',
-      cancelText = 'Cancel',
-      confirmVariant = 'primary',
-      icon,
-      onConfirm,
-      onCancel,
-      status,
-    } = props;
-
-    const isOpen = status !== 'removed' && status !== 'exiting';
-
-    return (
-      <AlertDialogPrimitive.Root open={isOpen}>
-        <AlertDialogPrimitive.Portal>
-          <AlertDialogPrimitive.Overlay
-            className={cn(
-              'fixed inset-0 z-50 bg-black/80',
-              'data-[state=open]:animate-in data-[state=closed]:animate-out',
-              'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0'
-            )}
-          />
-          <AlertDialogPrimitive.Content
-            ref={ref}
-            className={cn(
-              'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%]',
-              'gap-4 border bg-background p-6 shadow-lg duration-200',
-              'data-[state=open]:animate-in data-[state=closed]:animate-out',
-              'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
-              'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-              'sm:rounded-lg'
-            )}
-          >
-            {icon && (
-              <div className="flex justify-center mb-2">
-                {icon}
-              </div>
-            )}
-            
-            <AlertDialogPrimitive.Title className="text-lg font-semibold text-center">
-              {title || 'Are you sure?'}
-            </AlertDialogPrimitive.Title>
-            
-            <AlertDialogPrimitive.Description className="text-sm text-muted-foreground text-center">
-              {message}
-            </AlertDialogPrimitive.Description>
-            
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-center sm:space-x-2">
-              <AlertDialogPrimitive.Cancel
-                onClick={onCancel}
-                className={cn(
-                  'mt-2 sm:mt-0 inline-flex h-10 items-center justify-center rounded-md',
-                  'border border-input bg-background px-4 py-2',
-                  'text-sm font-medium ring-offset-background transition-colors',
-                  'hover:bg-accent hover:text-accent-foreground',
-                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2'
-                )}
-              >
-                {cancelText}
-              </AlertDialogPrimitive.Cancel>
-              
-              <AlertDialogPrimitive.Action
-                onClick={onConfirm}
-                className={cn(
-                  'inline-flex h-10 items-center justify-center rounded-md px-4 py-2',
-                  'text-sm font-medium ring-offset-background transition-colors',
-                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-                  confirmVariant === 'danger'
-                    ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
-                )}
-              >
-                {confirmText}
-              </AlertDialogPrimitive.Action>
-            </div>
-          </AlertDialogPrimitive.Content>
-        </AlertDialogPrimitive.Portal>
-      </AlertDialogPrimitive.Root>
-    );
-  })
-);
-```
-
-## CSS Variables
+**Colors.** In the shipped stylesheet the semantic tokens resolve to
+`hsl(var(--of-<name>) / <alpha>)` (`tailwind.config.js`). Defaults live in
+`src/styles/base.css` under `:where(:root)`, so any value the app sets wins. To
+match an existing shadcn palette, copy its HSL triplets onto the `--of-*`
+names:
 
 ```css
-/* Expected shadcn/ui CSS variables */
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --border: 214.3 31.8% 91.4%;
-  --primary: 222.2 47.4% 11.2%;
-  --primary-foreground: 210 40% 98%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --ring: 222.2 84% 4.9%;
-}
-
-.dark {
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 40% 98%;
-  /* ... */
+  --of-primary: 262.1 83.3% 57.8%;
+  --of-primary-foreground: 210 20% 98%;
 }
 ```
 
-## Implementation Checklist
+Available tokens: `--of-background`, `--of-foreground`, `--of-card(-foreground)`,
+`--of-popover(-foreground)`, `--of-primary(-foreground)`,
+`--of-secondary(-foreground)`, `--of-muted(-foreground)`,
+`--of-accent(-foreground)`, `--of-destructive(-foreground)`, `--of-border`,
+`--of-input`, `--of-ring`. With the Tailwind preset, the classes use the app's
+own `background`, `primary`, ... colors instead.
 
-- [ ] Create `src/adapters/shadcn/Toast.tsx`
-- [ ] Create `src/adapters/shadcn/ToastContainer.tsx`
-- [ ] Create `src/adapters/shadcn/Modal.tsx`
-- [ ] Create `src/adapters/shadcn/Loading.tsx`
-- [ ] Create `src/adapters/shadcn/LoadingOverlay.tsx`
-- [ ] Create `src/adapters/shadcn/Alert.tsx`
-- [ ] Create `src/adapters/shadcn/Progress.tsx`
-- [ ] Create `src/adapters/shadcn/Confirm.tsx`
-- [ ] Create `src/adapters/shadcn/index.ts`
-- [ ] Write integration tests
-- [ ] Test dark mode
-- [ ] Update IMPLEMENTATION.md
+Status colors that shadcn/ui has no token for (success, warning, info) use the
+fixed Tailwind palette (`green-*`, `yellow-*`, `blue-*`); error uses
+`destructive`.
 
-## Notes
+**Dark mode.** `base.css` defines dark token values for a `.dark` ancestor and
+for `prefers-color-scheme: dark` unless the root has `.light`. Palette colors
+use `dark:` classes with the same rule (the stylesheet's `darkMode` variant is
+"inside `.dark`, or OS dark and not inside `.light`").
 
-- Uses Radix UI primitives for accessibility
-- Follows shadcn/ui animation patterns
-- CSS variables must be defined in user's app
-- Tailwind CSS required
+`injectStyles()` is a no-op for this theme: every class and keyframe it uses
+ships in the stylesheet (or comes from the preset and `tailwindcss-animate`).
+
+## Components
+
+| Component | Look |
+|-----------|------|
+| Toast | `rounded-md border p-4 shadow-lg` card. Without `theme`: tinted card in the variant color. `light`: white card, color on border and icon only. `dark`: `zinc-950` card. `colored`: solid fill (`destructive` for errors). Close button appears on hover or focus. Icon only when passed; while `loading`, a `Loader2`-style spinning arc. |
+| ToastContainer | Fixed column, max width 420px on `md` and up. See Limitations. |
+| Modal | shadcn Dialog: `bg-background border p-6 shadow-lg sm:rounded-lg`, zoom/fade enter, close button top right (also without a title), footer right-aligned from `sm`. `scrollBehavior: 'inside'` caps the panel at 90vh. |
+| Loading | Five spinners (`default` arc, `dots`, `bars`, `ring`, `pulse`) in `text-primary`, `text-muted-foreground` or white. Outline cancel button. |
+| Alert | shadcn Alert layout (`rounded-lg border p-4`, icon at top left). Light variants by default; `filled` gives a stronger tint (`destructive/15` for errors). Default outline icon per status, replaced by `icon`, removed by `hideIcon`. |
+| Progress | `rounded-full bg-secondary` track, fill moved with `translateX` as in shadcn. Ring via the shared `ProgressRing`. Striped and animated stripes supported. |
+| Confirm | shadcn AlertDialog: left-aligned on `sm` and up, outline cancel and primary or destructive confirm with a spinner while loading. |
+| Prompt | Dialog with a shadcn Input (`border-input`, `border-destructive` on error); textarea rows, label and required mark supported. |
+| Banner | Solid bars (`destructive` for errors, `bg-primary` for `announcement`, `bg-background border-b` for `default`). |
+| Drawer | shadcn Sheet: `bg-background p-6 shadow-lg`, border on the inner edge, `slide-in-from-*` animation. |
+| Popconfirm | shadcn Popover: `w-72 rounded-md border bg-popover p-4 shadow-md`, rotated-square arrow. |
+| Skeleton | `bg-muted`; `pulse` uses `animate-pulse`, `wave` a shimmer over `--of-background`. |
+| Result | Centered layout, outline status icons, large muted 404/403/500 codes, shadcn buttons. Supports `size` and per-action `loading`, `disabled` and `icon`. |
+| Sheet | Bottom panel `border-t bg-background` with a `bg-muted` handle, at most 90% of the viewport with scrolling content; title accepts any React node. |
+| ActionSheet | Grouped list in `bg-background` with `text-primary` rows, `text-destructive` for destructive items, separate cancel block. |
+| Connection | Bottom-center pill, green online, `destructive` offline. |
+
+## Theme-specific behaviour and defaults
+
+- Dialog overlays (Modal, Confirm, Prompt, Drawer, Sheet, ActionSheet):
+  `bg-black/80`, as in shadcn/ui. A drawer's `overlayOpacity` replaces it with
+  `rgba(0, 0, 0, <opacity>)`; `overlay: false` drops it.
+- Loading overlay: `rgba(0, 0, 0, backdropOpacity)` (hook default 0.5), blurred
+  by `blurAmount` (default `4px`) when `blur` is set.
+- Popconfirm: default `offset` 8px. When the requested side overflows the
+  viewport it flips to the opposite side, then clamps to an 8px margin, and
+  repositions on scroll and resize. Cancels on a pointer-down outside unless
+  `closeOnClickOutside: false`.
+- Toast `showLeftBorder` adds a 4px accent in the variant color; it is off
+  unless set. The countdown bar (`showProgress`) is drawn with the shared
+  `ToastProgressBar` in the variant color, `bg-white/60` on `colored`.
+- Unset visual options are not sent to the theme, so the shadcn defaults apply;
+  options the hooks fill in (Alert `bordered: true`, `filled: false`; Banner
+  `sticky`, `fullWidth`, `centered`: `true`) arrive with those values.
+- Behaviour is the same for every theme because it lives in the containers:
+  toast timer, pause on hover and on focus loss, countdown, toast positioning
+  and stacking, drawer `push`, prompt validation, connection banners.
+
+## Accessibility
+
+- Modal, Drawer, Prompt, Sheet and ActionSheet use `role="dialog"` and
+  `aria-modal="true"`; Confirm and Popconfirm use `role="alertdialog"`.
+- Modal, Drawer, Confirm, Prompt, Sheet and ActionSheet trap focus
+  (`useFocusTrap`) and lock page scroll (`useScrollLock`, off with
+  `preventScroll: false`). Modal and Drawer honour `initialFocus` and `returnFocus`.
+- Escape closes only the topmost open overlay (a shared layer stack), so one
+  key press closes one layer; Modal and Drawer only when `closeOnEscape`.
+- Popconfirm traps focus while open and returns it to the trigger.
+- Title, description and error ids come from `useId`, so several dialogs can
+  be open at once. Sheet is labelled by its title; ActionSheet by its title
+  and description.
+- Banner: `role="alert"` for `warning` and `error`, `role="status"` otherwise.
+- Toast: `role="alert"`, `aria-live` assertive for errors and polite otherwise.
+  Loading: `role="status"`, `aria-busy`, screen-reader text. Progress:
+  `role="progressbar"` with value attributes. Prompt: `aria-invalid` and
+  `aria-describedby` on the input.
+- Animations are reduced under `prefers-reduced-motion` by the stylesheet.
+
+## Testing
+
+- `src/adapters/adapters.test.tsx`: contract and component behaviour, run with
+  `describe.each` over all six themes.
+- `src/adapters/parity.test.tsx` and `src/adapters/resultSheetParity.test.tsx`:
+  every option must change the output or the behaviour.
+- `src/components/containerParity.test.tsx`: containers pass every option to
+  the adapter; toast timing and drawer push with an adapter.
+- `tests/e2e/adapters.spec.ts` and `tests/e2e/parity.spec.ts`: Playwright in
+  Chromium with `?adapter=shadcn` (outside clicks, Escape, real colors, sizes,
+  countdown, blur).
+
+## Limitations
+
+- Confirm and Prompt always cancel on a backdrop click.
+- `ShadcnToastContainer` and `ShadcnConnection` are exported for standalone
+  use but are not part of the adapter contract, and the provider never
+  renders them: OmniFeedback positions and stacks toasts itself, and
+  `useConnection` reports through `ShadcnBanner`. Render them directly when
+  you want a theme-styled toast stack or a connection indicator of your own.
+- Border radius is fixed per component; there is no `--radius` token.

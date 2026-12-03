@@ -1,541 +1,308 @@
-# Design: Result Page System
+# Design: Result Page
+
+Status: implemented in v0.1.0
 
 ## Overview
-Implement a result page component for displaying operation outcomes (success, error, info) with actions. Used after form submissions, payments, or important operations.
 
-## Goals
-- Clear success/error feedback
-- Support for different result types
-- Action buttons for next steps
-- Extra content support
-- Suitable for full pages or sections
-- Work with all UI library adapters
+`Result` shows the outcome of an operation: a payment that went through, a
+form that failed, an HTTP error page. It renders a status icon, a title, an
+optional description, action buttons and optional extra content.
 
-## Result Types
+There are two ways to show a result:
 
-```
-SUCCESS                          ERROR
-┌─────────────────────────┐     ┌─────────────────────────┐
-│                         │     │                         │
-│          ✅             │     │          ❌             │
-│                         │     │                         │
-│    Ödeme Başarılı!      │     │    Ödeme Başarısız      │
-│                         │     │                         │
-│  Siparişiniz #12345     │     │  Kartınız reddedildi.   │
-│   oluşturuldu.          │     │  Farklı bir kart        │
-│                         │     │  deneyin.               │
-│ [Siparişi Gör] [Devam]  │     │                         │
-│                         │     │ [Tekrar Dene] [İptal]   │
-└─────────────────────────┘     └─────────────────────────┘
+- **Declarative:** render the `Result` component inline, where the outcome
+  belongs (a page or a section).
+- **Imperative:** call `useResult()` (or `useFeedback().result`). The hook
+  adds a `result` item to the feedback store, and `ResultContainer`, mounted
+  by `FeedbackProvider`, shows it as a full-screen overlay.
 
-INFO                             WARNING
-┌─────────────────────────┐     ┌─────────────────────────┐
-│                         │     │                         │
-│          ℹ️             │     │          ⚠️             │
-│                         │     │                         │
-│  E-posta Gönderildi     │     │    Dikkat Gerekiyor     │
-│                         │     │                         │
-│  Doğrulama bağlantısı   │     │  Hesabınızda olağan     │
-│  gönderildi.            │     │  dışı aktivite          │
-│                         │     │  tespit edildi.         │
-│    [Anladım]            │     │                         │
-│                         │     │  [Güvenliği İncele]     │
-└─────────────────────────┘     └─────────────────────────┘
-```
+Result follows the provider's theme. Inside a `FeedbackProvider` with an
+`adapter`, `Result` renders the adapter's `ResultComponent`; without a provider
+or without an adapter, it renders its built-in Tailwind markup. It does not
+require a provider.
 
-## Result API
+Use `Empty` (design 12) when there is simply no data; use `Result` when an
+operation has finished.
 
-### Component Interface
+Source files:
+
+| File | Purpose |
+|------|---------|
+| `src/components/Result/Result.tsx` | `Result` component (built-in markup and adapter path) |
+| `src/components/Result/types.ts` | `IResultProps`, `IResultAction`, `ResultSize`, `IResultStatusConfig` |
+| `src/components/Result/icons.tsx` | Status icons and the action spinner |
+| `src/components/Result/ResultContainer.tsx` | `ResultContainer`: overlay renderer for `useResult` items, mounted by `FeedbackProvider` |
+| `src/adapters/shared/ResultActionContent.tsx` | Spinner/icon/label of a theme's action button and its disabled/busy state, shared by the six themes |
+| `src/hooks/useResult.ts` | `useResult` hook |
+| `src/core/types.ts` | `ResultStatus`, `IResultOptions`, `IResultActionOptions` |
+
+## API
+
+All names below are exported from `'omnifeedback'`.
+
+### `Result` props (`IResultProps`)
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `status` | `ResultStatus` | required | `'success' \| 'error' \| 'info' \| 'warning' \| '404' \| '403' \| '500'` |
+| `title` | `string` | required | Main heading. |
+| `description` | `string` | none | Text below the title. |
+| `icon` | `ReactNode` | status icon | Replaces the status icon. |
+| `primaryAction` | `IResultAction` | none | Primary button. |
+| `secondaryAction` | `IResultAction` | none | Secondary button. |
+| `extraActions` | `IResultAction[]` | none | Further actions, rendered as links. |
+| `extra` | `ReactNode` | none | Content below the actions. |
+| `size` | `'sm' \| 'md' \| 'lg'` (`ResultSize`) | `'md'` | Spacing and text size, in the built-in markup and in every theme. |
+| `className` | `string` | none | Extra classes. |
+| `style` | `CSSProperties` | none | Inline style. |
+| `testId` | `string` | none | `data-testid`; parts get `-icon`, `-title`, `-description`, `-actions`, `-primary-action`, `-secondary-action`, `-extra-actions`, `-extra-action-<n>`, `-extra`. |
+
+`Result` forwards a ref to its root `<div>`.
+
+### `IResultAction`
 
 ```typescript
-// src/components/Result/Result.tsx
-
-export interface IResultProps {
-  /** Result status */
-  status: 'success' | 'error' | 'info' | 'warning' | '404' | '403' | '500';
-  /** Title */
-  title: string;
-  /** Description/subtitle */
-  description?: string;
-  /** Custom icon (overrides status icon) */
-  icon?: React.ReactNode;
-  /** Primary action */
-  primaryAction?: IResultAction;
-  /** Secondary action */
-  secondaryAction?: IResultAction;
-  /** Additional actions */
-  extraActions?: IResultAction[];
-  /** Extra content below actions */
-  extra?: React.ReactNode;
-  /** Size variant */
-  size?: 'sm' | 'md' | 'lg';
-  /** Custom className */
-  className?: string;
-}
-
-export interface IResultAction {
-  /** Button label */
+interface IResultAction {
   label: string;
-  /** Click handler */
   onClick: () => void;
-  /** Loading state */
+  /** Shows a spinner instead of the icon and disables the button */
   loading?: boolean;
-  /** Disabled state */
   disabled?: boolean;
-  /** Icon */
-  icon?: React.ReactNode;
+  /** Rendered before the label */
+  icon?: ReactNode;
 }
 ```
 
-### useResult Hook Interface
+### `useResult` (`IUseResultReturn`)
 
-```typescript
-// src/hooks/useResult.ts
+Also available as `useFeedback().result`. Must be called inside a
+`FeedbackProvider`; it throws otherwise.
 
-export interface IUseResultReturn {
-  /** Show success result */
-  success: (options: IResultShowOptions) => string;
-  /** Show error result */
-  error: (options: IResultShowOptions) => string;
-  /** Show info result */
-  info: (options: IResultShowOptions) => string;
-  /** Show warning result */
-  warning: (options: IResultShowOptions) => string;
-  /** Show generic result */
-  show: (options: IResultOptions) => string;
-  /** Hide result */
-  hide: (id: string) => void;
-}
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `success` / `error` / `info` / `warning` | `(options: IResultShowOptions) => string` | Adds a `result` item with that status; returns its id. |
+| `show` | `(status: ResultStatus, options: IResultShowOptions) => string` | Adds a `result` item with any status. |
+| `hide` | `(id: string) => void` | Removes one item. |
+| `hideAll` | `() => void` | Removes all `result` items. |
+| `isVisible` | `(id: string) => boolean` | Whether the item is in the store and not removed. |
 
-export interface IResultShowOptions {
-  title: string;
-  description?: string;
-  primaryAction?: IResultAction;
-  secondaryAction?: IResultAction;
-}
-```
+`IResultShowOptions` has `title`, `description`, `icon`, `primaryAction`,
+`secondaryAction`, `extra`, `size`, `onClose` and `id`. It has no
+`extraActions`. `onClose` is called when the user closes the overlay with the
+close button or Escape (see Imperative results).
 
-## Usage Examples
+`FeedbackProvider` takes `renderResults?: boolean` (default `true`); with
+`false` it does not mount `ResultContainer`, so `useResult` items are stored
+but not shown.
 
-```typescript
-import { Result, useFeedback } from 'omnifeedback';
+## Behaviour
 
-// ===== DECLARATIVE (Component) =====
+### Built-in markup (no adapter)
 
-function PaymentSuccess({ orderId }) {
-  return (
-    <Result
-      status="success"
-      title="Ödeme Başarılı!"
-      description={`Siparişiniz #${orderId} başarıyla oluşturuldu.`}
-      primaryAction={{
-        label: 'Siparişi Görüntüle',
-        onClick: () => navigate(`/orders/${orderId}`),
-      }}
-      secondaryAction={{
-        label: 'Alışverişe Devam Et',
-        onClick: () => navigate('/'),
-      }}
-      extra={
-        <div className="mt-4 text-sm text-gray-500">
-          Sipariş detayları e-posta adresinize gönderildi.
-        </div>
-      }
-    />
-  );
-}
+- Layout: a centred column with the icon in a round tinted badge, an `<h1>`
+  title, the description, a row with the primary and secondary buttons, a row
+  of link-style extra actions, then `extra` in a `max-w-md` box.
+- Status colours: green for `success`, red for `error`, `403` and `500`, blue
+  for `info`, yellow for `warning`, grey for `404`. Each has a `dark:` variant.
+- Sizes:
 
-function PaymentError({ error, retry }) {
-  return (
-    <Result
-      status="error"
-      title="Ödeme Başarısız"
-      description={error.message || 'Ödeme işlemi gerçekleştirilemedi.'}
-      primaryAction={{
-        label: 'Tekrar Dene',
-        onClick: retry,
-      }}
-      secondaryAction={{
-        label: 'İptal Et',
-        onClick: () => navigate('/cart'),
-      }}
-    />
-  );
-}
+  | Size | Container | Icon | Title | Description |
+  |------|-----------|------|-------|-------------|
+  | `sm` | `py-8 px-4` | `w-10 h-10` | `text-lg` | `text-sm` |
+  | `md` | `py-12 px-6` | `w-14 h-14` | `text-xl` | `text-base` |
+  | `lg` | `py-16 px-8` | `w-[4.5rem] h-[4.5rem]` | `text-2xl` | `text-lg` |
 
-function EmailSent() {
-  return (
-    <Result
-      status="info"
-      title="E-posta Gönderildi"
-      description="Şifre sıfırlama bağlantısı e-posta adresinize gönderildi."
-      primaryAction={{
-        label: 'Giriş Sayfasına Dön',
-        onClick: () => navigate('/login'),
-      }}
-    />
-  );
-}
+- An action with `loading: true` shows a spinner in place of its icon and is
+  disabled. When `disabled` is set explicitly it decides the disabled state,
+  so `{ loading: true, disabled: false }` shows the spinner on a clickable
+  button.
+- The root carries `data-result-status` and `data-omnifeedback`.
 
-// ===== HTTP ERROR PAGES =====
+### With an adapter
 
-function NotFoundPage() {
-  return (
-    <Result
-      status="404"
-      title="Sayfa Bulunamadı"
-      description="Aradığınız sayfa mevcut değil veya taşınmış olabilir."
-      primaryAction={{
-        label: 'Ana Sayfaya Git',
-        onClick: () => navigate('/'),
-      }}
-    />
-  );
-}
+`Result` wraps the adapter's `ResultComponent` in a `display: contents`
+element (which holds the ref and `data-omnifeedback`) and maps its props to
+`IAdapterResultProps`:
 
-function ForbiddenPage() {
-  return (
-    <Result
-      status="403"
-      title="Erişim Engellendi"
-      description="Bu sayfayı görüntüleme yetkiniz bulunmuyor."
-      primaryAction={{
-        label: 'Ana Sayfaya Git',
-        onClick: () => navigate('/'),
-      }}
-      secondaryAction={{
-        label: 'Yetki Talep Et',
-        onClick: requestAccess,
-      }}
-    />
-  );
-}
+| `Result` prop | Adapter prop |
+|---------------|--------------|
+| `status` | `resultStatus` (`status` is always `'visible'`) |
+| `title`, `icon`, `extra`, `size`, `className`, `style`, `testId` | same name |
+| `description` | `subtitle` |
+| `primaryAction` | `actions[]` entry, `variant: 'primary'` |
+| `secondaryAction` | `actions[]` entry, `variant: 'secondary'` |
+| `extraActions` | `actions[]` entries, `variant: 'ghost'` |
+| action `loading`, `disabled`, `icon` | same fields on each `actions[]` entry |
 
-function ServerErrorPage() {
-  return (
-    <Result
-      status="500"
-      title="Sunucu Hatası"
-      description="Bir şeyler yanlış gitti. Lütfen daha sonra tekrar deneyin."
-      primaryAction={{
-        label: 'Yeniden Dene',
-        onClick: () => window.location.reload(),
-      }}
-    />
-  );
-}
+`size` and the `loading`, `disabled` and `icon` fields of each action are
+passed to the theme only when set (`pickDefined`), so every theme supports
+every option of the built-in markup. In `IAdapterResultProps`, `size` is
+`AdapterResultSize` (`'sm' | 'md' | 'lg'`, default `'md'`), and the adapter
+`IResultAction` has optional `loading`, `disabled` and `icon`.
 
-// ===== IMPERATIVE (Hook) =====
+Each theme draws the result in its own look and follows the same rules:
 
-function FormSubmit() {
-  const { result } = useFeedback();
+- `size` changes the container padding and the title size; the root carries
+  `data-result-size`. `md` is the theme's original look.
+- A loading action shows a spinner (`data-result-action-spinner`) in place of
+  its icon, has `aria-busy="true"`, and is disabled unless `disabled` is set
+  explicitly (`disabled ?? loading`, as in the built-in markup).
+- A disabled action has the `disabled` attribute.
+- An action icon is rendered before the label.
+- `ghost` actions (from `extraActions`) get the theme's link style.
 
-  const handleSubmit = async () => {
-    try {
-      await submitForm();
-      result.success({
-        title: 'Form Gönderildi',
-        description: 'Talebiniz başarıyla alındı.',
-        primaryAction: {
-          label: 'Tamam',
-          onClick: () => navigate('/'),
-        },
-      });
-    } catch (error) {
-      result.error({
-        title: 'Gönderim Başarısız',
-        description: error.message,
-        primaryAction: {
-          label: 'Tekrar Dene',
-          onClick: handleSubmit,
-        },
-      });
-    }
-  };
-}
+### Imperative results (`useResult`)
 
-// ===== WITH EXTRA CONTENT =====
+`useResult` methods add a `result` item with the given status and options and
+return its id. `ResultContainer` renders each item that is not removed:
 
-function SubscriptionSuccess() {
-  return (
-    <Result
-      status="success"
-      title="Abonelik Aktif!"
-      description="Pro planına başarıyla geçiş yaptınız."
-      primaryAction={{
-        label: 'Kontrol Paneline Git',
-        onClick: () => navigate('/dashboard'),
-      }}
-      extra={
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-          <h4 className="font-medium mb-2">Yeni Özellikleriniz:</h4>
-          <ul className="list-disc list-inside text-sm text-gray-600">
-            <li>Sınırsız proje</li>
-            <li>Öncelikli destek</li>
-            <li>Gelişmiş analitik</li>
-          </ul>
-        </div>
-      }
-    />
-  );
-}
-```
+- In a portal on `document.body`, as a `fixed inset-0` overlay with a dimmed
+  backdrop and a centred panel (`max-w-lg`, scrolls when taller than the
+  screen).
+- On `Z_INDEX.RESULT` (9600) plus the item's stack index: above modals,
+  drawers, sheets and confirm and prompt dialogs (`Z_INDEX.CONFIRM`, 9500),
+  which often trigger a result, and below loading overlays and toasts.
+- Inside the panel it renders the `Result` component, so the theme's
+  `ResultComponent` is used when the provider has an adapter and the built-in
+  markup otherwise. All options pass through (`className`, `style` and
+  `testId` included; the overlay gets `<testId>-overlay`, default
+  `result-<id>`).
+- The panel traps focus and the page scroll is locked while the result is
+  open.
+- A close button (`aria-label="Close"`, `<testId>-close`) and Escape close
+  the result: `onClose` is called, then the item is removed with the usual
+  exit animation. Escape goes through `useEscapeLayer`, the stack shared by
+  every overlay: only the topmost open layer reacts, so with several results
+  only the top one closes, and a modal, drawer or sheet underneath stays
+  open.
+- Clicking a primary or secondary action calls its `onClick` and then closes
+  that result, without calling `onClose` (the action was the user's answer).
 
-## Component Architecture
+`hide(id)` and `hideAll()` remove items; `isVisible(id)` reports whether an
+item is still in the store.
 
-### Result Component
+### Server components
 
-```typescript
-// src/components/Result/Result.tsx
-
-import React, { memo, forwardRef } from 'react';
-import { cn } from '../../utils/classNames';
-import type { IResultProps, IResultAction } from './types';
-
-const statusConfig = {
-  success: {
-    icon: <CheckCircleIcon className="w-16 h-16 text-green-500" />,
-    iconBg: 'bg-green-100',
-  },
-  error: {
-    icon: <XCircleIcon className="w-16 h-16 text-red-500" />,
-    iconBg: 'bg-red-100',
-  },
-  info: {
-    icon: <InformationCircleIcon className="w-16 h-16 text-blue-500" />,
-    iconBg: 'bg-blue-100',
-  },
-  warning: {
-    icon: <ExclamationTriangleIcon className="w-16 h-16 text-yellow-500" />,
-    iconBg: 'bg-yellow-100',
-  },
-  '404': {
-    icon: <FileQuestionIcon className="w-16 h-16 text-gray-500" />,
-    iconBg: 'bg-gray-100',
-  },
-  '403': {
-    icon: <ShieldXIcon className="w-16 h-16 text-red-500" />,
-    iconBg: 'bg-red-100',
-  },
-  '500': {
-    icon: <ServerCrashIcon className="w-16 h-16 text-red-500" />,
-    iconBg: 'bg-red-100',
-  },
-};
-
-const sizeStyles = {
-  sm: {
-    container: 'py-8 px-4',
-    icon: 'w-12 h-12',
-    title: 'text-lg',
-    description: 'text-sm',
-  },
-  md: {
-    container: 'py-12 px-6',
-    icon: 'w-16 h-16',
-    title: 'text-xl',
-    description: 'text-base',
-  },
-  lg: {
-    container: 'py-16 px-8',
-    icon: 'w-20 h-20',
-    title: 'text-2xl',
-    description: 'text-lg',
-  },
-};
-
-export const Result = memo(
-  forwardRef<HTMLDivElement, IResultProps>(function Result(props, ref) {
-    const {
-      status,
-      title,
-      description,
-      icon: customIcon,
-      primaryAction,
-      secondaryAction,
-      extraActions,
-      extra,
-      size = 'md',
-      className,
-      testId,
-    } = props;
-
-    const config = statusConfig[status];
-    const styles = sizeStyles[size];
-    const displayIcon = customIcon ?? config.icon;
-
-    return (
-      <div
-        ref={ref}
-        role="status"
-        data-testid={testId}
-        className={cn(
-          'flex flex-col items-center justify-center text-center',
-          styles.container,
-          className
-        )}
-      >
-        {/* Icon */}
-        <div
-          className={cn(
-            'rounded-full p-4 mb-6',
-            config.iconBg
-          )}
-        >
-          {React.isValidElement(displayIcon)
-            ? React.cloneElement(displayIcon as React.ReactElement, {
-                className: cn(styles.icon, (displayIcon as React.ReactElement).props.className),
-              })
-            : displayIcon}
-        </div>
-
-        {/* Title */}
-        <h1
-          className={cn(
-            'font-bold text-gray-900 dark:text-gray-100 mb-2',
-            styles.title
-          )}
-        >
-          {title}
-        </h1>
-
-        {/* Description */}
-        {description && (
-          <p
-            className={cn(
-              'text-gray-500 dark:text-gray-400 max-w-md mb-8',
-              styles.description
-            )}
-          >
-            {description}
-          </p>
-        )}
-
-        {/* Actions */}
-        {(primaryAction || secondaryAction) && (
-          <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
-            {primaryAction && (
-              <ResultButton action={primaryAction} variant="primary" />
-            )}
-            {secondaryAction && (
-              <ResultButton action={secondaryAction} variant="secondary" />
-            )}
-          </div>
-        )}
-
-        {/* Extra Actions */}
-        {extraActions && extraActions.length > 0 && (
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
-            {extraActions.map((action, index) => (
-              <ResultButton key={index} action={action} variant="link" />
-            ))}
-          </div>
-        )}
-
-        {/* Extra Content */}
-        {extra && <div className="w-full max-w-md">{extra}</div>}
-      </div>
-    );
-  })
-);
-
-Result.displayName = 'Result';
-
-// Action button component
-function ResultButton({
-  action,
-  variant,
-}: {
-  action: IResultAction;
-  variant: 'primary' | 'secondary' | 'link';
-}) {
-  const variantStyles = {
-    primary: 'bg-blue-600 text-white hover:bg-blue-700 px-6 py-2.5',
-    secondary: 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 px-6 py-2.5',
-    link: 'text-blue-600 dark:text-blue-400 hover:underline',
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={action.onClick}
-      disabled={action.disabled || action.loading}
-      className={cn(
-        'inline-flex items-center gap-2 rounded-lg font-medium transition-colors',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
-        variantStyles[variant]
-      )}
-    >
-      {action.loading ? (
-        <LoadingSpinner className="w-4 h-4" />
-      ) : (
-        action.icon
-      )}
-      {action.label}
-    </button>
-  );
-}
-```
+The built module starts with `'use client'`. `Result` reads the provider
+context through `useAdapter`, so it renders on the client side of the
+boundary. Action handlers are functions and must come from a client component.
 
 ## Accessibility
 
-```typescript
-role="status"
-aria-live="polite"
+- Built-in markup: `role="alert"` for `error` and `500`, `role="status"` for
+  every other status, both with `aria-live="polite"`.
+- The title is an `<h1>`, since Result is usually the main content of a page.
+  When it is used inside a section, keep the page's heading order in mind.
+- The built-in status icons have `aria-hidden="true"`. A custom `icon` is
+  rendered as given.
+- Actions are native `<button type="button">` elements; disabled actions use
+  the `disabled` attribute.
+- Under an adapter, roles and markup come from the theme's `ResultComponent`.
+- The `useResult` overlay panel is a `role="dialog"` with `aria-modal="true"`
+  and `aria-label` set to the title; focus is trapped inside it and returns
+  to the previous element when it closes.
 
-// For error results:
-role="alert"
+## Testing
+
+- `src/components/Result/Result.test.tsx`: all seven statuses, content,
+  actions (including loading and disabled), extra content, sizes, ARIA roles,
+  `className` and `style`.
+- `src/components/standaloneAdapter.test.tsx`: `Result` inside a provider with
+  an adapter renders the adapter component with the mapped props.
+- `src/adapters/adapters.test.tsx`: every theme's `ResultComponent` renders
+  each status.
+- `src/hooks/useResult.test.tsx`: the hook adds, removes and reports `result`
+  items in the store.
+- `src/components/Result/ResultContainer.test.tsx`: with and without an
+  adapter, `useResult().success` renders a fixed overlay in a portal; `hide`,
+  the close button and Escape remove it and call `onClose`; actions fire and
+  close the result; stacked results close top first; options pass through;
+  `renderResults={false}` renders nothing.
+  A result opened over a modal or a sheet closes alone on Escape (built-in
+  and headless).
+- `src/adapters/resultSheetParity.test.tsx`: for all six themes, `size`
+  changes the output, a loading action is disabled and shows a spinner
+  (clickable with `disabled: false`), a disabled action is disabled, the
+  action icon comes before the label, and `Result` passes these options to
+  the theme.
+
+## Examples
+
+```tsx
+import { Result } from 'omnifeedback';
+
+function PaymentSuccess({ orderId, navigate }: { orderId: string; navigate: (to: string) => void }) {
+  return (
+    <Result
+      status="success"
+      title="Payment successful"
+      description={`Order #${orderId} has been created.`}
+      primaryAction={{ label: 'View order', onClick: () => navigate(`/orders/${orderId}`) }}
+      secondaryAction={{ label: 'Continue shopping', onClick: () => navigate('/') }}
+      extra={<p className="text-sm text-gray-500">A receipt was sent to your e-mail address.</p>}
+    />
+  );
+}
+
+function PaymentFailed({ retry, isRetrying }: { retry: () => void; isRetrying: boolean }) {
+  return (
+    <Result
+      status="error"
+      title="Payment failed"
+      description="Your card was declined. Try another card."
+      primaryAction={{ label: 'Try again', onClick: retry, loading: isRetrying }}
+    />
+  );
+}
+
+function NotFoundPage({ goHome, openSupport }: { goHome: () => void; openSupport: () => void }) {
+  return (
+    <Result
+      status="404"
+      size="lg"
+      title="Page not found"
+      description="The page you are looking for does not exist or has moved."
+      primaryAction={{ label: 'Go home', onClick: goHome }}
+      extraActions={[{ label: 'Contact support', onClick: openSupport }]}
+    />
+  );
+}
 ```
 
-## Testing Checklist
+Imperative use, inside a `FeedbackProvider`:
 
-```typescript
-describe('Result', () => {
-  it('should render success status', () => {});
-  it('should render error status', () => {});
-  it('should render info status', () => {});
-  it('should render warning status', () => {});
-  it('should render 404 status', () => {});
-  it('should render 403 status', () => {});
-  it('should render 500 status', () => {});
-  it('should render custom icon', () => {});
-  it('should render primary action', () => {});
-  it('should render secondary action', () => {});
-  it('should render extra content', () => {});
-  it('should apply size styles', () => {});
-  it('should show loading state on action', () => {});
-});
+```tsx
+import { useFeedback } from 'omnifeedback';
+
+function SubmitButton({ submit, goHome }: { submit: () => Promise<void>; goHome: () => void }) {
+  const { result } = useFeedback();
+
+  const handleSubmit = async (): Promise<void> => {
+    try {
+      await submit();
+      // Clicking an action closes the result after its onClick runs
+      result.success({
+        title: 'Request received',
+        description: 'We will get back to you within one working day.',
+        primaryAction: { label: 'Done', onClick: goHome },
+        onClose: goHome,
+      });
+    } catch (err) {
+      result.error({
+        title: 'Sending failed',
+        description: err instanceof Error ? err.message : 'Please try again.',
+        primaryAction: { label: 'Try again', onClick: () => void handleSubmit() },
+      });
+    }
+  };
+
+  return <button onClick={() => void handleSubmit()}>Send</button>;
+}
 ```
 
-## Implementation Checklist
+## Limitations
 
-- [ ] Create `src/components/Result/Result.tsx`
-- [ ] Create `src/components/Result/types.ts`
-- [ ] Create `src/components/Result/index.ts`
-- [ ] Create `src/hooks/useResult.ts` (optional)
-- [ ] Add icons for each status
-- [ ] Write unit tests
-- [ ] Verify accessibility
-- [ ] Test with all adapters
-- [ ] Update IMPLEMENTATION.md
-
-## Common Pitfalls
-
-### 1. Missing Actions
-❌ **Don't:** Show result without next step
-✅ **Do:** Always provide at least one action
-
-### 2. Vague Messages
-❌ **Don't:** "Error occurred"
-✅ **Do:** "Payment failed. Your card was declined."
-
-### 3. No Error Details
-❌ **Don't:** Hide error information
-✅ **Do:** Show helpful error details in description
-
-## Notes
-
-- Result is primarily used for full-page outcomes
-- Can be used in modals for smaller flows
-- Consider using Empty for "no data" scenarios
-- Result is for "operation completed" scenarios
+- Titles and descriptions are plain strings in `IResultProps`; use `extra` for
+  rich content.
+- `IResultShowOptions` (the hook) has no `extraActions`; use the component for
+  link-style extra actions.
