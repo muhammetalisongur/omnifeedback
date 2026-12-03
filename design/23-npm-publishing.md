@@ -1,6 +1,6 @@
 # Design: Package and Release
 
-Status: implemented; v0.1.0 released on 2026-12-03
+Status: implemented; v0.2.0 released on 2026-12-03
 
 ## Overview
 
@@ -13,7 +13,9 @@ Releases are meant to be published by the GitHub Actions workflow
 authenticates it through trusted publishing (GitHub's OIDC token, no stored
 secret); the `NPM_TOKEN` repository secret is only a fallback.
 
-The current version in `package.json` is `0.1.0`, released on 2026-12-03.
+The current version in `package.json` is `0.2.0`, released on 2026-12-03 (0.1.0 the
+same day). The package root exports it as `VERSION`, read from `package.json` at build
+time, so it cannot drift from the published version.
 
 ## Package layout
 
@@ -182,13 +184,13 @@ E2E suite; it runs in CI on `main`, so tag only a commit whose CI run passed.
 ### Steps for a maintainer
 
 1. Make sure CI is green on `main`.
-2. In `CHANGELOG.md`, give the release section its version and date
-   (for the first release, replace `Unreleased` in `## [0.1.0] - Unreleased`).
-3. Bump the version: `pnpm version <patch|minor|major>`, or for the first
-   release with the version already at `0.1.0`, commit the changelog and
-   push the tag by hand (`git tag v0.1.0 && git push origin v0.1.0`). The `version` script stages `CHANGELOG.md` so it is part
-   of the version commit, and `postversion` runs `git push && git push
-   --tags`.
+2. On a branch, set `version` in `package.json`, and in `CHANGELOG.md` add a
+   `## [x.y.z] - <date>` heading under `## [Unreleased]` and the compare links at the
+   bottom. Open a pull request and merge it once CI is green.
+3. Tag the merge commit on `main` and push the tag
+   (`git tag vx.y.z && git push origin vx.y.z`). (`pnpm version <patch|minor|major>`
+   also works where pushing to `main` directly is allowed: the `version` script stages
+   `CHANGELOG.md` and `postversion` pushes the commit and the tag.)
 4. The pushed tag starts the release workflow. Check the run, the package
    page on npmjs.com and the GitHub Release.
 5. Install the published version in a clean project and import the main

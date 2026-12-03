@@ -1,10 +1,9 @@
 # OmniFeedback Implementation Status
 
-OmniFeedback 0.1.0 provides fifteen feedback types behind one hook API, rendered by the
+OmniFeedback 0.2.0 provides fifteen feedback types behind one hook API, rendered by the
 built-in components or by one of six Tailwind themes (`headless`, `shadcn`, `mantine`,
 `chakra`, `mui`, `antd`). The themes imitate the look of those UI libraries; they do not
-depend on them. The package is configured for release; 0.1.0 is not yet published (see
-`design/23-npm-publishing.md`).
+depend on them. 0.2.0 is published on npm (see `design/23-npm-publishing.md`).
 
 "All six" in the Themes column means each theme implements the component and the parity
 suites (`src/components/containerParity.test.tsx`, `src/adapters/parity.test.tsx`,
@@ -54,7 +53,7 @@ request to `main`:
 - `pnpm check:package` - publint and are-the-types-wrong
 - `pnpm test:e2e` - Playwright (Chromium)
 
-Test totals: 87 Vitest files (82 co-located in src, 5 under tests/) with 2,876 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
+Test totals: 88 Vitest files (83 co-located in src, 5 under tests/) with 2,878 tests; 6 Playwright specs with 135 browser tests; coverage 96.4% statements, 93.3% branches, 94.4% functions, 97.1% lines (Vitest 5 v8 coverage).
 
 ## Known Limitations
 

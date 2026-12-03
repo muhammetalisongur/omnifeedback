@@ -3,6 +3,8 @@
  * Provides modal/dialog feedback functionality
  */
 
+import { VERSION } from '../../version';
+
 // Modal component
 export { Modal } from './Modal';
 export type { IModalProps } from './Modal';
@@ -11,5 +13,8 @@ export type { IModalProps } from './Modal';
 export { ModalContainer } from './ModalContainer';
 export type { IModalContainerProps } from './ModalContainer';
 
-// Version
-export const MODAL_VERSION = '0.1.0';
+/**
+ * Package version
+ * @deprecated Use `VERSION`; this alias will be removed in 1.0.
+ */
+export const MODAL_VERSION: string = VERSION;

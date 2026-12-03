@@ -19,8 +19,8 @@ calls it internally). Each instance tracks the state and runs its own
 callbacks and queue, but the automatic offline and online banners are shared
 per provider: one connection change shows one banner.
 
-`src/components/Connection/index.ts` only exports a `CONNECTION_VERSION`
-constant. The adapter contract has no connection component: the offline and
+`src/components/Connection/index.ts` only exports the deprecated
+`CONNECTION_VERSION` constant (equal to `VERSION`). The adapter contract has no connection component: the offline and
 online notices are banners, drawn by the theme's `BannerComponent`. Each
 theme still exports a standalone connection indicator (`HeadlessConnection`,
 `MuiConnection`, …, props `IAdapterConnectionProps`) that an app can render
