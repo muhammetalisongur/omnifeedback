@@ -1,9 +1,10 @@
 # OmniFeedback Implementation Status
 
-OmniFeedback 0.2.1 provides fifteen feedback types behind one hook API, rendered by the
+OmniFeedback provides fifteen feedback types behind one hook API, rendered by the
 built-in components or by one of six Tailwind themes (`headless`, `shadcn`, `mantine`,
 `chakra`, `mui`, `antd`). The themes imitate the look of those UI libraries; they do not
-depend on them. 0.2.1 is published on npm (see `design/23-npm-publishing.md`).
+depend on them. It is published on npm as `omnifeedback`; versions and changes are in
+`CHANGELOG.md`, the release process in `design/23-npm-publishing.md`.
 
 "All six" in the Themes column means each theme implements the component and the parity
 suites (`src/components/containerParity.test.tsx`, `src/adapters/parity.test.tsx`,

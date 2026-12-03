@@ -1,12 +1,12 @@
 # Design: Project Setup
 
-Status: implemented in v0.1.0
+Status: implemented (since v0.1.0)
 
 ## Overview
 
 OmniFeedback is a React library published as a single npm package, `omnifeedback`. It is
 written in TypeScript (strict mode), built with Vite 8 in library mode, tested with Vitest 5
-and Playwright, and styled with Tailwind CSS v3.
+and Playwright, and styled with Tailwind CSS v4.
 
 The repository is a pnpm workspace with two packages:
 

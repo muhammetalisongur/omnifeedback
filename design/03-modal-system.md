@@ -1,6 +1,6 @@
 # Design: Modal System
 
-Status: implemented in v0.1.0
+Status: implemented (since v0.1.0)
 
 ## Overview
 
@@ -206,7 +206,7 @@ The container returns `null` when there are no modals or when `document` is unde
 ## Examples
 
 ```tsx
-import { useModal } from 'omnifeedback';
+import { useModal, VERSION } from 'omnifeedback';
 
 declare function deleteItem(): Promise<void>;
 declare function ProfileForm(props: { onDone: () => void }): JSX.Element;
@@ -217,7 +217,7 @@ function ModalExamples() {
   const openSimple = (): void => {
     modal.open({
       title: 'About',
-      content: <p>Version 0.1.0</p>,
+      content: <p>Version {VERSION}</p>,
       centered: true,
     });
   };

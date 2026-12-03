@@ -7,5 +7,5 @@
 
 import { version } from '../package.json';
 
-/** The OmniFeedback package version, for example `'0.2.0'` */
+/** The OmniFeedback package version (the `version` field of package.json) */
 export const VERSION: string = version;

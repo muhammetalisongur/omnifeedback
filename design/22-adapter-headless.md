@@ -1,6 +1,6 @@
 # Design: Headless Theme Adapter and the Adapter Contract
 
-Status: implemented in v0.1.0
+Status: implemented (since v0.1.0)
 
 This document covers two things: the neutral `headlessAdapter` theme, and how
 to write a custom adapter against the `IFeedbackAdapter` contract that all six

@@ -1,6 +1,6 @@
 # Design: Package and Release
 
-Status: implemented; v0.2.1 released on 2026-12-03
+Status: implemented
 
 ## Overview
 
@@ -11,12 +11,13 @@ point per theme, a precompiled stylesheet and a Tailwind CSS v4 theme.
 Releases are meant to be published by the GitHub Actions workflow
 `.github/workflows/release.yml`, which runs when a `v*` tag is pushed. npm
 authenticates it through trusted publishing (GitHub's OIDC token, no stored
-secret). 0.1.0 and 0.2.0 were published with an npm token; 0.2.1 is the first
-release through trusted publishing, and the token was then removed.
+secret). 0.1.0 and 0.2.0 were published with an npm token; every release since
+0.2.1 goes through trusted publishing, and the token was removed.
 
-The current version in `package.json` is `0.2.1`, released on 2026-12-03 (0.1.0 and
-0.2.0 the same day). The package root exports it as `VERSION`, read from `package.json` at build
-time, so it cannot drift from the published version.
+The version lives only in `package.json`; `CHANGELOG.md` and the GitHub Releases list
+every release, and the README badge shows the latest one on npm. The package root
+exports the version as `VERSION`, read from `package.json` at build time, so it cannot
+drift from the published version.
 
 ## Package layout
 

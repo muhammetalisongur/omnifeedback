@@ -1,6 +1,6 @@
 # Design: shadcn/ui Theme Adapter
 
-Status: implemented in v0.1.0
+Status: implemented (since v0.1.0)
 
 ## Overview
 
