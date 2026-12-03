@@ -144,8 +144,9 @@ and `pnpm install --frozen-lockfile`.
 |-----|-------|-------|
 | Lint | | `pnpm lint` |
 | Type Check | | `pnpm typecheck` |
+| Test (React 18) | | installs React 18 and its types over the lockfile, `pnpm typecheck`, `pnpm test:run` |
 | Test | | `pnpm test:coverage`; uploads `coverage/coverage-final.json` to Codecov with `CODECOV_TOKEN` (a Codecov failure does not fail the job) |
-| Build | Lint, Type Check, Test | `pnpm build`, `pnpm check:css`, `pnpm check:package`, uploads `dist` as an artifact |
+| Build | Lint, Type Check, Test, Test (React 18) | `pnpm build`, `pnpm check:css`, `pnpm check:package`, uploads `dist` as an artifact |
 | Bundle Size | Build | downloads `dist`, `npx size-limit` |
 | E2E (Playwright) | | installs Chromium, `pnpm test:e2e`; uploads `playwright-report` on failure (kept 7 days) |
 

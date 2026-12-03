@@ -3,7 +3,7 @@
  * Tailwind toast styled after the Ant Design notification
  */
 
-import { memo, forwardRef, useState, useEffect, useCallback } from 'react';
+import { memo, forwardRef, useState, useEffect, useCallback, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { ToastProgressBar } from '../shared';
 import type { ToastAnimation, ToastPosition } from '../../core/types';

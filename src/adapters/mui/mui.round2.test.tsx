@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, type JSX } from 'react';
 import { MuiConfirm } from './MuiConfirm';
 import { MuiPrompt } from './MuiPrompt';
 import { MuiDrawer } from './MuiDrawer';

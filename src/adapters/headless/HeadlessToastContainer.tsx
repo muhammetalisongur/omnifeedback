@@ -3,7 +3,7 @@
  * Pure Tailwind CSS implementation with card-deck stacking
  */
 
-import { memo, useState, useRef, Children, isValidElement } from 'react';
+import { memo, useState, useRef, Children, isValidElement, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { TOAST_DEFAULTS } from '../../utils/constants';
 import type { IAdapterToastContainerProps } from '../types';

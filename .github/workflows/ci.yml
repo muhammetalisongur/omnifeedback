@@ -52,10 +52,27 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
+  # The repository develops on React 19; react >=18 is a peer, so the types
+  # and the unit tests must also pass on React 18
+  test-react-18:
+    name: Test (React 18)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm add -D -w react@^18 react-dom@^18 @types/react@^18 @types/react-dom@^18
+      - run: pnpm typecheck
+      - run: pnpm test:run
+
   build:
     name: Build
     runs-on: ubuntu-latest
-    needs: [lint, typecheck, test]
+    needs: [lint, typecheck, test, test-react-18]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

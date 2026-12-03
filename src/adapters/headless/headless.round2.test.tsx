@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { createRef, useRef, useState, type ReactElement } from 'react';
+import { createRef, useRef, useState, type ReactElement, type JSX } from 'react';
 import { headlessAdapter } from './index';
 import type { IAdapterConfirmProps, IAdapterPromptProps, IAdapterPopconfirmProps } from '../types';
 

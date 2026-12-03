@@ -5,7 +5,7 @@
  * fill stroke. Indeterminate rings spin a fixed arc.
  */
 
-import { memo } from 'react';
+import { memo, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 
 export interface IProgressRingProps {

@@ -3,7 +3,7 @@
  * Pure Tailwind CSS implementation with multiple spinner types
  */
 
-import { memo, forwardRef } from 'react';
+import { memo, forwardRef, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterLoadingProps, SpinnerType } from '../types';
 

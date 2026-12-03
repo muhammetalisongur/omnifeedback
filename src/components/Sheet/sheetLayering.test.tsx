@@ -6,7 +6,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ReactNode, JSX } from 'react';
 import { headlessAdapter } from '../../adapters/headless';
 import { shadcnAdapter } from '../../adapters/shadcn';
 import { mantineAdapter } from '../../adapters/mantine';

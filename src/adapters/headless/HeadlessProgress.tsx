@@ -3,7 +3,7 @@
  * Pure Tailwind CSS implementation with indeterminate mode support
  */
 
-import { memo, forwardRef } from 'react';
+import { memo, forwardRef, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { ProgressRing } from '../shared';
 import type { IAdapterProgressProps } from '../types';

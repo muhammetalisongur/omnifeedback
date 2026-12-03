@@ -2,7 +2,7 @@
  * ShadcnToastContainer - Container for positioning toasts with shadcn styling
  */
 
-import { memo } from 'react';
+import { memo, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterToastContainerProps } from '../types';
 

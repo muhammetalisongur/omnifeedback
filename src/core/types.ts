@@ -422,7 +422,7 @@ export type PopconfirmPlacement =
  */
 export interface IPopconfirmOptions extends IBaseFeedbackOptions {
   /** Target element to attach to */
-  target: HTMLElement | React.RefObject<HTMLElement>;
+  target: HTMLElement | React.RefObject<HTMLElement | null>;
   /** Confirmation message */
   message: string;
   /** Title (optional) */

@@ -8,7 +8,7 @@
  * fixed positioning, a focus trap, scroll lock, a close button and Escape.
  */
 
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useRef, type JSX } from 'react';
 import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useFeedbackContext } from '../../providers/FeedbackContext';

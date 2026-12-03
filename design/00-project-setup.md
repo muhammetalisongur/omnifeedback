@@ -190,6 +190,8 @@ and the Playwright suite contains `tests/e2e/accessibility.spec.ts`.
 
 ## Testing
 
+- **React versions**: the repository develops and tests on React 19; the CI job
+  `Test (React 18)` repeats the type check and the unit tests on React 18.
 - **Vitest** (`vitest.config.ts`): `happy-dom` environment, globals enabled, setup file
   `tests/setup.ts`, includes `src/**/*.test.{ts,tsx}` and `tests/**/*.test.{ts,tsx}`.
   Coverage uses the v8 provider with a 90% threshold for statements, branches, functions

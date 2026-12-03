@@ -3,7 +3,7 @@
  * Pure Tailwind CSS implementation with snap points and drag support
  */
 
-import { memo, forwardRef, useId, useEffect, useRef, useCallback, useState } from 'react';
+import { memo, forwardRef, useId, useEffect, useRef, useCallback, useState, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { useEscapeLayer } from '../../hooks/useEscapeLayer';
 import { useFocusTrap } from '../../hooks/useFocusTrap';

@@ -36,7 +36,7 @@ it into `document.body`.
 
 | Option | Type | Default (set by `usePopconfirm.show`) | Description |
 | --- | --- | --- | --- |
-| `target` | `HTMLElement \| RefObject<HTMLElement>` | required | Element the popover is anchored to |
+| `target` | `HTMLElement \| RefObject<HTMLElement \| null>` | required | Element the popover is anchored to (a `useRef(null)` ref works with React 18 and 19 types) |
 | `message` | `string` | required | Question text |
 | `title` | `string` | - | Bold title above the message |
 | `confirmText` | `string` | `'Yes'` | Confirm button label |
@@ -57,7 +57,7 @@ optional `-start` or `-end` alignment (twelve values).
 interface IUsePopconfirmReturn {
   show: (options: IPopconfirmShowOptions) => Promise<boolean>;
   danger: (
-    target: HTMLElement | RefObject<HTMLElement>,
+    target: HTMLElement | RefObject<HTMLElement | null>,
     message: string,
     options?: Partial<Omit<IPopconfirmShowOptions, 'target' | 'message'>>
   ) => Promise<boolean>;

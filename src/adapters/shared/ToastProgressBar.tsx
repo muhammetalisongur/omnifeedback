@@ -6,7 +6,7 @@
  * their own color class; `color` (a CSS color) overrides it.
  */
 
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import type { IAdapterToastProgress } from '../types';
 
@@ -36,6 +36,9 @@ export const ToastProgressBar = memo(function ToastProgressBar(
       fill: 'forwards',
     });
     animationRef.current = animation;
+    // cancel() rejects `finished` with an AbortError. Browsers mark that
+    // rejection as handled; some environments (happy-dom) do not, so catch it
+    animation.finished.catch(() => undefined);
     return () => {
       animation.cancel();
       animationRef.current = null;

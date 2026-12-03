@@ -6,11 +6,20 @@ import { ProgressRing } from './ProgressRing';
 afterEach(cleanup);
 
 describe('ToastProgressBar', () => {
-  it('animates, pauses and resumes the bar', () => {
+  it('animates, pauses and resumes the bar; cancelling on unmount rejects nothing unhandled', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
     const pause = vi.fn();
     const play = vi.fn();
-    const cancel = vi.fn();
-    const animate = vi.fn(() => ({ pause, play, cancel }) as unknown as Animation);
+    // Like a browser, cancel() rejects `finished` with an AbortError
+    let rejectFinished: (reason: unknown) => void = () => undefined;
+    const finished = new Promise<Animation>((_resolve, reject) => {
+      rejectFinished = reject;
+    });
+    const cancel = vi.fn(() => {
+      rejectFinished(new DOMException('The animation was canceled.', 'AbortError'));
+    });
+    const animate = vi.fn(() => ({ pause, play, cancel, finished }) as unknown as Animation);
     const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate');
     HTMLElement.prototype.animate = animate;
 
@@ -25,6 +34,9 @@ describe('ToastProgressBar', () => {
     expect(play).toHaveBeenCalled();
     unmount();
     expect(cancel).toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(unhandled).not.toHaveBeenCalled();
+    process.off('unhandledRejection', unhandled);
 
     if (original) {
       Object.defineProperty(HTMLElement.prototype, 'animate', original);

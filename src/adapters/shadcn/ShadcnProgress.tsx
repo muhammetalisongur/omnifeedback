@@ -2,7 +2,7 @@
  * ShadcnProgress - shadcn/ui adapter progress component
  */
 
-import { memo, forwardRef } from 'react';
+import { memo, forwardRef, type JSX } from 'react';
 import { cn } from '../../utils/cn';
 import { ProgressRing } from '../shared';
 import type { IAdapterProgressProps, ProgressVariant } from '../types';

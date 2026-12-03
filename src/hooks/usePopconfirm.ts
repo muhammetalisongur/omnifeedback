@@ -21,7 +21,7 @@ export interface IPopconfirmItem extends IFeedbackItem<'popconfirm'> {
  */
 export interface IPopconfirmShowOptions extends Omit<IPopconfirmOptions, 'target' | 'onConfirm' | 'onCancel'> {
   /** Target element to attach to */
-  target: HTMLElement | RefObject<HTMLElement>;
+  target: HTMLElement | RefObject<HTMLElement | null>;
 }
 
 /**
@@ -32,7 +32,7 @@ export interface IUsePopconfirmReturn {
   show: (options: IPopconfirmShowOptions) => Promise<boolean>;
   /** Show danger popconfirm */
   danger: (
-    target: HTMLElement | RefObject<HTMLElement>,
+    target: HTMLElement | RefObject<HTMLElement | null>,
     message: string,
     options?: Partial<Omit<IPopconfirmShowOptions, 'target' | 'message'>>
   ) => Promise<boolean>;
@@ -188,7 +188,7 @@ export function usePopconfirm(): IUsePopconfirmReturn {
    */
   const danger = useCallback(
     (
-      target: HTMLElement | RefObject<HTMLElement>,
+      target: HTMLElement | RefObject<HTMLElement | null>,
       message: string,
       options?: Partial<Omit<IPopconfirmShowOptions, 'target' | 'message'>>
     ): Promise<boolean> => {
