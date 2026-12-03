@@ -8,6 +8,7 @@ import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useAdapter } from '../../hooks/useAdapter';
 import { Prompt } from './Prompt';
+import { AdapterPrompt } from './AdapterPrompt';
 import type { IFeedbackItem } from '../../core/types';
 
 /**
@@ -30,10 +31,7 @@ const Z_INDEX_PROMPT = 10000;
  * ```
  */
 export const PromptContainer = memo(function PromptContainer() {
-  // Adapter prompt requires controlled state (value, onValueChange, error)
-  // which differs from core Prompt's uncontrolled pattern.
-  // Core Prompt component is used regardless of adapter for now.
-  useAdapter();
+  const { adapter } = useAdapter();
 
   // Get all prompt items from store
   const prompts = useFeedbackStore((state) =>
@@ -107,7 +105,17 @@ export const PromptContainer = memo(function PromptContainer() {
       style={{ zIndex: Z_INDEX_PROMPT }}
       data-testid="prompt-container"
     >
-      <Prompt key={latestPrompt.id} {...promptProps} />
+      {adapter ? (
+        <AdapterPrompt
+          key={latestPrompt.id}
+          component={adapter.PromptComponent}
+          options={options}
+          status={latestPrompt.status}
+          testId={promptProps.testId}
+        />
+      ) : (
+        <Prompt key={latestPrompt.id} {...promptProps} />
+      )}
     </div>,
     document.body
   );

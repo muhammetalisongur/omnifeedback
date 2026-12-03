@@ -15,6 +15,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { cn } from '../../utils/cn';
+import { validatePromptValue } from './validation';
 import type { IPromptOptions, FeedbackStatus, PromptInputType } from '../../core/types';
 
 /**
@@ -114,37 +115,8 @@ export const Prompt = memo(
      * Validate input value
      */
     const validateValue = useCallback(
-      (val: string): string | null => {
-        // Required check
-        if (required && !val.trim()) {
-          return 'This field is required';
-        }
-
-        // Min length check
-        if (minLength !== undefined && val.length < minLength) {
-          return `Must be at least ${String(minLength)} characters`;
-        }
-
-        // Max length check
-        if (maxLength !== undefined && val.length > maxLength) {
-          return `Must be at most ${String(maxLength)} characters`;
-        }
-
-        // Pattern check
-        if (pattern && !pattern.test(val)) {
-          return 'Invalid format';
-        }
-
-        // Custom validation
-        if (validate) {
-          const result = validate(val);
-          if (result !== true) {
-            return result;
-          }
-        }
-
-        return null;
-      },
+      (val: string): string | null =>
+        validatePromptValue(val, { required, minLength, maxLength, pattern, validate }),
       [required, minLength, maxLength, pattern, validate]
     );
 

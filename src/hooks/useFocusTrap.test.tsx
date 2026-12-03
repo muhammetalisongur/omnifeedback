@@ -270,4 +270,82 @@ describe('useFocusTrap', () => {
       document.body.removeChild(outsideButton);
     });
   });
+
+  describe('Nested traps', () => {
+    function Trap({ id, children }: { id: string; children: ReactNode }): React.ReactElement {
+      const ref = useRef<HTMLDivElement>(null);
+      useFocusTrap(ref);
+      return (
+        <div ref={ref} data-testid={id}>
+          {children}
+        </div>
+      );
+    }
+
+    it('lets only the newest trap hold focus, without a focus loop', () => {
+      render(
+        <>
+          <Trap id="outer">
+            <button type="button">outer button</button>
+          </Trap>
+          <Trap id="inner">
+            <button type="button">inner button</button>
+          </Trap>
+        </>
+      );
+      vi.runAllTimers();
+
+      // Two traps used to pull focus back and forth until the stack overflowed
+      expect(() => {
+        screen.getByText('outer button').focus();
+      }).not.toThrow();
+      expect(document.activeElement).toBe(screen.getByText('inner button'));
+    });
+
+    it('hands focus control back to the outer trap when the inner one closes', () => {
+      const { rerender } = render(
+        <>
+          <Trap id="outer">
+            <button type="button">outer button</button>
+          </Trap>
+          <Trap id="inner">
+            <button type="button">inner button</button>
+          </Trap>
+        </>
+      );
+      vi.runAllTimers();
+
+      rerender(
+        <>
+          <Trap id="outer">
+            <button type="button">outer button</button>
+          </Trap>
+          <button type="button">outside</button>
+        </>
+      );
+      vi.runAllTimers();
+
+      screen.getByText('outside').focus();
+      expect(document.activeElement).toBe(screen.getByText('outer button'));
+    });
+
+    it('ignores Tab in an outer trap while an inner trap is active', () => {
+      render(
+        <>
+          <Trap id="outer">
+            <button type="button">outer first</button>
+            <button type="button">outer last</button>
+          </Trap>
+          <Trap id="inner">
+            <button type="button">inner button</button>
+          </Trap>
+        </>
+      );
+      vi.runAllTimers();
+
+      const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      screen.getByTestId('outer').dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    });
+  });
 });
