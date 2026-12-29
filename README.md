@@ -177,8 +177,7 @@ which every shadcn/ui project defines; without them, import
 `omnifeedback/styles.css` as well, which is always safe.
 
 **Tailwind v3** projects use `omnifeedback/styles.css`: it is prebuilt and
-does not depend on your Tailwind version. (The `omnifeedback/tailwind-preset`
-for v3 was removed in 0.2.0.)
+does not depend on your Tailwind version.
 
 **Dark mode** follows `prefers-color-scheme`. A `dark` or `light` class on an
 ancestor overrides it. Every theme has a dark variant.
