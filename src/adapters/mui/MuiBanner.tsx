@@ -155,7 +155,7 @@ export const MuiBanner = memo(
 
               <div className={cn('min-w-0', !centered && 'flex-1')}>
                 {title && <p className="font-medium text-sm">{title}</p>}
-                <p className="text-sm opacity-90 truncate">{message}</p>
+                <p className="text-sm opacity-90 break-words">{message}</p>
               </div>
             </div>
 

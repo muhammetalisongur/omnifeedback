@@ -31,8 +31,6 @@ export function ThemeToggle(): React.ReactElement {
     } else {
       root.classList.remove('dark');
     }
-    // Persist user preference
-    localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
   }, [isDark]);
 
   // Listen for browser preference changes (when no stored preference)
@@ -53,7 +51,11 @@ export function ThemeToggle(): React.ReactElement {
 
   return (
     <button
-      onClick={() => setIsDark(!isDark)}
+      onClick={() => {
+        // Kept only when chosen here; otherwise the page follows the system
+        localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'light' : 'dark');
+        setIsDark(!isDark);
+      }}
       className="p-2 rounded-md hover:bg-muted transition-colors"
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
     >

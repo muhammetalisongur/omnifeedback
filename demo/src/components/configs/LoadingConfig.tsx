@@ -8,17 +8,18 @@ export function LoadingConfig(): React.ReactElement {
   const loading = useLoading();
 
   const handleTrigger = async (): Promise<void> => {
-    addResult('Loading: Started...');
+    addResult('Loading: shown');
     const id = loading.show({
       message: loadingConfig.message,
-      overlay: loadingConfig.type === 'overlay',
+      spinner: loadingConfig.spinner,
+      overlay: true,
     });
 
     // Simulate work
     await new Promise((r) => setTimeout(r, 2000));
 
     loading.hide(id);
-    addResult('Loading: Dismissed');
+    addResult('Loading: hidden after 2 seconds');
   };
 
   return (
@@ -29,16 +30,18 @@ export function LoadingConfig(): React.ReactElement {
         onChange={(v) => updateLoadingConfig({ message: v })}
       />
       <SelectField
-        label="Type"
-        value={loadingConfig.type}
+        label="Spinner"
+        value={loadingConfig.spinner}
         options={[
-          { value: 'spinner', label: 'Spinner' },
-          { value: 'overlay', label: 'Overlay' },
-          { value: 'inline', label: 'Inline' },
+          { value: 'default', label: 'Default' },
+          { value: 'dots', label: 'Dots' },
+          { value: 'bars', label: 'Bars' },
+          { value: 'ring', label: 'Ring' },
+          { value: 'pulse', label: 'Pulse' },
         ]}
-        onChange={(v) => updateLoadingConfig({ type: v as typeof loadingConfig.type })}
+        onChange={(v) => updateLoadingConfig({ spinner: v as typeof loadingConfig.spinner })}
       />
-      <TriggerButton onClick={handleTrigger}>Trigger Loading (2s)</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Show loading for 2 seconds</TriggerButton>
     </ConfigWrapper>
   );
 }

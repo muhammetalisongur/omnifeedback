@@ -165,7 +165,7 @@ export const MantineBanner = memo(
                 {title && (
                   <p className="font-semibold text-sm font-(--mantine-font-family)">{title}</p>
                 )}
-                <p className="text-sm truncate font-(--mantine-font-family)">{message}</p>
+                <p className="text-sm break-words font-(--mantine-font-family)">{message}</p>
               </div>
             </div>
 

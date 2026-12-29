@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 /**
  * Shared form field components for playground config panels.
@@ -13,10 +13,12 @@ export function InputField({
   value: string;
   onChange: (v: string) => void;
 }): React.ReactElement {
+  const id = useId();
   return (
     <div className="space-y-1">
-      <label className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
       <input
+        id={id}
         className="w-full px-3 py-2 bg-background border rounded-md text-sm"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -36,10 +38,12 @@ export function SelectField({
   options: { value: string; label: string }[];
   onChange: (v: string) => void;
 }): React.ReactElement {
+  const id = useId();
   return (
     <div className="space-y-1">
-      <label className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
       <select
+        id={id}
         className="w-full px-3 py-2 bg-background border rounded-md text-sm"
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -71,12 +75,14 @@ export function RangeField({
   unit?: string;
   onChange: (v: number) => void;
 }): React.ReactElement {
+  const id = useId();
   return (
     <div className="space-y-1">
-      <label className="text-sm font-medium">
+      <label htmlFor={id} className="text-sm font-medium">
         {label}: <span className="text-muted-foreground">{value}{unit}</span>
       </label>
       <input
+        id={id}
         className="w-full"
         type="range"
         min={min}
@@ -121,7 +127,7 @@ export function ConfigWrapper({
 }): React.ReactElement {
   return (
     <div className="p-4 bg-card border rounded-lg">
-      <h3 className="text-sm font-medium mb-4">Configuration</h3>
+      <h2 className="text-sm font-medium mb-4">Options</h2>
       <div className="space-y-4">{children}</div>
     </div>
   );
@@ -139,7 +145,7 @@ export function TriggerButton({
 }): React.ReactElement {
   return (
     <button
-      className="w-full px-4 py-2 bg-primary text-primary-foreground rounded-md font-medium hover:opacity-90"
+      className="sticky bottom-4 w-full px-4 py-2 bg-primary text-primary-foreground rounded-md font-medium hover:brightness-110 transition"
       onClick={onClick}
     >
       {children}

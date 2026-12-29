@@ -1,94 +1,50 @@
-import React from 'react';
-import { DemoSection } from '../components/DemoSection';
-import { Button } from '../components/Button';
+import React, { useState } from 'react';
+import { Result, useToast, type ResultSize, type ResultStatus } from 'omnifeedback';
+import { PlaygroundLayout } from '../components/playground/PlaygroundLayout';
+import { ConfigWrapper, SelectField } from '../components/playground/FormFields';
+import { usePlaygroundStore } from '../stores/playground-store';
+import { getResultCode, getSetupCode } from '../lib/code-templates';
+
+const TEXTS: Record<ResultStatus, { label: string; title: string; description: string }> = {
+  success: { label: 'Success', title: 'Payment received', description: 'The receipt is on its way to your inbox.' },
+  error: { label: 'Error', title: 'Payment failed', description: 'Your card was declined. Nothing was charged.' },
+  info: { label: 'Info', title: 'Check your inbox', description: 'Open the link in the mail to finish.' },
+  warning: { label: 'Warning', title: 'Payment pending', description: 'Your bank is still checking it.' },
+  '404': { label: '404', title: 'Page not found', description: 'The address may have changed.' },
+  '403': { label: '403', title: 'No access', description: 'Ask the owner to share this page with you.' },
+  '500': { label: '500', title: 'Server error', description: 'Please try again in a few minutes.' },
+};
+const STATUSES = Object.keys(TEXTS).sort((a, b) => Number(/^\d/.test(a)) - Number(/^\d/.test(b))) as ResultStatus[];
 
 export function ResultPage(): React.ReactElement {
+  const adapterType = usePlaygroundStore((s) => s.adapterType);
+  const toast = useToast();
+  const [status, setStatus] = useState<ResultStatus>('success');
+  const [size, setSize] = useState<ResultSize>('md');
+  const { title, description } = TEXTS[status];
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Result</h1>
-        <p className="text-muted-foreground">
-          Result pages for operation outcomes. Display success, error, or info states.
-        </p>
-      </div>
-
-      <DemoSection
-        title="Success Result"
-        description="Positive outcome display."
-      >
-        <div className="w-full p-8 border rounded-lg text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
-            <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium mb-2">Payment Successful</h3>
-          <p className="text-muted-foreground text-sm mb-4">
-            Your payment of $99.00 has been processed successfully.
-          </p>
-          <div className="flex gap-2 justify-center">
-            <Button>View Receipt</Button>
-            <Button variant="outline">Back to Home</Button>
-          </div>
-        </div>
-      </DemoSection>
-
-      <DemoSection
-        title="Error Result"
-        description="Negative outcome display."
-      >
-        <div className="w-full p-8 border rounded-lg text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-900 flex items-center justify-center">
-            <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium mb-2">Payment Failed</h3>
-          <p className="text-muted-foreground text-sm mb-4">
-            We couldn't process your payment. Please try again.
-          </p>
-          <div className="flex gap-2 justify-center">
-            <Button variant="destructive">Try Again</Button>
-            <Button variant="outline">Contact Support</Button>
-          </div>
-        </div>
-      </DemoSection>
-
-      <DemoSection
-        title="Info Result"
-        description="Neutral information display."
-      >
-        <div className="w-full p-8 border rounded-lg text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
-            <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium mb-2">Verification Pending</h3>
-          <p className="text-muted-foreground text-sm mb-4">
-            We've sent a verification email to your inbox.
-          </p>
-          <Button variant="secondary">Resend Email</Button>
-        </div>
-      </DemoSection>
-
-      <DemoSection
-        title="Warning Result"
-        description="Cautionary outcome display."
-      >
-        <div className="w-full p-8 border rounded-lg text-center">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-yellow-100 dark:bg-yellow-900 flex items-center justify-center">
-            <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium mb-2">Account Suspended</h3>
-          <p className="text-muted-foreground text-sm mb-4">
-            Your account has been temporarily suspended. Please contact support.
-          </p>
-          <Button>Contact Support</Button>
-        </div>
-      </DemoSection>
-    </div>
+    <PlaygroundLayout
+      title="Result"
+      description="The page after an operation: success, error, 404, 403 and 500."
+      configPanel={
+        <ConfigWrapper>
+          <SelectField label="Status" value={status} options={STATUSES.map((s) => ({ value: s, label: TEXTS[s].label }))} onChange={(v) => setStatus(v as ResultStatus)} />
+          <SelectField label="Size" value={size} options={[{ value: 'sm', label: 'Small' }, { value: 'md', label: 'Medium' }, { value: 'lg', label: 'Large' }]} onChange={(v) => setSize(v as ResultSize)} />
+        </ConfigWrapper>
+      }
+      preview={
+        <Result
+          status={status}
+          size={size}
+          title={title}
+          description={description}
+          primaryAction={{ label: 'Continue', onClick: () => toast.info('You pressed Continue') }}
+          secondaryAction={{ label: 'Back', onClick: () => toast.info('You pressed Back') }}
+        />
+      }
+      usageCode={getResultCode({ status, size, title, description })}
+      setupCode={getSetupCode({ adapter: adapterType })}
+    />
   );
 }

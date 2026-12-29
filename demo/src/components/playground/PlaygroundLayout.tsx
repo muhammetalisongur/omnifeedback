@@ -9,6 +9,8 @@ interface PlaygroundLayoutProps {
   configPanel: React.ReactNode;
   usageCode: string;
   setupCode: string;
+  /** What stays in the page is shown above the code; without it the log is shown below */
+  preview?: React.ReactNode;
 }
 
 /**
@@ -21,6 +23,7 @@ export function PlaygroundLayout({
   configPanel,
   usageCode,
   setupCode,
+  preview,
 }: PlaygroundLayoutProps): React.ReactElement {
   return (
     <div className="space-y-6">
@@ -36,12 +39,17 @@ export function PlaygroundLayout({
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Config Panel */}
-        <div className="space-y-4">{configPanel}</div>
+        <div className="min-w-0 space-y-4">
+          {configPanel}
+        </div>
 
         {/* Right: Code Export + Result Log */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
+          {preview !== undefined && (
+            <div className="min-h-28 p-4 bg-card border rounded-lg" aria-label="Preview" role="region">{preview}</div>
+          )}
           <SimpleCodeExport usageCode={usageCode} setupCode={setupCode} />
-          <ResultLog />
+          {preview === undefined && <ResultLog />}
         </div>
       </div>
     </div>

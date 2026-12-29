@@ -253,6 +253,7 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
         message: mergedOptionsRef.current.onlineMessage ?? 'Connection restored!',
         variant: 'success',
         position: mergedOptionsRef.current.position ?? 'top',
+        centered: true,
         duration: mergedOptionsRef.current.onlineDismissDelay ?? 3000,
         dismissible: true,
       });
@@ -305,6 +306,7 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
         message: mergedOptionsRef.current.offlineMessage ?? 'You are offline.',
         variant: 'warning',
         position: mergedOptionsRef.current.position ?? 'top',
+        centered: true,
         dismissible: false,
         duration: 0, // Don't auto-dismiss
       });
@@ -373,6 +375,7 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
         message: message ?? mergedOptionsRef.current.offlineMessage ?? 'You are offline.',
         variant: 'warning',
         position: mergedOptionsRef.current.position ?? 'top',
+        centered: true,
         dismissible: true,
       });
     },
@@ -388,6 +391,7 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
         message: message ?? mergedOptionsRef.current.onlineMessage ?? 'Connection restored!',
         variant: 'success',
         position: mergedOptionsRef.current.position ?? 'top',
+        centered: true,
         duration: mergedOptionsRef.current.onlineDismissDelay ?? 3000,
         dismissible: true,
       });
@@ -404,6 +408,7 @@ export function useConnection(options?: Partial<IConnectionOptions>): IUseConnec
         message: message ?? mergedOptionsRef.current.reconnectingMessage ?? 'Reconnecting...',
         variant: 'info',
         position: mergedOptionsRef.current.position ?? 'top',
+        centered: true,
         dismissible: false,
       });
     },

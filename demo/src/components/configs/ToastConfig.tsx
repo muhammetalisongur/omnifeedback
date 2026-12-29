@@ -172,7 +172,7 @@ export function ToastConfig(): React.ReactElement {
         </>
       )}
 
-      <TriggerButton onClick={handleTrigger}>Trigger Toast</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Show toast</TriggerButton>
     </ConfigWrapper>
   );
 }

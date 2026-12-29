@@ -1,129 +1,53 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useConnection, useToast } from 'omnifeedback';
-import { DemoSection } from '../components/DemoSection';
+import { PlaygroundLayout } from '../components/playground/PlaygroundLayout';
+import { ConfigWrapper } from '../components/playground/FormFields';
 import { Button } from '../components/Button';
+import { usePlaygroundStore } from '../stores/playground-store';
+import { getConnectionCode, getSetupCode } from '../lib/code-templates';
 
 export function ConnectionPage(): React.ReactElement {
-  const connection = useConnection();
+  const { adapterType, addResult } = usePlaygroundStore();
+  const { isOnline, queueAction, getQueueSize } = useConnection();
   const toast = useToast();
+  // The queue is not React state: draw again after adding to it
+  const [, redraw] = useState(0);
 
-  const handleQueueAction = (): void => {
-    if (connection.isOnline) {
-      toast.success('Action executed immediately');
-    } else {
-      connection.queueAction(async () => {
-        toast.success('Queued action executed!');
-      });
-      toast.info('Action queued for when you reconnect');
+  const save = (): void => {
+    if (isOnline) {
+      toast.success('Saved');
+      addResult('Connection: saved at once');
+      return;
     }
+    queueAction(async () => {
+      toast.success('Saved');
+      addResult('Connection: queued action ran');
+    });
+    redraw((n) => n + 1);
+    addResult('Connection: action queued');
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Connection</h1>
-        <p className="text-muted-foreground">
-          Monitor network connectivity and queue actions for offline scenarios.
-        </p>
-      </div>
-
-      <DemoSection
-        title="Connection Status"
-        description="Real-time network status monitoring."
-      >
-        <div className="flex items-center gap-4">
-          <div
-            className={`w-4 h-4 rounded-full ${
-              connection.isOnline ? 'bg-green-500' : 'bg-red-500'
-            }`}
-          />
-          <span className="font-medium">
-            {connection.isOnline ? 'Online' : 'Offline'}
-          </span>
-        </div>
-      </DemoSection>
-
-      <DemoSection
-        title="Queue Size"
-        description="Number of actions waiting to execute."
-      >
-        <div className="flex items-center gap-4">
-          <span className="text-2xl font-bold">{connection.getQueueSize()}</span>
-          <span className="text-muted-foreground">queued actions</span>
-        </div>
-      </DemoSection>
-
-      <DemoSection
-        title="Queue Actions"
-        description="Queue actions that execute when back online."
-      >
-        <Button onClick={handleQueueAction}>
-          {connection.isOnline ? 'Execute Action' : 'Queue Action'}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => {
-            connection.queueAction(async () => {
-              toast.success('Action 1 executed');
-            });
-            connection.queueAction(async () => {
-              toast.success('Action 2 executed');
-            });
-            toast.info('2 actions queued');
-          }}
-        >
-          Queue Multiple
-        </Button>
-      </DemoSection>
-
-      <DemoSection
-        title="Retry Connection"
-        description="Manually check connection status."
-      >
-        <Button
-          variant="secondary"
-          onClick={() => {
-            const online = navigator.onLine;
-            toast.info(online ? 'Connection restored!' : 'Still offline');
-          }}
-        >
-          Check Connection
-        </Button>
-      </DemoSection>
-
-      <DemoSection
-        title="Usage Pattern"
-        description="Common pattern for offline-aware saving."
-      >
-        <div className="p-4 bg-muted rounded-lg font-mono text-sm overflow-x-auto">
-          <pre>{`const { isOnline, queueAction } = useConnection();
-
-const handleSave = async (data) => {
-  if (isOnline) {
-    await api.save(data);
-    toast.success('Saved!');
-  } else {
-    queueAction(() => api.save(data));
-    toast.info('Will save when online');
-  }
-};`}</pre>
-        </div>
-      </DemoSection>
-
-      <DemoSection
-        title="Simulate Offline"
-        description="Test offline behavior using browser DevTools."
-      >
-        <div className="p-4 border rounded-lg text-sm text-muted-foreground">
-          <p className="mb-2">To test offline behavior:</p>
-          <ol className="list-decimal list-inside space-y-1">
-            <li>Open Chrome DevTools (F12)</li>
-            <li>Go to Network tab</li>
-            <li>Select "Offline" from the throttling dropdown</li>
-            <li>Try the actions above to see queuing behavior</li>
-          </ol>
-        </div>
-      </DemoSection>
-    </div>
+    <PlaygroundLayout
+      title="Connection"
+      description="Says when the network is gone and runs what was queued once it is back."
+      configPanel={
+        <ConfigWrapper>
+          <p className="flex items-center gap-3 font-medium" role="status">
+            <span className={`w-3 h-3 rounded-full ${isOnline ? 'bg-green-500' : 'bg-red-500'}`} aria-hidden="true" />
+            {isOnline ? 'Online' : 'Offline'}, {getQueueSize()} queued
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={!isOnline} onClick={() => window.dispatchEvent(new Event('offline'))}>
+              Go offline for 5 seconds
+            </Button>
+            <Button variant="outline" onClick={save}>Save</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Press Save while offline: it waits and runs when the connection is back.</p>
+        </ConfigWrapper>
+      }
+      usageCode={getConnectionCode()}
+      setupCode={getSetupCode({ adapter: adapterType })}
+    />
   );
 }

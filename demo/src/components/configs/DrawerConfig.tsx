@@ -10,7 +10,7 @@ export function DrawerConfig(): React.ReactElement {
   const handleTrigger = (): void => {
     drawer.open({
       title: drawerConfig.title,
-      content: <div className="p-4">{drawerConfig.content}</div>,
+      content: <p>{drawerConfig.content}</p>,
       position: drawerConfig.position,
       size: drawerConfig.size,
     });
@@ -50,7 +50,7 @@ export function DrawerConfig(): React.ReactElement {
         ]}
         onChange={(v) => updateDrawerConfig({ size: v as typeof drawerConfig.size })}
       />
-      <TriggerButton onClick={handleTrigger}>Open Drawer</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Open drawer</TriggerButton>
     </ConfigWrapper>
   );
 }

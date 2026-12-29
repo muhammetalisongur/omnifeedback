@@ -3,10 +3,11 @@
  * Only shows the most recent prompt (max: 1)
  */
 
-import { memo, useEffect } from 'react';
+import { memo } from 'react';
 import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useAdapter } from '../../hooks/useAdapter';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import { Prompt } from './Prompt';
 import { AdapterPrompt } from './AdapterPrompt';
 import type { IFeedbackItem } from '../../core/types';
@@ -39,17 +40,8 @@ export const PromptContainer = memo(function PromptContainer() {
     )
   ));
 
-  // Lock body scroll when prompt is visible
-  useEffect(() => {
-    if (prompts.length > 0) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-    return undefined;
-  }, [prompts.length]);
+  // Counted together with the lock of the theme's own dialog. Lock body scroll when prompt is visible
+  useScrollLock(prompts.length > 0);
 
   // Don't render if no prompts
   if (prompts.length === 0) {

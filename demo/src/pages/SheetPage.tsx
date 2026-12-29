@@ -1,19 +1,23 @@
 import React from 'react';
 import { useSheet, useToast } from 'omnifeedback';
-import { DemoSection } from '../components/DemoSection';
+import { PlaygroundLayout } from '../components/playground/PlaygroundLayout';
+import { ConfigWrapper } from '../components/playground/FormFields';
 import { Button } from '../components/Button';
+import { usePlaygroundStore } from '../stores/playground-store';
+import { getSetupCode, getSheetCode } from '../lib/code-templates';
 
 export function SheetPage(): React.ReactElement {
   const sheet = useSheet();
   const toast = useToast();
+  const { adapterType, addResult } = usePlaygroundStore();
 
   const showBasicSheet = (): void => {
     sheet.open({
       content: (
         <div className="p-6 space-y-4">
-          <h3 className="text-lg font-semibold">Basic Sheet</h3>
+          <h3 className="text-lg font-semibold">Any content of yours</h3>
           <p className="text-muted-foreground">
-            Sheets slide up from the bottom of the screen, similar to iOS action sheets.
+            Drag it down or press Escape to close.
           </p>
           <Button onClick={() => sheet.closeAll()} className="w-full">
             Close
@@ -30,13 +34,13 @@ export function SheetPage(): React.ReactElement {
       actions: [
         { key: 'copy', label: 'Copy Link', icon: '📋' },
         { key: 'email', label: 'Email', icon: '✉️' },
-        { key: 'twitter', label: 'Twitter', icon: '🐦' },
-        { key: 'facebook', label: 'Facebook', icon: '👤' },
+        { key: 'message', label: 'Message', icon: '💬' },
       ],
     });
 
+    addResult(`Sheet: ${result ?? 'closed without a choice'}`);
     if (result) {
-      toast.success(`Shared via ${result}`);
+      toast.success(`Shared: ${result}`);
     }
   };
 
@@ -50,6 +54,7 @@ export function SheetPage(): React.ReactElement {
       ],
     });
 
+    addResult(`Sheet: ${result ?? 'closed without a choice'}`);
     if (result) {
       toast.info(`Selected: ${result}`);
     }
@@ -63,80 +68,28 @@ export function SheetPage(): React.ReactElement {
       destructive: true,
     });
 
+    addResult(`Sheet: ${confirmed ? 'confirmed' : 'cancelled'}`);
     if (confirmed) {
       toast.success('Item deleted');
     }
   };
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Sheet</h1>
-        <p className="text-muted-foreground">
-          Bottom sheets for mobile-style interactions. Includes action sheets
-          and confirmation sheets.
-        </p>
-      </div>
-
-      <DemoSection
-        title="Basic Sheet"
-        description="Simple bottom sheet with custom content."
-      >
-        <Button onClick={showBasicSheet}>Open Sheet</Button>
-      </DemoSection>
-
-      <DemoSection
-        title="Action Sheet"
-        description="iOS-style action sheet with selectable options."
-      >
-        <Button onClick={showActionSheet}>Share Menu</Button>
-        <Button variant="secondary" onClick={showPhotoSheet}>
-          Photo Options
-        </Button>
-      </DemoSection>
-
-      <DemoSection
-        title="Confirm Sheet"
-        description="Confirmation dialog as a bottom sheet."
-      >
-        <Button variant="destructive" onClick={showConfirmSheet}>
-          Delete with Sheet
-        </Button>
-      </DemoSection>
-
-      <DemoSection
-        title="Custom Content"
-        description="Sheet can contain any content."
-      >
-        <Button
-          variant="outline"
-          onClick={() =>
-            sheet.open({
-              content: (
-                <div className="p-6 space-y-4">
-                  <h3 className="text-lg font-semibold">Select Color</h3>
-                  <div className="flex gap-2">
-                    {['red', 'blue', 'green', 'yellow', 'purple'].map((color) => (
-                      <button
-                        key={color}
-                        onClick={() => {
-                          sheet.closeAll();
-                          toast.success(`Selected ${color}`);
-                        }}
-                        className="w-10 h-10 rounded-full"
-                        style={{ backgroundColor: color }}
-                        aria-label={color}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ),
-            })
-          }
-        >
-          Color Picker
-        </Button>
-      </DemoSection>
-    </div>
+    <PlaygroundLayout
+      title="Sheet"
+      description="A panel from the bottom of the screen: your own content, a list of actions or a question."
+      configPanel={
+        <ConfigWrapper>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={showBasicSheet}>Own content</Button>
+            <Button variant="outline" onClick={() => void showActionSheet()}>Share menu</Button>
+            <Button variant="outline" onClick={() => void showPhotoSheet()}>Photo menu</Button>
+            <Button variant="destructive" onClick={() => void showConfirmSheet()}>Delete</Button>
+          </div>
+        </ConfigWrapper>
+      }
+      usageCode={getSheetCode()}
+      setupCode={getSetupCode({ adapter: adapterType })}
+    />
   );
 }

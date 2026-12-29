@@ -10,7 +10,7 @@ export function PopconfirmPage(): React.ReactElement {
   return (
     <PlaygroundLayout
       title="Popconfirm"
-      description="Lightweight confirmation popover attached to an element. Ideal for inline delete or action confirmations."
+      description="A small question next to the button that was pressed."
       configPanel={<PopconfirmConfig />}
       usageCode={getPopconfirmCode(popconfirmConfig)}
       setupCode={getSetupCode({ adapter: adapterType })}

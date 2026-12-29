@@ -41,7 +41,7 @@ export function PopconfirmConfig(): React.ReactElement {
         value={popconfirmConfig.cancelText}
         onChange={(v) => updatePopconfirmConfig({ cancelText: v })}
       />
-      <TriggerButton onClick={handleTrigger}>Trigger Popconfirm</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Show popconfirm</TriggerButton>
     </ConfigWrapper>
   );
 }

@@ -186,7 +186,7 @@ export const ChakraLoading = memo(
         <SpinnerComponent className={cn(sizeStyles[size], variantStyles[variant])} />
 
         {message && (
-          <span className={cn('chakra-loading-text', textSizeStyles[size], variantStyles[variant])}>{message}</span>
+          <span className={cn('chakra-loading-text', textSizeStyles[size], fullscreen ? 'text-white' : variantStyles[variant])}>{message}</span>
         )}
 
         <span className="sr-only">Loading{message ? `: ${message}` : ''}</span>

@@ -10,7 +10,7 @@ export function DrawerPage(): React.ReactElement {
   return (
     <PlaygroundLayout
       title="Drawer"
-      description="Slide-in panel for navigation, forms, or detailed views. Position from any edge with customizable size."
+      description="A panel from any edge of the screen."
       configPanel={<DrawerConfig />}
       usageCode={getDrawerCode(drawerConfig)}
       setupCode={getSetupCode({ adapter: adapterType })}

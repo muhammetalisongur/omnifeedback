@@ -159,6 +159,8 @@ export const LoadingOverlay = memo(
             size={size}
             variant={variant}
             status={status}
+            // The message stands on the dark backdrop, whatever the variant
+            className="[&>span]:text-white"
           />
 
           {/* Cancel Button */}

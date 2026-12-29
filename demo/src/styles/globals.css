@@ -1,3 +1,5 @@
+/* Mantine's own styles come before the utilities, so its theme leaves this page as it is */
+@layer theme, base, mantine, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
 /* The library's Tailwind v4 theme, as an app would import omnifeedback/theme.css */
@@ -36,6 +38,10 @@
 }
 
 @layer base {
+  *, *::before, *::after {
+    border-color: hsl(var(--border));
+  }
+
   :root {
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
@@ -48,10 +54,10 @@
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 215.4 16.3% 40%;
     --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
@@ -62,6 +68,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
     --card: 222.2 84% 4.9%;
@@ -90,18 +97,10 @@
  * higher cascade priority than third-party CSS-in-JS injections
  * (e.g., Chakra UI GlobalStyle/CSSReset, MUI CssBaseline).
  */
-*, *::before, *::after {
-  border-color: hsl(var(--border));
-}
-
 body {
   background-color: hsl(var(--background)) !important;
   color: hsl(var(--foreground)) !important;
   font-feature-settings: "rlig" 1, "calt" 1;
-}
-
-input, select, textarea, button {
-  color: inherit !important;
 }
 
 /* Scrollbar styling */

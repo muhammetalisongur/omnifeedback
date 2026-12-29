@@ -1,28 +1,11 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { COMPONENTS } from './components';
 
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const components = [
-  { name: 'Toast', path: '/toast', icon: '🔔' },
-  { name: 'Modal', path: '/modal', icon: '📦' },
-  { name: 'Loading', path: '/loading', icon: '⏳' },
-  { name: 'Confirm', path: '/confirm', icon: '❓' },
-  { name: 'Progress', path: '/progress', icon: '📊' },
-  { name: 'Drawer', path: '/drawer', icon: '📂' },
-  { name: 'Sheet', path: '/sheet', icon: '📄' },
-  { name: 'Banner', path: '/banner', icon: '🏷️' },
-  { name: 'Prompt', path: '/prompt', icon: '✏️' },
-  { name: 'Alert', path: '/alert', icon: '⚠️' },
-  { name: 'Popconfirm', path: '/popconfirm', icon: '💬' },
-  { name: 'Skeleton', path: '/skeleton', icon: '🦴' },
-  { name: 'Empty', path: '/empty', icon: '📭' },
-  { name: 'Result', path: '/result', icon: '✅' },
-  { name: 'Connection', path: '/connection', icon: '🌐' },
-];
 
 export function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactElement {
   return (
@@ -71,7 +54,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactElement {
               Components
             </h3>
             <div className="space-y-1">
-              {components.map((component) => (
+              {COMPONENTS.map((component) => (
                 <NavLink
                   key={component.path}
                   to={component.path}
@@ -98,7 +81,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactElement {
             </h3>
             <div className="space-y-1">
               <a
-                href="https://github.com/muhammetalisongur/omnifeedback"
+                href="https://github.com/muhammetalisongur/omnifeedback#readme"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"

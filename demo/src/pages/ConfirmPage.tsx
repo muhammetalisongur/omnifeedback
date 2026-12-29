@@ -10,7 +10,7 @@ export function ConfirmPage(): React.ReactElement {
   return (
     <PlaygroundLayout
       title="Confirm"
-      description="Display confirmation dialogs before critical actions. Returns a promise that resolves with the user's choice."
+      description="A yes or no question. The call resolves to true or false."
       configPanel={<ConfirmConfig />}
       usageCode={getConfirmCode(confirmConfig)}
       setupCode={getSetupCode({ adapter: adapterType })}

@@ -184,7 +184,7 @@ export const MuiLoading = memo(
         <SpinnerComponent className={cn(sizeStyles[size], variantStyles[variant])} />
 
         {message && (
-          <span className={cn(textSizeStyles[size], 'text-gray-600 dark:text-gray-400')}>
+          <span className={cn(textSizeStyles[size], fullscreen ? 'text-white' : 'text-gray-600 dark:text-gray-400')}>
             {message}
           </span>
         )}
