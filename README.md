@@ -507,7 +507,8 @@ pnpm ci:local       # everything CI runs
 ```
 
 Design documents for every feature are in [`design/`](design/).
-Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). If OmniFeedback is useful to you, you can
+[sponsor it](https://github.com/sponsors/muhammetalisongur).
 
 ## License
 

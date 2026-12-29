@@ -137,7 +137,8 @@
     "type": "git",
     "url": "git+https://github.com/muhammetalisongur/omnifeedback.git"
   },
-  "homepage": "https://github.com/muhammetalisongur/omnifeedback#readme",
+  "homepage": "https://muhammetalisongur.github.io/omnifeedback/",
+  "funding": "https://github.com/sponsors/muhammetalisongur",
   "bugs": {
     "url": "https://github.com/muhammetalisongur/omnifeedback/issues"
   },
