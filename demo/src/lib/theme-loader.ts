@@ -1,5 +1,6 @@
-import { lazy, type ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import type { IFeedbackAdapter } from 'omnifeedback';
+import { headlessAdapter } from 'omnifeedback/adapters/headless';
 import type { AdapterType } from '../stores/playground-store';
 import type { LibraryProviderProps } from '../components/library-providers/types';
 
@@ -10,7 +11,7 @@ import type { LibraryProviderProps } from '../components/library-providers/types
  */
 
 const ADAPTER_LOADERS: Record<AdapterType, () => Promise<IFeedbackAdapter>> = {
-  headless: () => import('omnifeedback/adapters/headless').then((m) => m.headlessAdapter),
+  headless: () => Promise.resolve(headlessAdapter),
   shadcn: () => import('omnifeedback/adapters/shadcn').then((m) => m.shadcnAdapter),
   mantine: () => import('omnifeedback/adapters/mantine').then((m) => m.mantineAdapter),
   chakra: () => import('omnifeedback/adapters/chakra').then((m) => m.chakraAdapter),
@@ -27,29 +28,16 @@ const LIBRARY_LOADERS: Partial<Record<AdapterType, () => Promise<LibraryModule>>
   antd: () => import('../components/library-providers/AntdLibraryProvider'),
 };
 
-/** One promise per theme, so React's use() sees the same promise on every render */
-const adapterPromises = new Map<AdapterType, Promise<IFeedbackAdapter>>();
-
-/** The theme's adapter, loaded once */
-export function loadAdapter(name: AdapterType): Promise<IFeedbackAdapter> {
-  let promise = adapterPromises.get(name);
-  if (promise === undefined) {
-    promise = ADAPTER_LOADERS[name]();
-    adapterPromises.set(name, promise);
-  }
-  return promise;
+/** A theme that is ready to be shown */
+export interface LoadedTheme {
+  name: AdapterType;
+  adapter: IFeedbackAdapter;
+  /** The real UI library provider around the playground (none for headless and shadcn) */
+  LibraryProvider?: ComponentType<LibraryProviderProps>;
 }
 
-/** The real UI library provider around the playground (none for headless and shadcn) */
-export const LIBRARY_PROVIDERS: Partial<Record<AdapterType, ComponentType<LibraryProviderProps>>> =
-  Object.fromEntries(
-    Object.entries(LIBRARY_LOADERS).map(([name, loader]) => [name, lazy(loader)])
-  );
-
-/**
- * Loads a theme and its UI library before it is shown, so switching themes
- * keeps the page on screen instead of suspending it.
- */
-export async function preloadTheme(name: AdapterType): Promise<void> {
-  await Promise.all([loadAdapter(name), LIBRARY_LOADERS[name]?.()]);
+/** Loads a theme and its UI library; the page keeps the current theme until this is done */
+export async function loadTheme(name: AdapterType): Promise<LoadedTheme> {
+  const [adapter, library] = await Promise.all([ADAPTER_LOADERS[name](), LIBRARY_LOADERS[name]?.()]);
+  return library === undefined ? { name, adapter } : { name, adapter, LibraryProvider: library.default };
 }

@@ -10,7 +10,7 @@ export function BannerPage(): React.ReactElement {
   return (
     <PlaygroundLayout
       title="Banner"
-      description="Display prominent messages at the top or bottom of the page. Great for announcements, system status, or promotions."
+      description="A message across the top or bottom of the page."
       configPanel={<BannerConfig />}
       usageCode={getBannerCode(bannerConfig)}
       setupCode={getSetupCode({ adapter: adapterType })}

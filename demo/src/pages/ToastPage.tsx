@@ -10,7 +10,7 @@ export function ToastPage(): React.ReactElement {
   return (
     <PlaygroundLayout
       title="Toast"
-      description="Show brief notifications that auto-dismiss. Supports success, error, warning, info, and loading states with customizable position and duration."
+      description="Short notifications that close by themselves."
       configPanel={<ToastConfig />}
       usageCode={getToastCode(toastConfig)}
       setupCode={getSetupCode({

@@ -163,7 +163,7 @@ export const HeadlessBanner = memo(
 
               <div className={cn('min-w-0', !centered && 'flex-1')}>
                 {title && <p className="font-semibold text-sm">{title}</p>}
-                <p className="text-sm truncate">{message}</p>
+                <p className="text-sm break-words">{message}</p>
               </div>
             </div>
 

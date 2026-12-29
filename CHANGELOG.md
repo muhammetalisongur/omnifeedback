@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-29
+
+### Fixed
+
+- The page could not be scrolled after a confirm or prompt had closed in one of
+  the six themes: the dialog and its container each locked scrolling on their own.
+- The message of a loading overlay was blue or grey on the dark backdrop in the
+  built-in look, Headless, Mantine, Chakra UI and MUI; it is white now.
+- The offline and online banners of `useConnection` are centred like every other
+  banner; the themes had each placed them differently.
+- A long banner message goes on to the next line instead of being cut off, in
+  all six themes.
+
 ## [0.2.2] - 2026-12-03
 
 ### Changed
@@ -214,7 +227,8 @@ on the UI library whose look it follows.
 - Toast `theme: 'auto'` ignored the page's `dark` class.
 - `config` passed to the provider replaced nested defaults instead of merging.
 
-[Unreleased]: https://github.com/muhammetalisongur/omnifeedback/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/muhammetalisongur/omnifeedback/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/muhammetalisongur/omnifeedback/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/muhammetalisongur/omnifeedback/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/muhammetalisongur/omnifeedback/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/muhammetalisongur/omnifeedback/compare/v0.1.0...v0.2.0

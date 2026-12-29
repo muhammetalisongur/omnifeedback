@@ -55,7 +55,7 @@ export function ProgressConfig(): React.ReactElement {
         checked={progressConfig.indeterminate}
         onChange={(v) => updateProgressConfig({ indeterminate: v })}
       />
-      <TriggerButton onClick={handleTrigger}>Trigger Progress</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Show progress</TriggerButton>
     </ConfigWrapper>
   );
 }

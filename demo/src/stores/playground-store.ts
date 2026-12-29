@@ -4,7 +4,9 @@
  */
 
 import { create } from 'zustand';
-import { preloadTheme } from '../lib/theme-loader';
+import type { SpinnerType } from 'omnifeedback';
+import { headlessAdapter } from 'omnifeedback/adapters/headless';
+import { loadTheme, type LoadedTheme } from '../lib/theme-loader';
 
 // Types
 export type AdapterType = 'headless' | 'shadcn' | 'mantine' | 'chakra' | 'mui' | 'antd';
@@ -59,14 +61,14 @@ interface AlertConfig {
 
 interface PromptConfig {
   title: string;
-  message: string;
+  description: string;
   placeholder: string;
   defaultValue: string;
 }
 
 interface LoadingConfig {
   message: string;
-  type: 'spinner' | 'overlay' | 'inline';
+  spinner: SpinnerType;
 }
 
 interface ProgressConfig {
@@ -80,7 +82,7 @@ interface ModalConfig {
   title: string;
   content: string;
   size: 'sm' | 'md' | 'lg' | 'xl' | 'full';
-  closeOnOverlayClick: boolean;
+  closeOnBackdropClick: boolean;
 }
 
 interface DrawerConfig {
@@ -108,6 +110,12 @@ interface PopconfirmConfig {
 interface PlaygroundState {
   // Adapter
   adapterType: AdapterType;
+  /** The theme on screen, loaded */
+  theme: LoadedTheme;
+  /** The theme that was chosen and is still loading */
+  pendingAdapter: AdapterType | null;
+  /** The theme that could not be loaded */
+  failedAdapter: AdapterType | null;
   setAdapterType: (adapter: AdapterType) => void;
 
   // Active feedback type
@@ -160,14 +168,26 @@ interface PlaygroundState {
   clearResults: () => void;
 }
 
-export const usePlaygroundStore = create<PlaygroundState>((set) => ({
+export const usePlaygroundStore = create<PlaygroundState>((set, get) => ({
   // Adapter
   adapterType: 'headless',
+  theme: { name: 'headless', adapter: headlessAdapter },
+  pendingAdapter: null,
+  failedAdapter: null,
   setAdapterType: (adapter) => {
-    // Show the theme once it and its UI library have loaded, so the page does not suspend
-    preloadTheme(adapter).then(
-      () => set({ adapterType: adapter }),
-      () => set({ adapterType: adapter })
+    set({ pendingAdapter: adapter, failedAdapter: null });
+    // Only the last choice counts, whichever theme finishes loading first
+    loadTheme(adapter).then(
+      (theme) => {
+        if (get().pendingAdapter === adapter) {
+          set({ adapterType: adapter, theme, pendingAdapter: null });
+        }
+      },
+      () => {
+        if (get().pendingAdapter === adapter) {
+          set({ pendingAdapter: null, failedAdapter: adapter });
+        }
+      }
     );
   },
 
@@ -230,7 +250,7 @@ export const usePlaygroundStore = create<PlaygroundState>((set) => ({
   // Prompt config
   promptConfig: {
     title: 'Enter Value',
-    message: 'Please enter your name:',
+    description: 'Please enter your name:',
     placeholder: 'Type here...',
     defaultValue: '',
   },
@@ -242,7 +262,7 @@ export const usePlaygroundStore = create<PlaygroundState>((set) => ({
   // Loading config
   loadingConfig: {
     message: 'Loading, please wait...',
-    type: 'overlay',
+    spinner: 'default',
   },
   updateLoadingConfig: (config) =>
     set((state) => ({
@@ -266,7 +286,7 @@ export const usePlaygroundStore = create<PlaygroundState>((set) => ({
     title: 'Modal Title',
     content: 'This is the modal content. You can put any content here.',
     size: 'md',
-    closeOnOverlayClick: true,
+    closeOnBackdropClick: true,
   },
   updateModalConfig: (config) =>
     set((state) => ({

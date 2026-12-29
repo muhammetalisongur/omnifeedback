@@ -10,7 +10,7 @@ export function LoadingPage(): React.ReactElement {
   return (
     <PlaygroundLayout
       title="Loading"
-      description="Display loading indicators during async operations. Supports spinner, overlay, and inline modes."
+      description="A spinner over the page while something runs."
       configPanel={<LoadingConfig />}
       usageCode={getLoadingCode(loadingConfig)}
       setupCode={getSetupCode({ adapter: adapterType })}

@@ -189,7 +189,7 @@ export const ChakraBanner = memo(
 
               <div className={cn('chakra-banner-text min-w-0', !centered && 'flex-1')}>
                 {title && <p className="chakra-banner-title font-semibold text-sm">{title}</p>}
-                <p className={cn('chakra-banner-message text-sm', !centered && 'truncate')}>{message}</p>
+                <p className="chakra-banner-message text-sm break-words">{message}</p>
               </div>
             </div>
 

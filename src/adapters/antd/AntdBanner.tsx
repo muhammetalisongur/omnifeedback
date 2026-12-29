@@ -182,7 +182,7 @@ export const AntdBanner = memo(
                 {title && (
                   <p className="of-antd-banner-title font-semibold text-sm">{title}</p>
                 )}
-                <p className="of-antd-banner-text text-sm truncate">{message}</p>
+                <p className="of-antd-banner-text text-sm break-words">{message}</p>
               </div>
             </div>
 

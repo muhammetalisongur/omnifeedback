@@ -43,6 +43,8 @@ interface SetupCodeParams {
   toastPosition?: string;
   toastStacked?: boolean;
   toastMaxVisible?: number;
+  /** One more prop, e.g. for a component that is placed by hand */
+  extra?: string;
 }
 
 interface ConfirmCodeParams {
@@ -61,14 +63,14 @@ interface AlertCodeParams {
 
 interface PromptCodeParams {
   title: string;
-  message: string;
+  description: string;
   placeholder: string;
   defaultValue: string;
 }
 
 interface LoadingCodeParams {
   message: string;
-  type: string;
+  spinner: string;
 }
 
 interface ProgressCodeParams {
@@ -82,7 +84,7 @@ interface ModalCodeParams {
   title: string;
   content: string;
   size: string;
-  closeOnOverlayClick: boolean;
+  closeOnBackdropClick: boolean;
 }
 
 interface DrawerCodeParams {
@@ -107,105 +109,60 @@ interface PopconfirmCodeParams {
 }
 
 // ============================================================================
+// Helpers
+// ============================================================================
+
+/** A string literal in single quotes, whatever the visitor typed */
+function str(value: string): string {
+  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
+}
+
+/** Text between JSX tags; what JSX would read as code goes into braces */
+function jsxText(value: string): string {
+  return /[{}<>&]/.test(value) ? `{${str(value)}}` : value;
+}
+
+/** A JSX attribute value */
+function attr(value: string): string {
+  return /["&]/.test(value) ? `{${str(value)}}` : `"${value}"`;
+}
+
+export type SkeletonShape = 'text' | 'avatar' | 'card' | 'table';
+
+// ============================================================================
 // Setup Code
 // ============================================================================
 
 export function getSetupCode(params: SetupCodeParams): string {
-  // Build FeedbackProvider props string
-  const providerProps: string[] = [];
+  const adapter = `${params.adapter}Adapter`;
+  const props = [`adapter={${adapter}}`];
   if (params.toastPosition && params.toastPosition !== POSITIONS.TOAST_DEFAULT) {
-    providerProps.push(`toastPosition="${params.toastPosition}"`);
+    props.push(`toastPosition="${params.toastPosition}"`);
   }
   if (params.toastStacked) {
-    providerProps.push(`toastStacked`);
+    props.push('toastStacked');
   }
   if (params.toastMaxVisible !== undefined && params.toastMaxVisible !== MAX_VISIBLE.TOAST) {
-    providerProps.push(`toastMaxVisible={${String(params.toastMaxVisible)}}`);
+    props.push(`toastMaxVisible={${String(params.toastMaxVisible)}}`);
   }
+  if (params.extra !== undefined) {
+    props.push(params.extra);
+  }
+  const open = props.length === 1
+    ? `<FeedbackProvider ${props[0] ?? ''}>`
+    : `<FeedbackProvider\n      ${props.join('\n      ')}\n    >`;
 
-  const hasProps = providerProps.length > 0;
-  const providerOpen = hasProps
-    ? `<FeedbackProvider\n        ${providerProps.join('\n        ')}\n      >`
-    : '<FeedbackProvider>';
+  return `import { FeedbackProvider } from 'omnifeedback';
+import { ${adapter} } from 'omnifeedback/adapters/${params.adapter}';
+import 'omnifeedback/styles.css';
 
-  const adapterImports: Record<AdapterType, string> = {
-    headless: `import { FeedbackProvider } from 'omnifeedback';
-
-function App() {
+export function App() {
   return (
-    ${providerOpen}
+    ${open}
       <MyApplication />
     </FeedbackProvider>
   );
-}`,
-    shadcn: `import { FeedbackProvider } from 'omnifeedback';
-// Ensure your Tailwind CSS is configured
-
-function App() {
-  return (
-    ${providerOpen}
-      <MyApplication />
-    </FeedbackProvider>
-  );
-}`,
-    mantine: `import { MantineProvider } from '@mantine/core';
-import { FeedbackProvider } from 'omnifeedback';
-import '@mantine/core/styles.css';
-
-function App() {
-  return (
-    <MantineProvider>
-      ${providerOpen}
-        <MyApplication />
-      </FeedbackProvider>
-    </MantineProvider>
-  );
-}`,
-    chakra: `import { ChakraProvider } from '@chakra-ui/react';
-import { FeedbackProvider } from 'omnifeedback';
-
-function App() {
-  return (
-    <ChakraProvider>
-      ${providerOpen}
-        <MyApplication />
-      </FeedbackProvider>
-    </ChakraProvider>
-  );
-}`,
-    mui: `import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { FeedbackProvider } from 'omnifeedback';
-
-const theme = createTheme({
-  palette: {
-    primary: { main: '#1976d2' },
-  },
-});
-
-function App() {
-  return (
-    <ThemeProvider theme={theme}>
-      ${providerOpen}
-        <MyApplication />
-      </FeedbackProvider>
-    </ThemeProvider>
-  );
-}`,
-    antd: `import { ConfigProvider } from 'antd';
-import { FeedbackProvider } from 'omnifeedback';
-
-function App() {
-  return (
-    <ConfigProvider theme={{ token: { colorPrimary: '#1677ff' } }}>
-      ${providerOpen}
-        <MyApplication />
-      </FeedbackProvider>
-    </ConfigProvider>
-  );
-}`,
-  };
-
-  return adapterImports[params.adapter];
+}`;
 }
 
 // ============================================================================
@@ -217,47 +174,47 @@ export function getToastCode(params: ToastCodeParams): string {
 
   // Persistent mode: duration=0, dismissible=true, no progress
   if (params.persistent) {
-    options.push(`    duration: 0,`);
-    options.push(`    dismissible: true,`);
+    options.push(`      duration: 0,`);
+    options.push(`      dismissible: true,`);
   } else {
     // Duration (default from library constants)
     if (params.duration !== DURATIONS.TOAST_DEFAULT) {
-      options.push(`    duration: ${String(params.duration)},`);
+      options.push(`      duration: ${String(params.duration)},`);
     }
 
     // Progress bar options
     if (params.showProgress) {
-      options.push(`    showProgress: true,`);
+      options.push(`      showProgress: true,`);
       if (params.progressPosition !== TOAST_DEFAULTS.PROGRESS_POSITION) {
-        options.push(`    progressPosition: '${params.progressPosition}',`);
+        options.push(`      progressPosition: '${params.progressPosition}',`);
       }
     }
 
     // Behavior options
     if (!params.dismissible) {
-      options.push(`    dismissible: false,`);
+      options.push(`      dismissible: false,`);
     }
     if (params.pauseOnHover) {
-      options.push(`    pauseOnHover: true,`);
+      options.push(`      pauseOnHover: true,`);
     }
   }
 
   // Position (default from library constants)
   if (params.position !== POSITIONS.TOAST_DEFAULT) {
-    options.push(`    position: '${params.position}',`);
+    options.push(`      position: '${params.position}',`);
   }
 
   // Animation options (default from library constants)
   if (params.animation !== TOAST_DEFAULTS.ANIMATION) {
-    options.push(`    animation: '${params.animation}',`);
+    options.push(`      animation: '${params.animation}',`);
   }
 
   // Styling options
   if (params.showLeftBorder) {
-    options.push(`    showLeftBorder: true,`);
+    options.push(`      showLeftBorder: true,`);
   }
   if (params.theme !== TOAST_DEFAULTS.THEME) {
-    options.push(`    theme: '${params.theme}',`);
+    options.push(`      theme: '${params.theme}',`);
   }
 
   const typeMethod = params.type === 'info' ? 'info' : params.type;
@@ -274,7 +231,7 @@ function MyComponent() {
   const toast = useToast();
 
   const handleClick = () => {
-    toast.${typeMethod}('${params.message}'${hasOptions ? `, {
+    toast.${typeMethod}(${str(params.message)}${hasOptions ? `, {
 ${options.join('\n')}
     }` : ''});
   };
@@ -290,9 +247,9 @@ ${options.join('\n')}
 export function getConfirmCode(params: ConfirmCodeParams): string {
   const options: string[] = [];
 
-  if (params.title) options.push(`    title: '${params.title}',`);
-  if (params.confirmText !== 'Confirm') options.push(`    confirmText: '${params.confirmText}',`);
-  if (params.cancelText !== 'Cancel') options.push(`    cancelText: '${params.cancelText}',`);
+  if (params.title) options.push(`      title: ${str(params.title)},`);
+  if (params.confirmText !== 'Confirm') options.push(`      confirmText: ${str(params.confirmText)},`);
+  if (params.cancelText !== 'Cancel') options.push(`      cancelText: ${str(params.cancelText)},`);
 
   return `import { useConfirm, useToast } from 'omnifeedback';
 
@@ -302,7 +259,7 @@ function MyComponent() {
 
   const handleDelete = async () => {
     const confirmed = await confirm.show({
-      message: '${params.message}',
+      message: ${str(params.message)},
 ${options.join('\n')}
     });
 
@@ -325,22 +282,27 @@ ${options.join('\n')}
 export function getAlertCode(params: AlertCodeParams): string {
   const options: string[] = [];
 
-  if (params.title) options.push(`    title: '${params.title}',`);
-  if (params.variant !== 'default') options.push(`    variant: '${params.variant}',`);
+  if (params.title) options.push(`      title: ${str(params.title)},`);
+  if (params.variant !== 'default') options.push(`      variant: '${params.variant}',`);
 
-  return `import { useAlert } from 'omnifeedback';
+  return `import { AlertContainer, useAlert } from 'omnifeedback';
 
 function MyComponent() {
   const alert = useAlert();
 
   const showAlert = () => {
     alert.show({
-      message: '${params.message}',
+      message: ${str(params.message)},
 ${options.join('\n')}
     });
   };
 
-  return <button onClick={showAlert}>Show Alert</button>;
+  return (
+    <>
+      <button onClick={showAlert}>Show alert</button>
+      <AlertContainer />
+    </>
+  );
 }`;
 }
 
@@ -357,10 +319,10 @@ function MyComponent() {
 
   const handlePrompt = async () => {
     const value = await prompt.show({
-      title: '${params.title}',
-      message: '${params.message}',
-      placeholder: '${params.placeholder}',${params.defaultValue ? `
-      defaultValue: '${params.defaultValue}',` : ''}
+      title: ${str(params.title)},
+      description: ${str(params.description)},
+      placeholder: ${str(params.placeholder)},${params.defaultValue ? `
+      defaultValue: ${str(params.defaultValue)},` : ''}
     });
 
     if (value !== null) {
@@ -387,8 +349,8 @@ function MyComponent() {
 
   const handleSubmit = async () => {
     const id = loading.show({
-      message: '${params.message}',
-      type: '${params.type}',
+      message: ${str(params.message)},
+${params.spinner === 'default' ? '' : `      spinner: '${params.spinner}',\n`}      overlay: true,
     });
 
     try {
@@ -411,7 +373,7 @@ function MyComponent() {
 
 export function getProgressCode(params: ProgressCodeParams): string {
   if (params.indeterminate) {
-    return `import { useProgress, useToast } from 'omnifeedback';
+    return `import { ProgressContainer, useProgress, useToast } from 'omnifeedback';
 
 function MyComponent() {
   const progress = useProgress();
@@ -420,7 +382,7 @@ function MyComponent() {
   const handleProcess = async () => {
     const id = progress.show({
       value: 0,
-      label: '${params.label}',
+      label: ${str(params.label)},
       indeterminate: true,
     });
 
@@ -431,11 +393,16 @@ function MyComponent() {
     toast.success('Process complete!');
   };
 
-  return <button onClick={handleProcess}>Start Process</button>;
+  return (
+    <>
+      <button onClick={handleProcess}>Start</button>
+      <ProgressContainer />
+    </>
+  );
 }`;
   }
 
-  return `import { useProgress, useToast } from 'omnifeedback';
+  return `import { ProgressContainer, useProgress, useToast } from 'omnifeedback';
 
 function MyComponent() {
   const progress = useProgress();
@@ -444,7 +411,7 @@ function MyComponent() {
   const handleUpload = async () => {
     const id = progress.show({
       value: 0,
-      label: '${params.label}',${params.showPercentage ? `
+      label: ${str(params.label)},${params.showPercentage ? `
       showPercentage: true,` : ''}
     });
 
@@ -458,7 +425,12 @@ function MyComponent() {
     toast.success('Upload complete!');
   };
 
-  return <button onClick={handleUpload}>Start Upload</button>;
+  return (
+    <>
+      <button onClick={handleUpload}>Upload</button>
+      <ProgressContainer />
+    </>
+  );
 }`;
 }
 
@@ -474,15 +446,15 @@ function MyComponent() {
 
   const openModal = () => {
     modal.open({
-      title: '${params.title}',
+      title: ${str(params.title)},
       content: (
         <div>
-          <p>${params.content}</p>
-          <button onClick={() => modal.close()}>Close</button>
+          <p>${jsxText(params.content)}</p>
+          <button onClick={() => modal.closeAll()}>Close</button>
         </div>
       ),
       size: '${params.size}',
-      closeOnOverlayClick: ${params.closeOnOverlayClick},
+      closeOnBackdropClick: ${params.closeOnBackdropClick},
     });
   };
 
@@ -502,8 +474,8 @@ function MyComponent() {
 
   const openDrawer = () => {
     drawer.open({
-      title: '${params.title}',
-      content: <div>${params.content}</div>,
+      title: ${str(params.title)},
+      content: <div>${jsxText(params.content)}</div>,
       position: '${params.position}',
       size: '${params.size}',
     });
@@ -525,7 +497,7 @@ function MyComponent() {
 
   const showBanner = () => {
     banner.show({
-      message: '${params.message}',
+      message: ${str(params.message)},
       variant: '${params.variant}',
       dismissible: ${params.dismissible},
       position: '${params.position}',
@@ -541,19 +513,20 @@ function MyComponent() {
 // ============================================================================
 
 export function getPopconfirmCode(params: PopconfirmCodeParams): string {
-  return `import { usePopconfirm, useToast } from 'omnifeedback';
+  return `import type { MouseEvent } from 'react';
+import { usePopconfirm, useToast } from 'omnifeedback';
 
 function MyComponent() {
   const popconfirm = usePopconfirm();
   const toast = useToast();
 
-  const handleDelete = async (event: React.MouseEvent) => {
+  const handleDelete = async (event: MouseEvent<HTMLElement>) => {
     const confirmed = await popconfirm.show({
-      target: event.currentTarget as HTMLElement,
-      title: '${params.title}',
-      message: '${params.message}',
-      confirmText: '${params.confirmText}',
-      cancelText: '${params.cancelText}',
+      target: event.currentTarget,
+      title: ${str(params.title)},
+      message: ${str(params.message)},
+      confirmText: ${str(params.confirmText)},
+      cancelText: ${str(params.cancelText)},
     });
 
     if (confirmed) {
@@ -562,5 +535,101 @@ function MyComponent() {
   };
 
   return <button onClick={handleDelete}>Delete</button>;
+}`;
+}
+
+
+// ============================================================================
+// Components that stay in the page
+// ============================================================================
+
+export function getSheetCode(): string {
+  return `import { useSheet, useToast } from 'omnifeedback';
+
+function ShareButton() {
+  const sheet = useSheet();
+  const toast = useToast();
+
+  const share = async () => {
+    const choice = await sheet.showActions({
+      title: 'Share',
+      actions: [
+        { key: 'copy', label: 'Copy link' },
+        { key: 'email', label: 'Email' },
+      ],
+    });
+
+    if (choice) {
+      toast.success(\`Shared: \${choice}\`);
+    }
+  };
+
+  return <button onClick={share}>Share</button>;
+}`;
+}
+
+export function getResultCode(params: { status: string; size: string; title: string; description: string }): string {
+  return `import { Result } from 'omnifeedback';
+
+function PaymentResult() {
+  return (
+    <Result
+      status="${params.status}"
+      size="${params.size}"
+      title=${attr(params.title)}
+      description=${attr(params.description)}
+      primaryAction={{ label: 'Continue', onClick: () => console.log('continue') }}
+      secondaryAction={{ label: 'Back', onClick: () => console.log('back') }}
+    />
+  );
+}`;
+}
+
+export function getEmptyCode(params: { type: string; size: string; action: boolean }): string {
+  return `import { Empty } from 'omnifeedback';
+
+function EmptyList() {
+  return (
+    <Empty
+      type="${params.type}"
+      size="${params.size}"${params.action ? `
+      action={{ label: 'Try again', onClick: () => console.log('again') }}` : ''}
+    />
+  );
+}`;
+}
+
+export function getSkeletonCode(params: { shape: SkeletonShape; animation: string }): string {
+  const part = { text: 'SkeletonText', avatar: 'SkeletonAvatar', card: 'SkeletonCard', table: 'SkeletonTable' }[params.shape];
+  const props = { text: 'lines={3}', avatar: 'size="lg"', card: 'lines={3}', table: 'rows={4} columns={3}' }[params.shape];
+  return `import type { ReactNode } from 'react';
+import { ${part} } from 'omnifeedback';
+
+function Loadable({ loading, children }: { loading: boolean; children: ReactNode }) {
+  if (loading) {
+    return <${part} ${props} animation="${params.animation}" />;
+  }
+  return <>{children}</>;
+}`;
+}
+
+export function getConnectionCode(): string {
+  return `import { useConnection, useToast } from 'omnifeedback';
+
+function SaveButton({ save }: { save: () => Promise<void> }) {
+  const { isOnline, queueAction } = useConnection();
+  const toast = useToast();
+
+  const handleSave = async () => {
+    if (isOnline) {
+      await save();
+      toast.success('Saved');
+    } else {
+      queueAction(save);
+      toast.info('Will be saved when you are back online');
+    }
+  };
+
+  return <button onClick={handleSave}>Save</button>;
 }`;
 }

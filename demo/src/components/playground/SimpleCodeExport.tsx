@@ -1,5 +1,4 @@
 import React, { useState, useCallback } from 'react';
-import { usePlaygroundStore } from '../../stores/playground-store';
 
 type Tab = 'usage' | 'setup';
 
@@ -11,7 +10,7 @@ interface SimpleCodeExportProps {
 /**
  * Code export component that displays usage and setup code with copy functionality.
  * Styled to match the reference project with dark code background, monospace font,
- * and segmented tab controls. Shows the active adapter name in the Setup tab.
+ * and segmented tab controls.
  */
 export function SimpleCodeExport({
   usageCode,
@@ -19,9 +18,7 @@ export function SimpleCodeExport({
 }: SimpleCodeExportProps): React.ReactElement {
   const [activeTab, setActiveTab] = useState<Tab>('usage');
   const [copied, setCopied] = useState(false);
-  const adapterType = usePlaygroundStore((s) => s.adapterType);
 
-  const adapterLabel = adapterType.toUpperCase();
   const currentCode = activeTab === 'usage' ? usageCode : setupCode;
 
   const handleCopy = useCallback(async () => {
@@ -47,17 +44,16 @@ export function SimpleCodeExport({
   return (
     <div className="border rounded-xl bg-card overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Live Code
-        </h3>
-        <div className="flex gap-1 bg-muted p-0.5 rounded-md">
+      <div className="flex items-center justify-between gap-2 px-5 py-3 border-b">
+        <h2 className="text-sm font-medium">Code</h2>
+        <div className="ml-auto flex gap-1 bg-muted p-0.5 rounded-md">
           <button
             className={`px-3 py-1 text-xs font-medium rounded transition-all duration-150 ${
               activeTab === 'usage'
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
+            aria-pressed={activeTab === 'usage'}
             onClick={() => setActiveTab('usage')}
           >
             Usage
@@ -68,25 +64,25 @@ export function SimpleCodeExport({
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
+            aria-pressed={activeTab === 'setup'}
             onClick={() => setActiveTab('setup')}
           >
-            Setup ({adapterLabel})
+            Setup
           </button>
         </div>
+        <button
+          className="min-w-16 px-3 py-1 text-xs font-medium rounded border hover:bg-muted transition-colors"
+          aria-live="polite"
+          onClick={() => void handleCopy()}
+        >
+          {copied ? 'Copied' : 'Copy'}
+        </button>
       </div>
 
       {/* Code Block */}
-      <div className="relative" style={{ background: 'var(--code-bg)' }}>
-        <button
-          className="absolute top-3 right-3 px-3 py-1 text-xs font-medium rounded border
-            text-muted-foreground bg-secondary/50 border-border
-            hover:text-foreground hover:border-muted-foreground
-            transition-all duration-150 z-10"
-          onClick={handleCopy}
-        >
-          {copied ? 'Copied!' : 'Copy'}
-        </button>
+      <div style={{ background: 'var(--code-bg)' }}>
         <pre
+          tabIndex={0}
           className="p-5 overflow-auto"
           style={{
             maxHeight: '400px',

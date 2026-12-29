@@ -11,7 +11,7 @@ export function PromptConfig(): React.ReactElement {
     addResult('Prompt: Dialog opened...');
     const value = await prompt.show({
       title: promptConfig.title,
-      description: promptConfig.message,
+      description: promptConfig.description,
       placeholder: promptConfig.placeholder,
       defaultValue: promptConfig.defaultValue,
     });
@@ -30,9 +30,9 @@ export function PromptConfig(): React.ReactElement {
         onChange={(v) => updatePromptConfig({ title: v })}
       />
       <InputField
-        label="Message"
-        value={promptConfig.message}
-        onChange={(v) => updatePromptConfig({ message: v })}
+        label="Description"
+        value={promptConfig.description}
+        onChange={(v) => updatePromptConfig({ description: v })}
       />
       <InputField
         label="Placeholder"
@@ -44,7 +44,7 @@ export function PromptConfig(): React.ReactElement {
         value={promptConfig.defaultValue}
         onChange={(v) => updatePromptConfig({ defaultValue: v })}
       />
-      <TriggerButton onClick={handleTrigger}>Trigger Prompt</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Show prompt</TriggerButton>
     </ConfigWrapper>
   );
 }

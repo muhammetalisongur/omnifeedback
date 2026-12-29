@@ -186,7 +186,7 @@ export const ShadcnBanner = memo(
 
             <div className={cn('min-w-0', centered ? 'text-center' : 'flex-1')}>
               {title && <p className="font-semibold text-sm">{title}</p>}
-              <p className="text-sm truncate">{message}</p>
+              <p className="text-sm break-words">{message}</p>
             </div>
           </div>
 

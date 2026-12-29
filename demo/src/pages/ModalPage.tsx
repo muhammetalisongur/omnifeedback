@@ -10,7 +10,7 @@ export function ModalPage(): React.ReactElement {
   return (
     <PlaygroundLayout
       title="Modal"
-      description="Display modal dialogs for complex interactions. Supports multiple sizes and backdrop click behavior."
+      description="A dialog with your own content."
       configPanel={<ModalConfig />}
       usageCode={getModalCode(modalConfig)}
       setupCode={getSetupCode({ adapter: adapterType })}

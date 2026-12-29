@@ -40,7 +40,7 @@ export function AlertConfig(): React.ReactElement {
         ]}
         onChange={(v) => updateAlertConfig({ variant: v as typeof alertConfig.variant })}
       />
-      <TriggerButton onClick={handleTrigger}>Trigger Alert</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Show alert</TriggerButton>
     </ConfigWrapper>
   );
 }

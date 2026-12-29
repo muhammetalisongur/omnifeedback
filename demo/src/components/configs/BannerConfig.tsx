@@ -50,7 +50,7 @@ export function BannerConfig(): React.ReactElement {
         checked={bannerConfig.dismissible}
         onChange={(v) => updateBannerConfig({ dismissible: v })}
       />
-      <TriggerButton onClick={handleTrigger}>Show Banner</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Show banner</TriggerButton>
     </ConfigWrapper>
   );
 }

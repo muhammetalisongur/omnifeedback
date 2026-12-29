@@ -40,7 +40,7 @@ export function ConfirmConfig(): React.ReactElement {
         value={confirmConfig.cancelText}
         onChange={(v) => updateConfirmConfig({ cancelText: v })}
       />
-      <TriggerButton onClick={handleTrigger}>Trigger Confirm</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Show confirm</TriggerButton>
     </ConfigWrapper>
   );
 }

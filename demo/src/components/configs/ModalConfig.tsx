@@ -10,9 +10,9 @@ export function ModalConfig(): React.ReactElement {
   const handleTrigger = (): void => {
     modal.open({
       title: modalConfig.title,
-      content: <div className="p-4">{modalConfig.content}</div>,
+      content: <p>{modalConfig.content}</p>,
       size: modalConfig.size,
-      closeOnBackdropClick: modalConfig.closeOnOverlayClick,
+      closeOnBackdropClick: modalConfig.closeOnBackdropClick,
     });
     addResult('Modal: Opened');
   };
@@ -42,11 +42,11 @@ export function ModalConfig(): React.ReactElement {
         onChange={(v) => updateModalConfig({ size: v as typeof modalConfig.size })}
       />
       <CheckboxField
-        label="Close on Overlay Click"
-        checked={modalConfig.closeOnOverlayClick}
-        onChange={(v) => updateModalConfig({ closeOnOverlayClick: v })}
+        label="Close on a click beside it"
+        checked={modalConfig.closeOnBackdropClick}
+        onChange={(v) => updateModalConfig({ closeOnBackdropClick: v })}
       />
-      <TriggerButton onClick={handleTrigger}>Open Modal</TriggerButton>
+      <TriggerButton onClick={handleTrigger}>Open modal</TriggerButton>
     </ConfigWrapper>
   );
 }

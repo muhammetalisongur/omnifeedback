@@ -3,10 +3,11 @@
  * Only shows the most recent confirm (max: 1)
  */
 
-import { memo, useEffect } from 'react';
+import { memo } from 'react';
 import { createFeedbackPortal } from '../../utils/portal';
 import { useFeedbackStore } from '../../core/FeedbackStore';
 import { useAdapter } from '../../hooks/useAdapter';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import { Confirm } from './Confirm';
 import type { IFeedbackItem } from '../../core/types';
 import type { IAdapterConfirmProps } from '../../adapters/types';
@@ -40,17 +41,8 @@ export const ConfirmContainer = memo(function ConfirmContainer() {
     )
   ));
 
-  // Lock body scroll when confirm is visible
-  useEffect(() => {
-    if (confirms.length > 0) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-    return undefined;
-  }, [confirms.length]);
+  // Counted together with the lock of the theme's own dialog. Lock body scroll when confirm is visible
+  useScrollLock(confirms.length > 0);
 
   // Don't render if no confirms
   if (confirms.length === 0) {

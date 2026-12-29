@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Link, Routes, Route } from 'react-router-dom';
 import { Sidebar } from './components/Sidebar';
 import { AdapterProvider } from './components/AdapterProvider';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -19,12 +19,8 @@ import { SkeletonPage } from './pages/SkeletonPage';
 import { EmptyPage } from './pages/EmptyPage';
 import { ResultPage } from './pages/ResultPage';
 import { ConnectionPage } from './pages/ConnectionPage';
-import { usePlaygroundStore } from './stores/playground-store';
-
-export type AdapterName = 'headless' | 'shadcn' | 'mantine' | 'chakra' | 'mui' | 'antd';
 
 export default function App(): React.ReactElement {
-  const adapterType = usePlaygroundStore((s) => s.adapterType);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -36,15 +32,16 @@ export default function App(): React.ReactElement {
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="p-2 hover:bg-muted rounded-md lg:hidden"
-              aria-label="Toggle sidebar"
+              aria-label="Menu"
+              aria-expanded={sidebarOpen}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <h1 className="text-xl font-bold">
+            <Link to="/" className="text-xl font-bold">
               <span className="text-primary">Omni</span>Feedback
-            </h1>
+            </Link>
             <span className="hidden sm:inline text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
               Demo
             </span>
@@ -59,9 +56,9 @@ export default function App(): React.ReactElement {
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
         {/* Main Content */}
-        <main className="flex-1 lg:ml-64">
+        <main className="flex-1 min-w-0 lg:ml-64">
           <div className="container mx-auto p-6 max-w-5xl">
-            <AdapterProvider adapter={adapterType}>
+            <AdapterProvider>
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/toast" element={<ToastPage />} />

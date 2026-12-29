@@ -178,7 +178,7 @@ export const MantineLoading = memo(
           <span
             className={cn(
               textSizeStyles[size],
-              variantStyles[variant],
+              fullscreen ? 'text-white' : variantStyles[variant],
               'font-(--mantine-font-family)'
             )}
           >
